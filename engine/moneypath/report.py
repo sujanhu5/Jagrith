@@ -21,6 +21,7 @@ def route_dict(route: Route) -> dict:
         "uncertain": list(route.uncertain),
         "guard_notes": [{"guard": n.guard, "reason": n.reason, **_loc(n.loc)} for n in route.notes],
         "responsible": _loc(route.responsible),
+        "approval_covers": dict(sorted(route.ties.items())),
         "steps": [{
             "node": s.node.id, "kind": s.node.kind, "label": s.node.label, "text": explain.step_text(route, i),
             "credential": s.credential, "relation": s.edge.kind if s.edge else "",
@@ -44,6 +45,7 @@ def to_dict(result: Result, with_graph: bool = True) -> dict:
     else:
         out["routes"] = [route_dict(r) for r in result.routes]
     out["protected_routes"] = [route_dict(r) for r in result.protected]
+    out["weak_approvals"] = explain.weak_approvals(result.protected)
     out["issues"] = [{"message": message, **_loc(loc)} for message, loc in result.issues]
     out["info"] = sorted(result.graph.info)
     if with_graph:
@@ -96,6 +98,7 @@ def to_text(report: dict) -> str:
         lines.append(f"Could not check: {issue['message']} ({issue['file']}:{issue['line']})")
     lines += [f"Note: {text}" for text in report["info"]]
     lines.append(f"Protected routes to money: {len(report['protected_routes'])}")
+    lines += [f"Weak approval: {text}" for text in report["weak_approvals"]]
     if fix := report.get("fix"):
         lines += ["", f"Suggested fix ({'verified by a new scan' if fix['verified'] else 'NOT verified'}): "
                       f"{fix['description']}", fix["patch"].rstrip()]
@@ -127,6 +130,7 @@ def to_markdown(report: dict) -> str:
             out += ["", _cell(route["summary"]), "", _cell(route["advice"]), ""]
     for text in report.get("policy_changes", []):
         out.append(f"- Policy change: {_cell(text)}")
+    out += [f"- Weak approval: {_cell(text)}" for text in report["weak_approvals"]]
     for issue in report["issues"]:
         out.append(f"- Could not check: {_cell(issue['message'])} ({_cell(issue['file'])}:{issue['line']})")
     return "\n".join(out).rstrip() + "\n"

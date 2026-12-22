@@ -58,3 +58,16 @@ def summary(route: Route) -> str:
 def advice(route: Route) -> str:
     lacking = [*route.missing, *route.unconfirmed]
     return f"Close the route at {route.responsible}, or {join([ADVICE[g] for g in lacking])}."
+
+
+def weak_approvals(protected: list[Route]) -> list[str]:
+    """Routes that pass, but where the approval is not proven to be about who and how much is paid."""
+    out = []
+    for route in protected:
+        loose = [name for name, state in sorted(route.ties.items()) if state != "tied"]
+        if loose:
+            entry = next((s for s in route.steps if s.node.kind == "endpoint"), route.steps[-1])
+            where = next(e.loc for e in route.edges if e.ties)
+            out.append(f"On {entry.node.id.removeprefix('endpoint:')}, nothing shows that the approval is about the "
+                       f"{join(loose)} that is paid. Someone could get one payout approved and send another ({where}).")
+    return sorted(set(out))

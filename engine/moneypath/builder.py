@@ -229,7 +229,8 @@ def _edges(src: str, sink: Sink, service: Service, services: dict[str, Service],
     def edge(dst: str, label: str, sure: bool = True, reason: str = "", kind: str = "can reach") -> Edge:
         evidence = (*sink.evidence, sink.loc)
         return Edge(src, dst, kind, evidence[0] if sink.kind == "http" else sink.loc, label, evidence,
-                    confirmed, maybe, certain and sure, why if not certain else reason, needs, sink.notes)
+                    confirmed, maybe, certain and sure, why if not certain else reason, needs, sink.notes,
+                    ties=sink.ties)
 
     def action(name: str, label: str) -> str:
         node = Node(f"action:{name}", "action", label)

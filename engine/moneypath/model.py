@@ -64,6 +64,7 @@ class Edge:
     notes: tuple[Note, ...] = ()
     # Informational edges are drawn but are not walked by the search.
     walk: bool = True
+    ties: tuple[tuple[str, str], ...] = ()  # is the approval about the recipient and the amount?
 
     def sort_key(self) -> tuple:
         return (
@@ -125,6 +126,16 @@ class Route:
                 if note.guard in wanted and note not in found:
                     found.append(note)
         return tuple(found)
+
+    @property
+    def ties(self) -> dict[str, str]:
+        """For the approval on this route: which paid values it is proven to be about."""
+        out: dict[str, str] = {}
+        for edge in self.edges:
+            if "approval" in edge.confirmed:
+                for name, state in edge.ties:
+                    out[name] = "tied" if "tied" in (state, out.get(name)) else state
+        return out
 
     def key(self) -> tuple:
         return (self.status, tuple(s.node.id for s in self.steps), self.missing, self.unconfirmed)

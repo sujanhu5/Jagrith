@@ -10,6 +10,7 @@ import ast
 from dataclasses import dataclass, field
 
 from .model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, MAYBE, NO, SERVICE_KEY, YES, Loc
+from . import binding
 from .pycode import CONFIG, RUNTIME, Client, Code, External, Func, Hidden, Instance, Module, Scope, hidden
 from .services import Setting
 
@@ -33,10 +34,12 @@ class Frame:
     origins: dict[str, frozenset[str]] = field(default_factory=dict)
     aliases: dict[str, ast.expr] = field(default_factory=dict)
     amounts: dict[str, bool] = field(default_factory=dict)
+    terms: dict[str, str] = field(default_factory=dict)  # where in the request a value came from
+    models: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def copy(self) -> "Frame":
         scope = Scope(self.scope.code, self.scope.module, dict(self.scope.local), self.scope.used)
-        return Frame(scope, dict(self.origins), dict(self.aliases), dict(self.amounts))
+        return Frame(scope, dict(self.origins), dict(self.aliases), dict(self.amounts), dict(self.terms), self.models)
 
 
 @dataclass
@@ -45,6 +48,7 @@ class Verdict:
     reason: str = ""
     loc: Loc | None = None
     keys: tuple[Setting, ...] = ()
+    about: tuple[tuple[str, str | None], ...] = ()  # which request values were checked
 
 
 def last_word(node: ast.expr) -> str:
@@ -133,12 +137,21 @@ class GuardReader:
         for name in [*names, *(a.arg for a in args.kwonlyargs)]:
             frame.scope.local[name] = RUNTIME
             frame.origins[name] = frozenset({PARAM})
+            if caller is None and call is None:
+                frame.terms[name] = name
+            elif caller is not None and name in given and (came := binding.term(given[name], caller)):
+                frame.terms[name] = came
             if name in given and caller is not None:
                 frame.scope.local[name] = caller.scope.eval(given[name])
                 frame.origins[name] = self.origins(given[name], caller)
                 frame.amounts[name] = self.is_amount(given[name], caller)
             elif call is not None and name in defaults:
                 frame.scope.local[name] = Scope(self.code, func.module).eval(defaults[name])
+        for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs]:
+            if arg.arg in frame.terms and (fields := binding.model_fields(arg.annotation, frame.scope)):
+                frame.models[frame.terms[arg.arg]] = fields
+        if caller is not None:
+            frame.models = {**caller.models, **frame.models}
         for extra in (args.vararg, args.kwarg):
             if extra:
                 frame.scope.local[extra.arg] = RUNTIME
@@ -157,13 +170,15 @@ class GuardReader:
                         for node in ast.walk(one):
                             if isinstance(node, ast.Name):
                                 for new, old in ((step.scope.local, frame.scope.local), (step.origins, frame.origins),
-                                                 (step.aliases, frame.aliases), (step.amounts, frame.amounts)):
+                                                 (step.aliases, frame.aliases), (step.amounts, frame.amounts),
+                                                 (step.terms, frame.terms)):
                                     old.pop(node.id, None)
                                     if node.id in new:
                                         old[node.id] = new[node.id]
                     return
         result, origins = frame.scope.eval(value), self.origins(value, frame)
         amount = self.is_amount(value, frame)
+        came = binding.term(value, frame)
         for target in targets:
             for node in ast.walk(target):
                 if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
@@ -172,6 +187,9 @@ class GuardReader:
                     frame.origins[node.id] = origins
                     frame.aliases.pop(node.id, None)
                     frame.amounts.pop(node.id, None)
+                    frame.terms.pop(node.id, None)
+                    if plain and came:
+                        frame.terms[node.id] = came
                     # An alias stays valid only while it does not mention itself.
                     if plain and not any(isinstance(n, ast.Name) and n.id == node.id for n in ast.walk(value)):
                         frame.aliases[node.id] = value.value if isinstance(value, ast.Await) else value
@@ -232,7 +250,10 @@ class GuardReader:
                 claimed = self.claims.get(target.name) == kind
                 if inline and not claimed and kind != AMOUNT_LIMIT:
                     return Verdict(NO)
-                return self.returns(kind, target, outcome, node, frame)
+                verdict = self.returns(kind, target, outcome, node, frame)
+                if claimed and kind == APPROVAL and verdict.level == YES:
+                    verdict.about = binding.arguments(target, node, frame)
+                return verdict
             if inline and isinstance(target, External) and self.claims.get(target.name.rsplit(".", 1)[-1]) == kind:
                 return Verdict(MAYBE, "its source code is not in the project", loc)
         if kind == AMOUNT_LIMIT:
@@ -328,7 +349,7 @@ class GuardReader:
         where = used[-1].loc if used else loc
         if type(limit) is int:
             if limit <= self.max_amount:
-                return Verdict(YES, loc=where)
+                return Verdict(YES, loc=where, about=(("amount", binding.term(amount, frame)),))
             return Verdict(NO, f"its limit of {rupees(limit)} is above the policy limit of "
                                f"{rupees(self.max_amount)}", where)
         if isinstance(limit, Hidden) and self.origins(bound, frame) == {PARAM}:
@@ -370,7 +391,8 @@ class GuardReader:
         worst = min(found, key=lambda v: v.level)
         if worst.level == YES:
             keys = tuple(dict.fromkeys(k for v in found for k in v.keys))
-            return Verdict(YES, "", found[0].loc, keys)
+            about = next((v.about for v in found if v.about), ())
+            return Verdict(YES, "", found[0].loc, keys, about)
         return Verdict(worst.level, worst.reason or "it can finish without refusing anything", worst.loc or func.loc)
 
     def _exits(self, kind, func, call, caller):
@@ -546,6 +568,9 @@ class GuardReader:
                     out.scope.local[name] = RUNTIME
             for name in set(out.origins) | set(other.origins):
                 out.origins[name] = out.origins.get(name, frozenset()) | other.origins.get(name, frozenset())
+            for name in list(out.terms):
+                if other.terms.get(name) != out.terms[name]:
+                    del out.terms[name]
             for name in list(out.aliases):
                 if other.aliases.get(name) is not out.aliases[name]:
                     del out.aliases[name]

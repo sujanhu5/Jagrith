@@ -7,8 +7,9 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass, field
 
+from . import binding
 from .guards import Frame, GuardReader, Verdict, dependencies, depends_on, swallows
-from .model import AMOUNT_LIMIT, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
+from .model import AMOUNT_LIMIT, APPROVAL, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
 from .policy import Policy
 from .pycode import CONFIG, CONFIG_HOLE, HOLE, RUNTIME, Client, Code, External, Func, Hidden, Instance, Module, Scope, hidden
 from .services import Setting
@@ -43,6 +44,7 @@ class Sink:
     method: str = ""
     url: object = ""
     evidence: tuple[Loc, ...] = ()
+    ties: tuple[tuple[str, str], ...] = ()  # (field, tied or loose) for the approval
 
 
 @dataclass
@@ -53,9 +55,14 @@ class State:
     notes: tuple[Note, ...] = ()
     certain: bool = True
     why: str = ""
+    # For each guard, the request values it was asked about. Several uses are kept side by side.
+    about: dict[str, tuple[binding.Pairs, ...]] = field(default_factory=dict)
 
     def copy(self) -> "State":
-        return State(self.frame.copy(), dict(self.levels), self.keys, self.notes, self.certain, self.why)
+        return self.within(self.frame.copy())
+
+    def within(self, frame: Frame) -> "State":
+        return State(frame, dict(self.levels), self.keys, self.notes, self.certain, self.why, dict(self.about))
 
     def note(self, kind: str, verdict: Verdict, fallback: Loc) -> None:
         note = Note(kind, verdict.reason, verdict.loc or fallback)
@@ -63,6 +70,8 @@ class State:
             self.notes += (note,)
 
     def learn(self, kind: str, verdict: Verdict, fallback: Loc) -> None:
+        if verdict.level == YES:
+            self.about[kind] = (*self.about.get(kind, ()), verdict.about)
         if verdict.level > self.levels[kind]:
             self.levels[kind] = verdict.level
             if kind == SERVICE_KEY:
@@ -287,8 +296,7 @@ class Flow:
             target = Scope(self.code, owner).eval(value)
         if isinstance(target, Func):
             self._claim(target, None, None, state, loc)
-            inner = self._run(target, State(self.reader.frame(target), dict(state.levels), state.keys, state.notes,
-                                            state.certain, state.why))
+            inner = self._run(target, state.within(self.reader.frame(target)))
             return self._back(state, inner)
         if isinstance(target, External):
             self._claim_external(target, state, loc)
@@ -300,11 +308,14 @@ class Flow:
         """Return to the caller: keep what was learned, restore the caller's names."""
         if inner is None:
             return None
-        return State(outer.frame, inner.levels, inner.keys, inner.notes, inner.certain, inner.why)
+        return State(outer.frame, inner.levels, inner.keys, inner.notes, inner.certain, inner.why, inner.about)
 
     def _claim(self, func: Func, call: ast.Call | None, frame: Frame | None, state: State, loc: Loc) -> None:
         if kind := self.policy.guards.get(func.name):
-            state.learn(kind, self.reader.confirm(kind, func, call, frame), loc)
+            verdict = self.reader.confirm(kind, func, call, frame)
+            if kind == APPROVAL and verdict.level == YES:
+                verdict.about = binding.arguments(func, call, frame)
+            state.learn(kind, verdict, loc)
 
     def _claim_external(self, target: External, state: State, loc: Loc) -> None:
         if kind := self.policy.guards.get(target.name.rsplit(".", 1)[-1]):
@@ -317,7 +328,7 @@ class Flow:
             # Called again from inside itself, with other values: walk it once more knowing nothing
             # about its arguments, so that no branch is ruled out by the first call's values.
             name += " (again)"
-            state = State(self.reader.frame(func), state.levels, state.keys, state.notes, state.certain, state.why)
+            state = state.within(self.reader.frame(func))
         if name in self._stack or len(self._stack) > 25:
             return state  # a third time adds nothing new
         self._stack.append(name)
@@ -345,6 +356,9 @@ class Flow:
                 out.levels[kind] = MAYBE if config and a != b else min(a, b)
                 if a != b and config:
                     out.note(kind, Verdict(MAYBE, "a setting outside the project can switch it off"), Loc("", 0))
+            for kind in set(out.about) | set(other.about):
+                if out.about.get(kind) != other.about.get(kind):
+                    out.about[kind] = ((),)
             out.frame = self.reader._join([out.frame, other.frame])
             out.notes += tuple(n for n in other.notes if n not in out.notes)
             out.keys = out.keys if out.keys == other.keys else tuple(dict.fromkeys(out.keys + other.keys))
@@ -680,15 +694,16 @@ class Flow:
             if level:
                 paying = self._first_checks(func, call, state)
                 self._amount_in_call(call, paying, loc)
-                self._sink("payout", paying, loc, name=func.name, evidence=evidence, unsure=level == MAYBE)
-        inner = State(self.reader.frame(func, call, state.frame), dict(state.levels), state.keys, state.notes,
-                      state.certain, state.why)
+                paid = binding.Paid()
+                paid.add_call(func, call, state.frame)
+                ties = self._bind(paid, paying, loc)
+                self._sink("payout", paying, loc, ties=ties, name=func.name, evidence=evidence, unsure=level == MAYBE)
+        inner = state.within(self.reader.frame(func, call, state.frame))
         return self._back(state, self._run(func, inner))
 
     def _first_checks(self, func: Func, call: ast.Call, state: State) -> State:
         """Checks at the very top of the payout function run before anything is sent."""
-        inner = State(self.reader.frame(func, call, state.frame), dict(state.levels), state.keys, state.notes,
-                      state.certain, state.why)
+        inner = state.within(self.reader.frame(func, call, state.frame))
         top: list[ast.stmt] = []
         for stmt in func.node.body:
             refuses = isinstance(stmt, ast.If) and not stmt.orelse and len(stmt.body) == 1 \
@@ -700,6 +715,30 @@ class Flow:
                 break
             top.append(stmt)
         return self._back(state, self._block(top, inner, [])) or state
+
+    def _bind(self, paid: binding.Paid, state: State, loc: Loc) -> tuple[tuple[str, str], ...]:
+        """Withdraw a guard that was provably asked about something other than what is paid."""
+        if not paid.fields and not paid.wholes:
+            return ()
+        ties: dict[str, str] = {}
+        for kind in (AMOUNT_LIMIT, APPROVAL):
+            if state.levels[kind] != YES:
+                continue
+            uses = [binding.compare(pairs, paid) for pairs in state.about.get(kind, ())]
+            if not uses:
+                continue
+            wrong = [[f for f, v in use.items() if v == binding.MISMATCHED] for use in uses]
+            if kind == AMOUNT_LIMIT:  # only the amount matters here
+                wrong = [[f for f in fields if "amount" in f] for fields in wrong]
+            if all(wrong):
+                state.levels[kind] = NO
+                names = " and ".join(sorted(wrong[-1]))
+                state.note(kind, Verdict(NO, f"it is asked about a different {names} than the one that is paid"), loc)
+            elif kind == APPROVAL:
+                best = max((u for u, w in zip(uses, wrong) if not w),
+                           key=lambda u: sum(v == binding.TIED for v in u.values()))
+                ties = {name: best[name] for name in paid.important()}
+        return tuple(sorted(ties.items()))
 
     def _amount_changed(self, stmt: ast.stmt, state: State) -> None:
         """amount = amount * 100 after the check means the checked number is not the one that is paid."""
@@ -740,7 +779,13 @@ class Flow:
                 for name in ast.walk(node.func.value):
                     if isinstance(name, ast.Name):
                         scope.eval(state.frame.aliases.get(name.id, name))
-        self._sink("http", state, loc, method=method.upper(), url=url,
+        paid = binding.Paid()
+        for k in node.keywords:
+            if k.arg in ("json", "params", "data"):
+                paid.add_object(k.value, state.frame)
+        state = state.copy()  # what this one call carries says nothing about later calls
+        ties = self._bind(paid, state, loc)
+        self._sink("http", state, loc, method=method.upper(), url=url, ties=ties,
                    evidence=tuple(dict.fromkeys(s.loc for s in used)))
 
     def _sink(self, kind: str, state: State, loc: Loc, unsure: bool = False, **extra) -> None:
