@@ -12,3 +12,6 @@ Each entry: what was chosen, and why.
 8. **Own small Terraform reader** for a documented subset, to keep line numbers and avoid a dependency. Unsupported public entry points give UNKNOWN.
 9. **Fixes are reverts of single edited spots** (nearest to the blamed line first), or closing a public port when there is no earlier version. "Verified" means a new scan of a temporary copy was SAFE.
 10. **No licence file was added.** That choice belongs to the owner.
+11. **The live demo offers a fixed list of changes** and never accepts a file path, so the web API cannot be used to read other folders.
+12. **Brake limits** are fixed numbers in `brake.py`: large from Rs 25,000, new recipient from Rs 5,000, 5 requests a minute, Rs 1,00,000 a day. Small test payments do not make a recipient trusted.
+13. **The demo API has no login.** It listens on 127.0.0.1 only and checks the host name. Reviewer names are typed in, not proven.
