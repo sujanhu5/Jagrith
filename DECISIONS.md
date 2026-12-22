@@ -15,3 +15,6 @@ Each entry: what was chosen, and why.
 11. **The live demo offers a fixed list of changes** and never accepts a file path, so the web API cannot be used to read other folders.
 12. **Brake limits** are fixed numbers in `brake.py`: large from Rs 25,000, new recipient from Rs 5,000, 5 requests a minute, Rs 1,00,000 a day. Small test payments do not make a recipient trusted.
 13. **The demo API has no login.** It listens on 127.0.0.1 only and checks the host name. Reviewer names are typed in, not proven.
+14. **The first held-out run is the headline number.** It was made once, on a frozen engine, right after the labels and development fixes were committed. A general audit for hidden payouts came afterwards. It overlaps with some held-out patterns, so the later held-out number is shown but marked as no longer clean. The remaining held-out failures were left unfixed on purpose.
+15. **UNKNOWN counts as a block** in precision and recall, because it fails the check. It is also counted on its own.
+16. **Middleware and decorator guards are not trusted.** Guessing that some middleware is a login check could give a false SAFE. Such projects are blocked wrongly instead.

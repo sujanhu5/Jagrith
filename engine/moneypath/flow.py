@@ -7,10 +7,10 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass, field
 
-from .guards import Frame, GuardReader, Verdict, dependencies, depends_on
+from .guards import Frame, GuardReader, Verdict, dependencies, depends_on, swallows
 from .model import AMOUNT_LIMIT, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
 from .policy import Policy
-from .pycode import CONFIG, RUNTIME, Client, Code, External, Func, Hidden, Instance, Module, Scope, hidden
+from .pycode import CONFIG, CONFIG_HOLE, HOLE, RUNTIME, Client, Code, External, Func, Hidden, Instance, Module, Scope, hidden
 from .services import Setting
 
 METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}
@@ -79,6 +79,7 @@ class Flow:
         self.issues: set[tuple[str, Loc]] = set()
         self._stack: list[str] = []
         self._work = 0
+        self.has_app = False
         self._find_replacements()
 
     def _find_replacements(self) -> None:
@@ -139,6 +140,8 @@ class Flow:
                     kind = Scope(self.code, module).eval(expr.func)
                     if isinstance(kind, External) and kind.name.rsplit(".", 1)[-1] in ("FastAPI", "APIRouter"):
                         apps[(module.file, name)] = (kind.name.endswith("FastAPI"), expr, module)
+
+        self.has_app = any(is_app for is_app, _, _ in apps.values())
 
         def key_of(node: ast.expr, module: Module) -> tuple[str, str] | None:
             if isinstance(node, ast.Name):
@@ -434,14 +437,23 @@ class Flow:
             end = self._block(stmt.body, state.copy(), exits)
             return self._merge([state, end], False) if end else state
         if isinstance(stmt, (ast.With, ast.AsyncWith)):
+            outside = state.copy() if swallows(stmt, frame.scope) else None
             for item in stmt.items:
                 state = self._expr(item.context_expr, state)
                 if state is None:
                     return None
                 if item.optional_vars is not None:
                     self.reader.assign([item.optional_vars], item.context_expr, state.frame)
-            return self._block(stmt.body, state, exits)
+            after = self._block(stmt.body, state, exits)
+            if outside is None:
+                return after
+            for kind in self._claims_in(stmt.body):
+                outside.note(kind, Verdict(NO, "suppress() swallows its refusal",
+                                           self.reader._loc(stmt, frame)), Loc("", 0))
+            return self._merge([outside, after], False) if after else outside
         if isinstance(stmt, ast.Try):
+            # `finally` runs even when a guard inside the try has just refused.
+            self._block(stmt.finalbody, state.copy(), exits)
             ends = []
             end = self._block(stmt.body, state.copy(), exits)
             if end is not None and (end := self._block(stmt.orelse, end, exits)) is not None:
@@ -454,7 +466,6 @@ class Flow:
                 if (end := self._block(handler.body, begin, exits)) is not None:
                     ends.append(end)
             if not ends:
-                self._block(stmt.finalbody, state.copy(), exits)
                 return None
             return self._block(stmt.finalbody, self._merge(ends, False), exits)
         if isinstance(stmt, ast.Match):
@@ -595,6 +606,27 @@ class Flow:
                 return state
             self._claim(target, node, frame, state, loc)
             return self._enter(target, node, state, loc)
+        last = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+        if isinstance(target, Instance):
+            made = target.id.endswith(":class")
+            method = frame.scope.attribute(target, "__init__" if made else "__call__")
+            if isinstance(method, Func):
+                method = Func(method.module, method.node, method.id,
+                              Instance(target.cls, target.module, target.id.removesuffix(":class")))
+                return self._enter(method, node, state, loc)
+            return state
+        if isinstance(node.func, ast.Name) and target is RUNTIME and node.func.id not in frame.scope.local:
+            found = self.code.lookup(frame.scope.module, node.func.id)
+            if isinstance(found, tuple) and isinstance(found[1], ast.Lambda) and node.func.id not in self._stack:
+                self._stack.append(node.func.id)  # pay = lambda ...: at the top of a file
+                inner = state.copy()
+                inner.frame = Frame(Scope(self.code, found[0], {a.arg: RUNTIME for a in found[1].args.args}))
+                self._expr(found[1].body, inner)
+                self._stack.pop()
+        if self.live.get(last, (NO, ()))[0] and (isinstance(target, External) or isinstance(node.func, ast.Attribute)):
+            # The payout function by name, but its source or its owner cannot be read.
+            self._sink("payout", state, loc, name=last, evidence=self.live[last][1],
+                       unsure=not isinstance(target, External) or self.live[last][0] == MAYBE)
         if isinstance(target, External):
             self._claim_external(target, state, loc)
             if target.name.startswith(HTTP_LIBRARIES) and target.name.rsplit(".", 1)[-1] in HTTP_CALLS:
@@ -607,6 +639,8 @@ class Flow:
             base = frame.scope.eval(node.func.value)
             if isinstance(base, Client):
                 self._http(node, node.func.attr, base.base_url, state, loc)
+            elif base is RUNTIME and self._looks_like_http(node, frame):
+                self._http(node, node.func.attr, RUNTIME, state, loc)
         elif isinstance(node.func, ast.Name) and node.func.id in ("eval", "exec", "__import__"):
             self._sink("dynamic", state, loc)
         elif isinstance(node.func, (ast.Name, ast.Attribute)):
@@ -617,6 +651,18 @@ class Flow:
         if self._is_dynamic(node.func, frame):
             self._sink("dynamic", state, loc)
         return state
+
+    @staticmethod
+    def _looks_like_http(node: ast.Call, frame: Frame) -> bool:
+        """client.post(url) where the client was made somewhere MoneyPath cannot see."""
+        url = next((k.value for k in node.keywords if k.arg == "url"), None)
+        if url is None and node.args:
+            url = node.args[1 if node.func.attr in ("request", "stream") and len(node.args) > 1 else 0]
+        value = frame.scope.eval(url)
+        if isinstance(value, str):
+            return "://" in value or (node.func.attr not in ("get", "options", "head")
+                                      and value[:1] in ("/", HOLE, CONFIG_HOLE))
+        return node.func.attr in ("post", "patch", "request")
 
     @staticmethod
     def _is_dynamic(func: ast.expr, frame: Frame) -> bool:

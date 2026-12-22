@@ -31,6 +31,7 @@ class Func:
     module: "Module" = field(compare=False)
     node: ast.FunctionDef | ast.AsyncFunctionDef = field(compare=False)
     id: str = ""
+    owner: "Instance | None" = field(default=None, compare=False)  # set for methods
 
     @property
     def name(self) -> str:
@@ -250,7 +251,7 @@ class Scope:
     def _origin(self, name: str) -> str:
         return (self.module.imports.get(name) or ("", name))[1] or name
 
-    def attribute(self, base: object, attr: str) -> object:
+    def attribute(self, base: object, attr: str, owner: "Instance | None" = None) -> object:
         if isinstance(base, Module):
             found = self.code.lookup(base, attr)
             if isinstance(found, tuple):
@@ -261,7 +262,8 @@ class Scope:
         if isinstance(base, Instance):
             for stmt in base.cls.body:
                 if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)) and stmt.name == attr:
-                    return Func(base.module, stmt, f"{base.module.file}:{base.cls.name}.{attr}")
+                    return Func(base.module, stmt, f"{base.module.file}:{base.cls.name}.{attr}",
+                                base if owner is None else owner)
                 target = stmt.targets[0] if isinstance(stmt, ast.Assign) else getattr(stmt, "target", None)
                 if isinstance(target, ast.Name) and target.id == attr:
                     default = None
@@ -273,6 +275,16 @@ class Scope:
                                 return self.setting(name, default)
                         return self.setting(attr.upper(), default)
                     return RUNTIME if default is None else default
+            for parent in base.cls.bases if self._depth < 60 else ():
+                self._depth += 1
+                try:
+                    found = Scope(self.code, base.module).eval(parent)
+                    if isinstance(found, Instance) and found.cls is not base.cls:
+                        value = self.attribute(found, attr, owner or base)
+                        if value is not RUNTIME:
+                            return value
+                finally:
+                    self._depth -= 1
         return RUNTIME
 
     # -- expressions ------------------------------------------------------
@@ -376,7 +388,7 @@ class Scope:
         if isinstance(table, dict) and table:
             if hidden(key):
                 options = [v for v in table.values() if isinstance(v, Func)]
-                return tuple(options) if options and len(options) == len(table) else weakest(key)
+                return tuple(options) if options else weakest(key)
             return table.get(key, default)
         if isinstance(table, tuple) and type(key) is int:
             return table[key]

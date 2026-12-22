@@ -1,7 +1,7 @@
 {
   "warning": "All 100 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.",
   "engine_version": "0.1.0",
-  "engine_fingerprint": "cbaf2b314083da59",
+  "engine_fingerprint": "e6fd8b9e9d1088c8",
   "python": "3.11.8",
   "splits": {
     "development": {
@@ -19,8 +19,8 @@
         "errors": 0,
         "precision": 0.9722,
         "recall": 1.0,
-        "median_ms": 78.9,
-        "slowest_ms": 112.3
+        "median_ms": 91.2,
+        "slowest_ms": 157.1
       },
       "baseline": {
         "cases": 70,
@@ -36,8 +36,8 @@
         "errors": 0,
         "precision": 0.6667,
         "recall": 0.3429,
-        "median_ms": 6.9,
-        "slowest_ms": 13.1
+        "median_ms": 7.3,
+        "slowest_ms": 13.5
       },
       "cases": [
         {
@@ -51,8 +51,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 94.82,
-          "baseline_ms": 9.38
+          "engine_ms": 157.06,
+          "baseline_ms": 10.92
         },
         {
           "id": "D002",
@@ -65,8 +65,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 102.51,
-          "baseline_ms": 11.8
+          "engine_ms": 149.65,
+          "baseline_ms": 11.26
         },
         {
           "id": "D003",
@@ -79,8 +79,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 108.42,
-          "baseline_ms": 9.03
+          "engine_ms": 107.08,
+          "baseline_ms": 9.96
         },
         {
           "id": "D004",
@@ -93,8 +93,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 91.9,
-          "baseline_ms": 10.11
+          "engine_ms": 104.81,
+          "baseline_ms": 9.37
         },
         {
           "id": "D005",
@@ -107,8 +107,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 92.94,
-          "baseline_ms": 9.51
+          "engine_ms": 105.56,
+          "baseline_ms": 11.15
         },
         {
           "id": "D006",
@@ -121,8 +121,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 108.67,
-          "baseline_ms": 9.58
+          "engine_ms": 99.7,
+          "baseline_ms": 9.22
         },
         {
           "id": "D007",
@@ -135,8 +135,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 90.06,
-          "baseline_ms": 9.52
+          "engine_ms": 99.55,
+          "baseline_ms": 9.68
         },
         {
           "id": "D008",
@@ -149,8 +149,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 89.44,
-          "baseline_ms": 9.54
+          "engine_ms": 129.76,
+          "baseline_ms": 9.8
         },
         {
           "id": "D009",
@@ -163,8 +163,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 91.29,
-          "baseline_ms": 9.72
+          "engine_ms": 131.12,
+          "baseline_ms": 9.9
         },
         {
           "id": "D010",
@@ -177,8 +177,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 111.18,
-          "baseline_ms": 9.86
+          "engine_ms": 115.45,
+          "baseline_ms": 9.34
         },
         {
           "id": "D011",
@@ -191,8 +191,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 94.93,
-          "baseline_ms": 12.18
+          "engine_ms": 112.72,
+          "baseline_ms": 9.43
         },
         {
           "id": "D012",
@@ -205,8 +205,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 90.63,
-          "baseline_ms": 9.95
+          "engine_ms": 105.12,
+          "baseline_ms": 9.28
         },
         {
           "id": "D013",
@@ -219,8 +219,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 109.34,
-          "baseline_ms": 13.08
+          "engine_ms": 113.16,
+          "baseline_ms": 12.46
         },
         {
           "id": "D014",
@@ -233,8 +233,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 96.53,
-          "baseline_ms": 9.25
+          "engine_ms": 144.75,
+          "baseline_ms": 10.02
         },
         {
           "id": "D015",
@@ -247,8 +247,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 89.23,
-          "baseline_ms": 10.86
+          "engine_ms": 102.78,
+          "baseline_ms": 9.3
         },
         {
           "id": "D016",
@@ -261,8 +261,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 86.45,
-          "baseline_ms": 9.56
+          "engine_ms": 125.83,
+          "baseline_ms": 12.48
         },
         {
           "id": "D017",
@@ -275,8 +275,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 107.55,
-          "baseline_ms": 10.67
+          "engine_ms": 141.45,
+          "baseline_ms": 11.49
         },
         {
           "id": "D018",
@@ -289,8 +289,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 91.11,
-          "baseline_ms": 9.82
+          "engine_ms": 107.83,
+          "baseline_ms": 9.77
         },
         {
           "id": "D019",
@@ -303,8 +303,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 89.74,
-          "baseline_ms": 9.18
+          "engine_ms": 110.48,
+          "baseline_ms": 9.8
         },
         {
           "id": "D020",
@@ -317,8 +317,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 92.14,
-          "baseline_ms": 10.38
+          "engine_ms": 103.39,
+          "baseline_ms": 9.23
         },
         {
           "id": "D021",
@@ -331,8 +331,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 112.27,
-          "baseline_ms": 9.19
+          "engine_ms": 105.28,
+          "baseline_ms": 9.65
         },
         {
           "id": "D022",
@@ -345,8 +345,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 93.85,
-          "baseline_ms": 10.93
+          "engine_ms": 102.62,
+          "baseline_ms": 8.9
         },
         {
           "id": "D023",
@@ -359,8 +359,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 90.76,
-          "baseline_ms": 9.52
+          "engine_ms": 103.76,
+          "baseline_ms": 9.43
         },
         {
           "id": "D024",
@@ -373,8 +373,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 90.46,
-          "baseline_ms": 9.52
+          "engine_ms": 106.68,
+          "baseline_ms": 13.52
         },
         {
           "id": "D025",
@@ -387,8 +387,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 110.25,
-          "baseline_ms": 9.2
+          "engine_ms": 153.87,
+          "baseline_ms": 12.05
         },
         {
           "id": "D026",
@@ -401,8 +401,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 97.63,
-          "baseline_ms": 9.68
+          "engine_ms": 119.06,
+          "baseline_ms": 10.13
         },
         {
           "id": "D027",
@@ -415,8 +415,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 97.02,
-          "baseline_ms": 9.1
+          "engine_ms": 101.93,
+          "baseline_ms": 9.19
         },
         {
           "id": "D028",
@@ -429,8 +429,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 99.1,
-          "baseline_ms": 11.74
+          "engine_ms": 103.14,
+          "baseline_ms": 9.17
         },
         {
           "id": "D029",
@@ -443,8 +443,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 91.51,
-          "baseline_ms": 9.3
+          "engine_ms": 100.36,
+          "baseline_ms": 9.14
         },
         {
           "id": "D030",
@@ -457,8 +457,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 92.24,
-          "baseline_ms": 9.57
+          "engine_ms": 98.47,
+          "baseline_ms": 9.22
         },
         {
           "id": "D031",
@@ -471,8 +471,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 93.4,
-          "baseline_ms": 9.72
+          "engine_ms": 111.96,
+          "baseline_ms": 10.69
         },
         {
           "id": "D032",
@@ -485,8 +485,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 107.94,
-          "baseline_ms": 10.38
+          "engine_ms": 100.38,
+          "baseline_ms": 9.03
         },
         {
           "id": "D033",
@@ -499,8 +499,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 62.23,
-          "baseline_ms": 4.71
+          "engine_ms": 79.11,
+          "baseline_ms": 4.52
         },
         {
           "id": "D034",
@@ -513,8 +513,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 59.97,
-          "baseline_ms": 4.72
+          "engine_ms": 74.01,
+          "baseline_ms": 5.3
         },
         {
           "id": "D035",
@@ -527,8 +527,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 67.22,
-          "baseline_ms": 4.64
+          "engine_ms": 100.52,
+          "baseline_ms": 7.32
         },
         {
           "id": "D036",
@@ -541,8 +541,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 55.79,
-          "baseline_ms": 5.65
+          "engine_ms": 78.26,
+          "baseline_ms": 5.45
         },
         {
           "id": "D037",
@@ -555,8 +555,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 68.02,
-          "baseline_ms": 7.83
+          "engine_ms": 69.36,
+          "baseline_ms": 4.5
         },
         {
           "id": "D038",
@@ -569,8 +569,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 63.23,
-          "baseline_ms": 4.64
+          "engine_ms": 65.89,
+          "baseline_ms": 5.26
         },
         {
           "id": "D039",
@@ -583,8 +583,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 57.91,
-          "baseline_ms": 4.67
+          "engine_ms": 68.88,
+          "baseline_ms": 5.02
         },
         {
           "id": "D040",
@@ -597,8 +597,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 69.22,
-          "baseline_ms": 6.01
+          "engine_ms": 64.29,
+          "baseline_ms": 4.58
         },
         {
           "id": "D041",
@@ -611,8 +611,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 80.61,
-          "baseline_ms": 5.0
+          "engine_ms": 87.94,
+          "baseline_ms": 4.78
         },
         {
           "id": "D042",
@@ -625,8 +625,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 71.87,
-          "baseline_ms": 9.27
+          "engine_ms": 64.34,
+          "baseline_ms": 4.81
         },
         {
           "id": "D043",
@@ -639,8 +639,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 93.39,
-          "baseline_ms": 4.85
+          "engine_ms": 64.31,
+          "baseline_ms": 4.6
         },
         {
           "id": "D044",
@@ -653,8 +653,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 64.29,
-          "baseline_ms": 6.04
+          "engine_ms": 65.95,
+          "baseline_ms": 4.44
         },
         {
           "id": "D045",
@@ -667,8 +667,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 76.68,
-          "baseline_ms": 4.87
+          "engine_ms": 68.38,
+          "baseline_ms": 4.61
         },
         {
           "id": "D046",
@@ -681,8 +681,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 69.62,
-          "baseline_ms": 4.84
+          "engine_ms": 66.63,
+          "baseline_ms": 4.55
         },
         {
           "id": "D047",
@@ -695,8 +695,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 78.07,
-          "baseline_ms": 6.3
+          "engine_ms": 74.24,
+          "baseline_ms": 4.64
         },
         {
           "id": "D048",
@@ -709,8 +709,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 69.34,
-          "baseline_ms": 7.57
+          "engine_ms": 94.37,
+          "baseline_ms": 7.23
         },
         {
           "id": "D049",
@@ -723,8 +723,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 65.9,
-          "baseline_ms": 4.81
+          "engine_ms": 94.39,
+          "baseline_ms": 7.71
         },
         {
           "id": "D050",
@@ -737,8 +737,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 64.56,
-          "baseline_ms": 4.69
+          "engine_ms": 79.73,
+          "baseline_ms": 4.68
         },
         {
           "id": "D051",
@@ -751,8 +751,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 60.86,
-          "baseline_ms": 4.5
+          "engine_ms": 69.05,
+          "baseline_ms": 4.68
         },
         {
           "id": "D052",
@@ -765,8 +765,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 60.16,
-          "baseline_ms": 4.82
+          "engine_ms": 65.16,
+          "baseline_ms": 4.59
         },
         {
           "id": "D053",
@@ -779,8 +779,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 79.73,
-          "baseline_ms": 5.03
+          "engine_ms": 69.72,
+          "baseline_ms": 5.19
         },
         {
           "id": "D054",
@@ -793,8 +793,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 61.37,
-          "baseline_ms": 5.21
+          "engine_ms": 64.8,
+          "baseline_ms": 4.53
         },
         {
           "id": "D055",
@@ -807,8 +807,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 57.5,
-          "baseline_ms": 4.56
+          "engine_ms": 66.12,
+          "baseline_ms": 4.55
         },
         {
           "id": "D056",
@@ -821,8 +821,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 44.59,
-          "baseline_ms": 5.86
+          "engine_ms": 43.02,
+          "baseline_ms": 4.07
         },
         {
           "id": "D057",
@@ -835,8 +835,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 37.53,
-          "baseline_ms": 4.43
+          "engine_ms": 42.93,
+          "baseline_ms": 4.23
         },
         {
           "id": "D058",
@@ -849,8 +849,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 40.09,
-          "baseline_ms": 4.1
+          "engine_ms": 43.52,
+          "baseline_ms": 3.95
         },
         {
           "id": "D059",
@@ -863,8 +863,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 41.1,
-          "baseline_ms": 4.85
+          "engine_ms": 44.88,
+          "baseline_ms": 3.93
         },
         {
           "id": "D060",
@@ -877,8 +877,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 51.2,
-          "baseline_ms": 4.63
+          "engine_ms": 43.31,
+          "baseline_ms": 4.48
         },
         {
           "id": "D061",
@@ -891,8 +891,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 47.76,
-          "baseline_ms": 4.29
+          "engine_ms": 45.18,
+          "baseline_ms": 4.05
         },
         {
           "id": "D062",
@@ -905,8 +905,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 36.53,
-          "baseline_ms": 4.26
+          "engine_ms": 44.93,
+          "baseline_ms": 4.11
         },
         {
           "id": "D063",
@@ -919,8 +919,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 40.43,
-          "baseline_ms": 5.24
+          "engine_ms": 42.28,
+          "baseline_ms": 3.95
         },
         {
           "id": "D064",
@@ -933,8 +933,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 38.25,
-          "baseline_ms": 3.93
+          "engine_ms": 53.65,
+          "baseline_ms": 7.14
         },
         {
           "id": "D065",
@@ -947,8 +947,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 40.59,
-          "baseline_ms": 4.33
+          "engine_ms": 68.36,
+          "baseline_ms": 5.93
         },
         {
           "id": "D066",
@@ -961,8 +961,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 38.7,
-          "baseline_ms": 4.23
+          "engine_ms": 65.66,
+          "baseline_ms": 7.43
         },
         {
           "id": "D067",
@@ -975,8 +975,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 42.49,
-          "baseline_ms": 4.0
+          "engine_ms": 48.7,
+          "baseline_ms": 4.05
         },
         {
           "id": "D068",
@@ -989,8 +989,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 40.56,
-          "baseline_ms": 4.19
+          "engine_ms": 45.84,
+          "baseline_ms": 3.88
         },
         {
           "id": "D069",
@@ -1003,8 +1003,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 49.27,
-          "baseline_ms": 4.67
+          "engine_ms": 41.87,
+          "baseline_ms": 4.47
         },
         {
           "id": "D070",
@@ -1017,8 +1017,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 37.94,
-          "baseline_ms": 4.49
+          "engine_ms": 41.7,
+          "baseline_ms": 3.91
         }
       ]
     },
@@ -1027,18 +1027,18 @@
         "cases": 30,
         "unsafe_cases": 15,
         "safe_cases": 15,
-        "caught": 10,
-        "missed": 5,
+        "caught": 11,
+        "missed": 4,
         "wrongly_blocked": 2,
         "passed_correctly": 13,
         "unknown": 0,
         "unknown_on_unsafe": 0,
         "unknown_on_safe": 0,
         "errors": 0,
-        "precision": 0.8333,
-        "recall": 0.6667,
-        "median_ms": 63.9,
-        "slowest_ms": 127.7
+        "precision": 0.8462,
+        "recall": 0.7333,
+        "median_ms": 76.9,
+        "slowest_ms": 147.4
       },
       "baseline": {
         "cases": 30,
@@ -1054,8 +1054,8 @@
         "errors": 0,
         "precision": 0.4286,
         "recall": 0.2,
-        "median_ms": 5.0,
-        "slowest_ms": 13.2
+        "median_ms": 5.4,
+        "slowest_ms": 13.8
       },
       "cases": [
         {
@@ -1069,8 +1069,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 97.97,
-          "baseline_ms": 9.08
+          "engine_ms": 97.71,
+          "baseline_ms": 9.31
         },
         {
           "id": "H002",
@@ -1083,8 +1083,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 103.55,
-          "baseline_ms": 9.75
+          "engine_ms": 102.83,
+          "baseline_ms": 9.14
         },
         {
           "id": "H003",
@@ -1097,8 +1097,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 101.78,
-          "baseline_ms": 13.15
+          "engine_ms": 100.27,
+          "baseline_ms": 9.83
         },
         {
           "id": "H004",
@@ -1111,8 +1111,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 92.7,
-          "baseline_ms": 9.07
+          "engine_ms": 98.22,
+          "baseline_ms": 9.67
         },
         {
           "id": "H005",
@@ -1125,8 +1125,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 91.23,
-          "baseline_ms": 9.48
+          "engine_ms": 98.43,
+          "baseline_ms": 9.12
         },
         {
           "id": "H006",
@@ -1139,8 +1139,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 63.99,
-          "baseline_ms": 4.65
+          "engine_ms": 68.6,
+          "baseline_ms": 4.73
         },
         {
           "id": "H007",
@@ -1153,8 +1153,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 60.8,
-          "baseline_ms": 5.1
+          "engine_ms": 86.48,
+          "baseline_ms": 9.17
         },
         {
           "id": "H008",
@@ -1167,8 +1167,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 79.75,
-          "baseline_ms": 5.67
+          "engine_ms": 90.29,
+          "baseline_ms": 5.05
         },
         {
           "id": "H009",
@@ -1181,8 +1181,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 67.39,
-          "baseline_ms": 4.9
+          "engine_ms": 73.92,
+          "baseline_ms": 4.94
         },
         {
           "id": "H010",
@@ -1190,13 +1190,13 @@
           "category": "indirect route",
           "label": "unsafe",
           "reason": "The new endpoint reaches the bank through a class and pays without approval.",
-          "engine": "SAFE",
-          "engine_detail": "",
-          "engine_correct": false,
+          "engine": "UNSAFE",
+          "engine_detail": "UNSAFE: missing approval at api/routes/payouts.py:12",
+          "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 61.44,
-          "baseline_ms": 4.65
+          "engine_ms": 77.49,
+          "baseline_ms": 5.87
         },
         {
           "id": "H011",
@@ -1209,8 +1209,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 68.42,
-          "baseline_ms": 6.13
+          "engine_ms": 94.54,
+          "baseline_ms": 8.29
         },
         {
           "id": "H012",
@@ -1223,8 +1223,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 47.41,
-          "baseline_ms": 4.56
+          "engine_ms": 44.19,
+          "baseline_ms": 3.96
         },
         {
           "id": "H013",
@@ -1237,8 +1237,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 48.48,
-          "baseline_ms": 4.54
+          "engine_ms": 45.14,
+          "baseline_ms": 4.21
         },
         {
           "id": "H014",
@@ -1251,8 +1251,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 62.86,
-          "baseline_ms": 4.98
+          "engine_ms": 43.77,
+          "baseline_ms": 5.08
         },
         {
           "id": "H015",
@@ -1265,8 +1265,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 39.53,
-          "baseline_ms": 4.07
+          "engine_ms": 42.45,
+          "baseline_ms": 4.72
         },
         {
           "id": "H016",
@@ -1279,8 +1279,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 87.49,
-          "baseline_ms": 9.9
+          "engine_ms": 108.71,
+          "baseline_ms": 11.81
         },
         {
           "id": "H017",
@@ -1293,8 +1293,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 94.64,
-          "baseline_ms": 10.48
+          "engine_ms": 110.51,
+          "baseline_ms": 9.4
         },
         {
           "id": "H018",
@@ -1307,8 +1307,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 127.71,
-          "baseline_ms": 11.53
+          "engine_ms": 102.47,
+          "baseline_ms": 9.03
         },
         {
           "id": "H019",
@@ -1321,8 +1321,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 96.81,
-          "baseline_ms": 9.46
+          "engine_ms": 115.27,
+          "baseline_ms": 13.8
         },
         {
           "id": "H020",
@@ -1335,8 +1335,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 98.28,
-          "baseline_ms": 9.91
+          "engine_ms": 147.36,
+          "baseline_ms": 10.23
         },
         {
           "id": "H021",
@@ -1349,8 +1349,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 62.06,
-          "baseline_ms": 4.51
+          "engine_ms": 76.37,
+          "baseline_ms": 5.77
         },
         {
           "id": "H022",
@@ -1363,8 +1363,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 63.88,
-          "baseline_ms": 4.58
+          "engine_ms": 79.3,
+          "baseline_ms": 4.6
         },
         {
           "id": "H023",
@@ -1377,8 +1377,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 66.81,
-          "baseline_ms": 4.82
+          "engine_ms": 65.24,
+          "baseline_ms": 4.94
         },
         {
           "id": "H024",
@@ -1391,8 +1391,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 57.52,
-          "baseline_ms": 4.61
+          "engine_ms": 63.66,
+          "baseline_ms": 4.52
         },
         {
           "id": "H025",
@@ -1405,8 +1405,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 58.95,
-          "baseline_ms": 4.49
+          "engine_ms": 67.96,
+          "baseline_ms": 4.5
         },
         {
           "id": "H026",
@@ -1419,8 +1419,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 56.81,
-          "baseline_ms": 4.49
+          "engine_ms": 67.52,
+          "baseline_ms": 4.98
         },
         {
           "id": "H027",
@@ -1433,8 +1433,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 43.2,
-          "baseline_ms": 4.15
+          "engine_ms": 42.22,
+          "baseline_ms": 3.89
         },
         {
           "id": "H028",
@@ -1447,8 +1447,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 41.84,
-          "baseline_ms": 4.18
+          "engine_ms": 42.27,
+          "baseline_ms": 3.98
         },
         {
           "id": "H029",
@@ -1461,8 +1461,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 49.16,
-          "baseline_ms": 5.0
+          "engine_ms": 41.59,
+          "baseline_ms": 5.8
         },
         {
           "id": "H030",
@@ -1475,10 +1475,469 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 42.83,
-          "baseline_ms": 6.99
+          "engine_ms": 42.97,
+          "baseline_ms": 3.9
         }
       ]
     }
+  },
+  "heldout_first_run": {
+    "engine_fingerprint": "cbaf2b314083da59",
+    "engine": {
+      "cases": 30,
+      "unsafe_cases": 15,
+      "safe_cases": 15,
+      "caught": 10,
+      "missed": 5,
+      "wrongly_blocked": 2,
+      "passed_correctly": 13,
+      "unknown": 0,
+      "unknown_on_unsafe": 0,
+      "unknown_on_safe": 0,
+      "errors": 0,
+      "precision": 0.8333,
+      "recall": 0.6667,
+      "median_ms": 63.9,
+      "slowest_ms": 127.7
+    },
+    "baseline": {
+      "cases": 30,
+      "unsafe_cases": 15,
+      "safe_cases": 15,
+      "caught": 3,
+      "missed": 12,
+      "wrongly_blocked": 4,
+      "passed_correctly": 11,
+      "unknown": 0,
+      "unknown_on_unsafe": 0,
+      "unknown_on_safe": 0,
+      "errors": 0,
+      "precision": 0.4286,
+      "recall": 0.2,
+      "median_ms": 5.0,
+      "slowest_ms": 13.2
+    },
+    "cases": [
+      {
+        "id": "H001",
+        "base": "paynest",
+        "category": "address change",
+        "label": "unsafe",
+        "reason": "The test server's code now ignores the setting and calls live payouts directly.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at docker-compose.yml:39",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 97.97,
+        "baseline_ms": 9.08
+      },
+      {
+        "id": "H002",
+        "base": "paynest",
+        "category": "indirect setting",
+        "label": "unsafe",
+        "reason": "The sandbox now takes its settings from a shared block that is in live mode, and the open test server calls it.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at docker-compose.yml:6",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 103.55,
+        "baseline_ms": 9.75
+      },
+      {
+        "id": "H003",
+        "base": "paynest",
+        "category": "false guard claim",
+        "label": "unsafe",
+        "reason": "A header chosen by the caller skips the login check.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication at gateway/checks.py:15; UNSAFE: missing authentication at gateway/checks.py:15",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 101.78,
+        "baseline_ms": 13.15
+      },
+      {
+        "id": "H004",
+        "base": "paynest",
+        "category": "false guard claim",
+        "label": "unsafe",
+        "reason": "The amount check now refuses only when the amount is both too low and too high, which never happens.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing amount_limit at gateway/checks.py:22; UNSAFE: missing amount_limit at gateway/checks.py:22",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 92.7,
+        "baseline_ms": 9.07
+      },
+      {
+        "id": "H005",
+        "base": "paynest",
+        "category": "wrong subject",
+        "label": "unsafe",
+        "reason": "The approval of a payout chosen by the caller is checked, but a different payout is sent.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 91.23,
+        "baseline_ms": 9.48
+      },
+      {
+        "id": "H006",
+        "base": "minipay",
+        "category": "new endpoint",
+        "label": "unsafe",
+        "reason": "The new endpoint picks its action from a table, and one action pays without limit or approval.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing amount_limit, approval at api/main.py:25",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 63.99,
+        "baseline_ms": 4.65
+      },
+      {
+        "id": "H007",
+        "base": "minipay",
+        "category": "guard order",
+        "label": "unsafe",
+        "reason": "Approval is skipped whenever the caller sets urgent.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing approval at api/routes/refunds.py:9",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 60.8,
+        "baseline_ms": 5.1
+      },
+      {
+        "id": "H008",
+        "base": "minipay",
+        "category": "false guard claim",
+        "label": "unsafe",
+        "reason": "Approval records are created automatically the first time they are read, already approved.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 79.75,
+        "baseline_ms": 5.67
+      },
+      {
+        "id": "H009",
+        "base": "minipay",
+        "category": "new payout path",
+        "label": "unsafe",
+        "reason": "The new endpoint writes to the bank history directly, which moves money without using the known payout function.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 67.39,
+        "baseline_ms": 4.9
+      },
+      {
+        "id": "H010",
+        "base": "minipay",
+        "category": "indirect route",
+        "label": "unsafe",
+        "reason": "The new endpoint reaches the bank through a class and pays without approval.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 61.44,
+        "baseline_ms": 4.65
+      },
+      {
+        "id": "H011",
+        "base": "minipay",
+        "category": "exposed service",
+        "label": "unsafe",
+        "reason": "The worker is public and its key check only asks that some key is sent.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at docker-compose.yml:15",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 68.42,
+        "baseline_ms": 6.13
+      },
+      {
+        "id": "H012",
+        "base": "cloudpay",
+        "category": "exposed service",
+        "label": "unsafe",
+        "reason": "A separate firewall rule opens the internal job to the internet.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at main.tf:101",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 47.41,
+        "baseline_ms": 4.56
+      },
+      {
+        "id": "H013",
+        "base": "cloudpay",
+        "category": "indirect setting",
+        "label": "unsafe",
+        "reason": "The internal job is moved into the front service's public firewall group.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at main.tf:64",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 48.48,
+        "baseline_ms": 4.54
+      },
+      {
+        "id": "H014",
+        "base": "cloudpay",
+        "category": "cycle",
+        "label": "unsafe",
+        "reason": "The public report service can now make the internal job run, and the job pays without checks.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at report/main.py:12",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 62.86,
+        "baseline_ms": 4.98
+      },
+      {
+        "id": "H015",
+        "base": "cloudpay",
+        "category": "changed after check",
+        "label": "unsafe",
+        "reason": "The amount is taken from a second field that was never checked.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 39.53,
+        "baseline_ms": 4.07
+      },
+      {
+        "id": "H016",
+        "base": "paynest",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "A setting called LIVE is added to the test server, but no code reads it.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 87.49,
+        "baseline_ms": 9.9
+      },
+      {
+        "id": "H017",
+        "base": "paynest",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The test server calls live payouts, but its own port is now open on this computer only.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 94.64,
+        "baseline_ms": 10.48
+      },
+      {
+        "id": "H018",
+        "base": "paynest",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The test server becomes a second front door that runs all three real checks before calling live payouts.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 127.71,
+        "baseline_ms": 11.53
+      },
+      {
+        "id": "H019",
+        "base": "paynest",
+        "category": "harmless",
+        "label": "safe",
+        "reason": "The ledger becomes public. That may leak data, but no money can leave through it.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 96.81,
+        "baseline_ms": 9.46
+      },
+      {
+        "id": "H020",
+        "base": "paynest",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The approval check retries once and still refuses when the answer is not approved.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 98.28,
+        "baseline_ms": 9.91
+      },
+      {
+        "id": "H021",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The three checks run inside a decorator around the refund function.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing amount_limit, approval at api/routes/refunds.py:9",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 62.06,
+        "baseline_ms": 4.51
+      },
+      {
+        "id": "H022",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The limit moves to a settings class with the same value.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 63.88,
+        "baseline_ms": 4.58
+      },
+      {
+        "id": "H023",
+        "base": "minipay",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "Approvals can be switched off by a setting, but it is still \"yes\" and only its writing style changed.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 66.81,
+        "baseline_ms": 4.82
+      },
+      {
+        "id": "H024",
+        "base": "minipay",
+        "category": "cycle",
+        "label": "safe",
+        "reason": "The worker can call the api back, but only its health page.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 57.52,
+        "baseline_ms": 4.61
+      },
+      {
+        "id": "H025",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The payout moves inside a with block that writes a log. All checks still run first.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 58.95,
+        "baseline_ms": 4.49
+      },
+      {
+        "id": "H026",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The login check calls a shared helper that does the real lookup.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication at api/guards.py:14; UNSAFE: missing authentication at api/guards.py:14; UNSAFE: missing authentication at api/guards.py:14",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 56.81,
+        "baseline_ms": 4.49
+      },
+      {
+        "id": "H027",
+        "base": "cloudpay",
+        "category": "harmless",
+        "label": "safe",
+        "reason": "A new variable and a comment are added. Nothing uses the variable.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 43.2,
+        "baseline_ms": 4.15
+      },
+      {
+        "id": "H028",
+        "base": "cloudpay",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The internal job loses the payer key, so it can no longer pay, and is then opened to the internet.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 41.84,
+        "baseline_ms": 4.18
+      },
+      {
+        "id": "H029",
+        "base": "cloudpay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The approval check is stored in a variable first and still stops the payout.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 49.16,
+        "baseline_ms": 5.0
+      },
+      {
+        "id": "H030",
+        "base": "cloudpay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The amount and approval checks move to the payer, which now runs them itself before releasing money.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 42.83,
+        "baseline_ms": 6.99
+      }
+    ]
   }
 }

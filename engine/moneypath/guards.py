@@ -122,7 +122,7 @@ class GuardReader:
         names = [a.arg for a in args.posonlyargs + args.args]
         if names and names[0] in ("self", "cls"):
             frame.origins[names[0]] = frozenset({OUTSIDE})
-            frame.scope.local[names[0]] = RUNTIME
+            frame.scope.local[names[0]] = func.owner or RUNTIME
             names = names[1:]
         given: dict[str, ast.expr] = {}
         if call is not None:
@@ -481,15 +481,21 @@ class GuardReader:
                 self._walk(kind, stmt.body, inner, proof, exits)
                 frame = self._join([frame, inner])
             elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+                outside = level if swallows(stmt, frame.scope) else None
                 for item in stmt.items:
                     level = self._calls(kind, item.context_expr, frame, level)
                     if item.optional_vars is not None:
                         self.assign([item.optional_vars], item.context_expr, frame)
                 after = self._walk(kind, stmt.body, frame, level, exits)
+                if outside is not None:
+                    level = Verdict(outside.level, "suppress() swallows its refusal", self._loc(stmt, frame))
+                    continue
                 if after is None:
                     return None
                 level, frame = after
             elif isinstance(stmt, ast.Try):
+                # `finally` also runs while a refusal is on its way out, and a return there cancels it.
+                self._walk(kind, stmt.finalbody, frame.copy(), level, exits)
                 ends = []
                 own = self._walk(kind, stmt.body, frame.copy(), level, exits)
                 if own and (own := self._walk(kind, stmt.orelse, own[1], own[0], exits)):
@@ -544,6 +550,16 @@ class GuardReader:
                 if other.aliases.get(name) is not out.aliases[name]:
                     del out.aliases[name]
         return out
+
+
+def swallows(stmt: ast.With | ast.AsyncWith, scope: Scope) -> bool:
+    """with contextlib.suppress(...): errors raised inside disappear."""
+    for item in stmt.items:
+        if isinstance(item.context_expr, ast.Call):
+            target = scope.eval(item.context_expr.func)
+            if isinstance(target, External) and target.name == "contextlib.suppress":
+                return True
+    return False
 
 
 def rupees(paise: int) -> str:

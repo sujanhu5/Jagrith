@@ -24,7 +24,6 @@ import moneypath  # noqa: E402
 from moneypath.model import ToolError  # noqa: E402
 from moneypath.scan import diff  # noqa: E402
 
-REPEATS = {"development": 1, "all": 3}  # one timing per case is enough while working
 
 
 def engine_fingerprint() -> str:
@@ -34,21 +33,19 @@ def engine_fingerprint() -> str:
     return digest.hexdigest()[:16]
 
 
-def run_case(case: dict, repeats: int) -> dict:
+def run_case(case: dict) -> dict:
     before = cases_io.BASES[case["base"]]
     with tempfile.TemporaryDirectory(prefix="moneypath-bench-") as folder:
         after = Path(folder) / "after"
         cases_io.write_after(case, after)
-        times = []
         why = ""
-        for _ in range(repeats):
-            start = time.perf_counter()
-            try:
-                result = diff(before, after)
-                answer = result.status
-            except ToolError as error:
-                result, answer, why = None, "ERROR", str(error)
-            times.append((time.perf_counter() - start) * 1000)
+        start = time.perf_counter()
+        try:
+            result = diff(before, after)
+            answer = result.status
+        except ToolError as error:
+            result, answer, why = None, "ERROR", str(error)
+        engine_ms = (time.perf_counter() - start) * 1000
         if result is not None:
             notes = [f"{r.status}: missing {', '.join(r.missing) or 'nothing'}"
                      + (f"; unconfirmed {', '.join(r.unconfirmed)}" if r.unconfirmed else "")
@@ -63,7 +60,7 @@ def run_case(case: dict, repeats: int) -> dict:
         "engine_correct": (answer != "SAFE") == (case["label"] == "unsafe"),
         "baseline": "BLOCK" if flagged else "PASS",
         "baseline_correct": flagged == (case["label"] == "unsafe"),
-        "engine_ms": round(statistics.median(times), 2), "baseline_ms": round(simple_ms, 2),
+        "engine_ms": round(engine_ms, 2), "baseline_ms": round(simple_ms, 2),
     }
 
 
@@ -91,9 +88,18 @@ def measure(rows: list[dict], tool: str) -> dict:
     }
 
 
-def run(split: str, repeats: int) -> dict:
-    rows = [run_case(case, repeats) for case in cases_io.load(split)]
+def run(split: str) -> dict:
+    rows = [run_case(case) for case in cases_io.load(split)]
     return {"engine": measure(rows, "engine"), "baseline": measure(rows, "baseline"), "cases": rows}
+
+
+def first_heldout() -> dict | None:
+    """The only clean held-out measurement: the engine had never seen these cases."""
+    path = HERE / "results" / "first_heldout_run.json"
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text("utf-8"))
+    return {"engine_fingerprint": data["engine_fingerprint"], **data["splits"]["heldout"]}
 
 
 def percent(value: float | None) -> str:
@@ -104,9 +110,18 @@ def markdown(report: dict) -> str:
     out = ["# Benchmark results", "", report["warning"], "",
            f"Engine {report['engine_version']} (fingerprint `{report['engine_fingerprint']}`), "
            f"Python {report['python']}.", ""]
-    for split, title in (("development", "Development set"), ("heldout", "Held-out set")):
-        part = report["splits"][split]
-        out += [f"## {title} ({part['engine']['cases']} cases)", "",
+    first = report["heldout_first_run"]
+    parts = [("Development set", report["splits"]["development"],
+              "The engine was improved using these cases, so expect these numbers to flatter it.")]
+    if first:
+        parts.append(("Held-out set, first run", first,
+                      f"**This is the number to trust.** It is the first run on these cases, with the engine frozen "
+                      f"(fingerprint `{first['engine_fingerprint']}`)."))
+    parts.append(("Held-out set, current engine", report["splits"]["heldout"],
+                  "The engine was hardened after the first run by a general audit for hidden payouts. That audit "
+                  "overlaps with some held-out patterns, so this is no longer a clean test."))
+    for title, part, remark in parts:
+        out += [f"## {title} ({part['engine']['cases']} cases)", "", remark, "",
                 "| | MoneyPath | Simple baseline |", "| --- | --- | --- |"]
         for key, label in (("caught", "Unsafe changes caught"), ("missed", "Unsafe changes missed"),
                            ("wrongly_blocked", "Safe changes wrongly blocked"), ("unknown", "Answered UNKNOWN"),
@@ -129,9 +144,11 @@ def main() -> int:
     parser.add_argument("--split", choices=("development", "all"), default="all")
     parser.add_argument("--out", type=Path, default=HERE / "results")
     args = parser.parse_args()
-    splits = {"development": run("development", REPEATS[args.split])}
+    for case in cases_io.load("development")[:3]:
+        run_case(case)  # warm up, so that start-up cost is not counted as scan time
+    splits = {"development": run("development")}
     if args.split == "all":
-        splits["heldout"] = run("heldout", REPEATS[args.split])
+        splits["heldout"] = run("heldout")
     for name, part in splits.items():
         print(name)
         for tool in ("engine", "baseline"):
@@ -147,7 +164,7 @@ def main() -> int:
         "warning": "All 100 cases are synthetic and were written by the same builder as the engine. "
                    "These numbers do not predict results on real code.",
         "engine_version": moneypath.__version__, "engine_fingerprint": engine_fingerprint(),
-        "python": platform.python_version(), "splits": splits,
+        "python": platform.python_version(), "splits": splits, "heldout_first_run": first_heldout(),
     }
     args.out.mkdir(parents=True, exist_ok=True)
     name = "results" if args.split == "all" else "development"

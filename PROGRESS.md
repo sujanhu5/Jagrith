@@ -6,12 +6,13 @@
 - Part 3: template explanations, optional AI wording (off), verified fixes
 - API for the live demo and results
 - Part 5: payout brake with duplicate and concurrency tests
+- Part 6: benchmark, first held-out run recorded, results generated
 
 ## In progress
-- Part 6: benchmark
+- Part 7: website
 
 ## Next step
-- Write all 100 labels, commit them, then run the engine for the first time
+- Build the five pages, test at 375, 768 and 1440 px
 
 ## Known problems
-- None yet
+- Held-out misses H005, H008, H009, H015 and false blocks H021, H026, D054 (see benchmark/results/RESULTS.md)

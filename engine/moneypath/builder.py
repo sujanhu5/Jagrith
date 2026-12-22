@@ -176,10 +176,18 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
                 INTERNET, f"service:{name}", "can reach", exposure.loc, "is open to the internet",
                 certain=exposure.certain, why_uncertain=exposure.why))
 
-    # Services without readable code: anything they can connect to, they may call.
+    # Services MoneyPath cannot follow: anything they can connect to, they may call.
     for name, service in services.items():
-        if name in codes:
+        if endpoints[name] or (name in flows and flows[name].has_app):
             continue
+        why = (f"{name} has no FastAPI endpoints that MoneyPath can read" if name in codes
+               else f"{name} has no source code that MoneyPath can read")
+        for payout, (level, _) in sorted(live.get(name, {}).items()):
+            if level:
+                node = Node(f"action:{name}.{payout}", "action", f"{payout} (money leaves)")
+                graph.add_node(node)
+                graph.edges.append(Edge(f"service:{name}", node.id, "can use", service.loc, "may run the payout",
+                                        certain=False, why_uncertain=why))
         image = service.image.rsplit("/", 1)[-1].split(":")[0].split("@")[0]
         if image in PASSIVE_IMAGES:
             continue
@@ -187,7 +195,7 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
             if other.name != name and _reach(service, other):
                 graph.edges.append(Edge(
                     f"service:{name}", f"service:{other.name}", "can reach", service.loc, "may call", certain=False,
-                    why_uncertain=f"{name} has no source code that MoneyPath can read"))
+                    why_uncertain=why))
 
     needed: dict[str, set[str]] = {}
     for name, flow in flows.items():
