@@ -1,0 +1,54 @@
+# Blocks a pull request that opens an unapproved route to a payout.
+#
+# Safety: the checker is installed from the BASE branch, so a pull request cannot change the tool that
+# judges it. Pull request files are only read as text and are never run. No secrets are used, the token
+# can only read, and `pull_request` (not `pull_request_target`) is used on purpose.
+name: MoneyPath
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moneypath-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_PATH: demo/paynest-safe # the project to check, relative to the repository root
+
+jobs:
+  routes:
+    name: Routes to money
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Get the result of merging the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: change
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install MoneyPath from the base branch
+        run: python -m pip install ./base
+      - name: Compare
+        shell: bash
+        run: |
+          set +e
+          moneypath diff "base/$PROJECT_PATH" "change/$PROJECT_PATH" --format markdown > route.md 2> error.txt
+          code=$?
+          if [ "$code" -ge 2 ]; then
+            { echo "## MoneyPath"; echo; echo "The check could not run, so it fails."; echo; sed 's/^/    /' error.txt; } > route.md
+          fi
+          cat route.md >> "$GITHUB_STEP_SUMMARY"
+          cat route.md
+          exit "$code"
