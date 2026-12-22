@@ -1,0 +1,3 @@
+SESSIONS = {}
+APPROVALS = {}
+HISTORY = []

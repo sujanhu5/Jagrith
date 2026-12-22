@@ -1,0 +1,19 @@
+# MiniPay is a fictional shop used only by the MoneyPath benchmark.
+services:
+  api:
+    build: ./api
+    ports:
+      - "9000:8000"
+    environment:
+      WORKER_URL: http://worker:8000
+      WORKER_KEY: ${WORKER_KEY}
+      MAX_PAISE: "2000000"
+      APPROVALS_ON: "yes"
+
+  worker:
+    build: ./worker
+    environment:
+      WORKER_KEY: ${WORKER_KEY}
+
+  cache:
+    image: redis:7

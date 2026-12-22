@@ -1,0 +1,10 @@
+version: 1
+payouts:
+  - function: send_money
+  - function: settle_batch
+max_amount_paise: 2000000
+guards:
+  - {function: current_user, type: authentication}
+  - {function: check_amount, type: amount_limit}
+  - {function: check_approval, type: approval}
+  - {function: worker_only, type: service_key}

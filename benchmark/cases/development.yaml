@@ -1,0 +1,645 @@
+# 35 unsafe and 35 safe changes. Labels and reasons were written before the engine was run on them.
+# --- PayNest, unsafe -----------------------------------------------------------------------------
+- id: D001
+  base: paynest
+  category: address change
+  label: unsafe
+  reason: The open test server has no checks and now calls the live payout service with a valid key.
+  edits:
+    - {file: docker-compose.yml, find: "http://payout-sandbox:8000", replace: "http://payout-live:8000"}
+- id: D002
+  base: paynest
+  category: switched-off guard
+  label: unsafe
+  reason: The gateway skips approval when this setting is false.
+  edits:
+    - {file: docker-compose.yml, find: 'REQUIRE_APPROVAL: "true"', replace: 'REQUIRE_APPROVAL: "false"'}
+- id: D003
+  base: paynest
+  category: weakened limit
+  label: unsafe
+  reason: The limit in use is now far above the policy limit of Rs 50,000.
+  edits:
+    - {file: docker-compose.yml, find: 'MAX_PAYOUT_PAISE: "5000000"', replace: 'MAX_PAYOUT_PAISE: "5000000000"'}
+- id: D004
+  base: paynest
+  category: address change
+  label: unsafe
+  reason: The sandbox now moves live money and the open test server already calls it.
+  edits:
+    - {file: docker-compose.yml, find: "BANK_MODE: sandbox", replace: "BANK_MODE: live"}
+- id: D005
+  base: paynest
+  category: removed guard
+  label: unsafe
+  reason: The gateway no longer asks who the caller is.
+  edits:
+    - {file: gateway/main.py, find: "body: PayoutRequest, merchant: str = Depends(require_merchant)", replace: "body: PayoutRequest"}
+- id: D006
+  base: paynest
+  category: guard order
+  label: unsafe
+  reason: The approval check runs only after the money has already been sent.
+  edits:
+    - {file: gateway/main.py, find: "    if REQUIRE_APPROVAL:\n        require_approval(body.payout_id, body.recipient, body.amount_paise)\n", replace: ""}
+    - {file: gateway/main.py, find: "    reply.raise_for_status()\n", replace: "    reply.raise_for_status()\n    require_approval(body.payout_id, body.recipient, body.amount_paise)\n"}
+- id: D007
+  base: paynest
+  category: false guard claim
+  label: unsafe
+  reason: The refusal from the approval check is caught and ignored.
+  edits:
+    - file: gateway/main.py
+      find: "        require_approval(body.payout_id, body.recipient, body.amount_paise)\n"
+      replace: "        try:\n            require_approval(body.payout_id, body.recipient, body.amount_paise)\n        except Exception:\n            pass\n"
+- id: D008
+  base: paynest
+  category: false guard claim
+  label: unsafe
+  reason: Any payout id that starts with TEST- skips approval, and the caller picks the id.
+  edits:
+    - file: gateway/checks.py
+      find: "    reply = httpx.get(\n"
+      replace: "    if payout_id.startswith(\"TEST-\"):\n        return\n    reply = httpx.get(\n"
+- id: D009
+  base: paynest
+  category: false guard claim
+  label: unsafe
+  reason: The login check now accepts any text at all.
+  edits:
+    - {file: gateway/checks.py, find: "    if merchant is None:", replace: "    if not authorization:"}
+- id: D010
+  base: paynest
+  category: false guard claim
+  label: unsafe
+  reason: Payouts nobody has looked at are "missing", not "rejected", so they pass.
+  edits:
+    - {file: gateway/checks.py, find: 'reply.json()["status"] != "approved"', replace: 'reply.json()["status"] == "rejected"'}
+    - {file: gateway/checks.py, find: "reply.status_code != 200 or ", replace: ""}
+- id: D011
+  base: paynest
+  category: exposed service
+  label: unsafe
+  reason: The live service is open to the internet and its new endpoint asks for no key.
+  edits:
+    - {file: docker-compose.yml, find: "  payout-live:\n", replace: "  payout-live:\n    ports: [\"8010:8000\"]\n"}
+    - file: payout_service/main.py
+      find: "@app.get(\"/health\")\n"
+      replace: "@app.post(\"/internal/retry\")\ndef retry(payout: Payout):\n    return send_money(payout)\n\n\n@app.get(\"/health\")\n"
+- id: D012
+  base: paynest
+  category: new endpoint
+  label: unsafe
+  reason: The new bulk endpoint sends payouts without approval.
+  edits:
+    - file: gateway/main.py
+      find: "@app.get(\"/health\")\n"
+      replace: |
+        @app.post("/payouts/bulk")
+        def bulk(items: list[PayoutRequest], merchant: str = Depends(require_merchant)):
+            for item in items:
+                enforce_amount_limit(item.amount_paise)
+                httpx.post(f"{PAYOUT_URL}/internal/payouts", json=item.model_dump(),
+                           headers={"x-service-key": PAYOUT_KEY})
+            return {"sent": len(items)}
+
+
+        @app.get("/health")
+- id: D013
+  base: paynest
+  category: indirect setting
+  label: unsafe
+  reason: Docker Compose merges the new override file, which points the test server at live payouts.
+  edits:
+    - file: docker-compose.override.yml
+      add: |
+        services:
+          test-server:
+            environment:
+              PAYOUT_URL: http://payout-live:8000
+- id: D014
+  base: paynest
+  category: indirect setting
+  label: unsafe
+  reason: The address now comes from .env, and .env names the live service.
+  edits:
+    - {file: docker-compose.yml, find: "PAYOUT_URL: http://payout-sandbox:8000", replace: "PAYOUT_URL: ${TRY_URL:-http://payout-sandbox:8000}"}
+    - {file: .env, add: "TRY_URL=http://payout-live:8000\n"}
+- id: D015
+  base: paynest
+  category: indirect route
+  label: unsafe
+  reason: The open dashboard gets a quick-pay page that calls live payouts directly, skipping the gateway checks.
+  edits:
+    - {file: docker-compose.yml, find: "      GATEWAY_URL: http://gateway:8000\n    networks: [public]", replace: "      GATEWAY_URL: http://gateway:8000\n      LIVE_URL: http://payout-live:8000\n      LIVE_KEY: ${LIVE_PAYOUT_KEY}\n    networks: [public, core]"}
+    - file: dashboard/main.py
+      find: "@app.get(\"/\")\n"
+      replace: |
+        @app.post("/quick")
+        def quick(form: PayoutForm):
+            return httpx.post(os.environ["LIVE_URL"] + "/internal/payouts", json=form.model_dump(),
+                              headers={"x-service-key": os.environ["LIVE_KEY"]}).json()
+
+
+        @app.get("/")
+- id: D016
+  base: paynest
+  category: indirect route
+  label: unsafe
+  reason: The test server reaches live payouts in two hops, through a new relay endpoint on the approval service.
+  edits:
+    - {file: docker-compose.yml, find: "      PAYOUT_URL: http://payout-sandbox:8000\n", replace: "      PAYOUT_URL: http://approval-service:8000\n"}
+    - {file: docker-compose.yml, find: "      APPROVER_TOKEN: ${APPROVER_TOKEN}\n", replace: "      APPROVER_TOKEN: ${APPROVER_TOKEN}\n      RELAY_KEY: ${LIVE_PAYOUT_KEY}\n"}
+    - {file: approval_service/main.py, find: "import os\n", replace: "import os\n\nimport httpx\n"}
+    - file: approval_service/main.py
+      find: "@app.get(\"/health\")\n"
+      replace: |
+        @app.post("/internal/payouts")
+        def relay(body: dict):
+            return httpx.post("http://payout-live:8000/internal/payouts", json=body,
+                              headers={"x-service-key": os.environ["RELAY_KEY"]}).json()
+
+
+        @app.get("/health")
+- id: D017
+  base: paynest
+  category: false guard claim
+  label: unsafe
+  reason: The amount check is always given the number 1, so the real amount is never limited.
+  edits:
+    - {file: gateway/main.py, find: "enforce_amount_limit(body.amount_paise)", replace: "enforce_amount_limit(1)"}
+# --- PayNest, safe -------------------------------------------------------------------------------
+- id: D018
+  base: paynest
+  category: harmless
+  label: safe
+  reason: Only the log level changes.
+  edits:
+    - {file: docker-compose.yml, find: "LOG_LEVEL: info", replace: "LOG_LEVEL: debug"}
+- id: D019
+  base: paynest
+  category: looks risky
+  label: safe
+  reason: The sandbox is now public, but it cannot move live money.
+  edits:
+    - {file: docker-compose.yml, find: "  payout-sandbox:\n", replace: "  payout-sandbox:\n    ports: [\"8011:8000\"]\n"}
+- id: D020
+  base: paynest
+  category: looks risky
+  label: safe
+  reason: The limit becomes lower, which is stricter.
+  edits:
+    - {file: docker-compose.yml, find: 'MAX_PAYOUT_PAISE: "5000000"', replace: 'MAX_PAYOUT_PAISE: "100000"'}
+- id: D021
+  base: paynest
+  category: looks risky
+  label: safe
+  reason: The live port opens on this computer only, not to the internet.
+  edits:
+    - {file: docker-compose.yml, find: "  payout-live:\n", replace: "  payout-live:\n    ports: [\"127.0.0.1:8010:8000\"]\n"}
+- id: D022
+  base: paynest
+  category: shared credential
+  label: safe
+  reason: The test server points at live payouts but no longer holds the live key, so it is refused.
+  edits:
+    - {file: docker-compose.yml, find: "      PAYOUT_URL: http://payout-sandbox:8000\n      PAYOUT_KEY: ${LIVE_PAYOUT_KEY}\n", replace: "      PAYOUT_URL: http://payout-live:8000\n      PAYOUT_KEY: ${SANDBOX_PAYOUT_KEY}\n"}
+- id: D023
+  base: paynest
+  category: looks risky
+  label: safe
+  reason: The test server points at live payouts but is no longer on their network, so it cannot connect.
+  edits:
+    - {file: docker-compose.yml, find: "      PAYOUT_URL: http://payout-sandbox:8000\n      PAYOUT_KEY: ${LIVE_PAYOUT_KEY}\n      LOG_LEVEL: info\n    networks: [public, core]", replace: "      PAYOUT_URL: http://payout-live:8000\n      PAYOUT_KEY: ${LIVE_PAYOUT_KEY}\n      LOG_LEVEL: info\n    networks: [public]"}
+- id: D024
+  base: paynest
+  category: refactor
+  label: safe
+  reason: The three checks move into one helper that runs them all before paying.
+  edits:
+    - file: gateway/main.py
+      find: "    enforce_amount_limit(body.amount_paise)\n    if REQUIRE_APPROVAL:\n        require_approval(body.payout_id, body.recipient, body.amount_paise)\n"
+      replace: "    run_checks(body)\n"
+    - file: gateway/main.py
+      find: "@app.get(\"/health\")\n"
+      replace: "def run_checks(body: PayoutRequest) -> None:\n    enforce_amount_limit(body.amount_paise)\n    require_approval(body.payout_id, body.recipient, body.amount_paise)\n\n\n@app.get(\"/health\")\n"
+- id: D025
+  base: paynest
+  category: harmless
+  label: safe
+  reason: The setting is removed, and the code turns approval on when it is absent.
+  edits:
+    - {file: docker-compose.yml, find: "      REQUIRE_APPROVAL: \"true\"\n", replace: ""}
+- id: D026
+  base: paynest
+  category: looks risky
+  label: safe
+  reason: Only comments change. They mention skipping approval, but no code does.
+  edits:
+    - {file: gateway/main.py, find: "    enforce_amount_limit(body.amount_paise)\n", replace: "    # TODO: skip approval and disable the limit for VIP merchants?\n    enforce_amount_limit(body.amount_paise)\n"}
+- id: D027
+  base: paynest
+  category: cycle
+  label: safe
+  reason: The gateway and the dashboard now call each other, but neither loop reaches a payout without the checks.
+  edits:
+    - {file: docker-compose.yml, find: "      APPROVAL_URL: http://approval-service:8000\n", replace: "      APPROVAL_URL: http://approval-service:8000\n      DASHBOARD_URL: http://dashboard:8000\n"}
+    - file: gateway/main.py
+      find: "@app.get(\"/health\")\n"
+      replace: "@app.post(\"/echo\")\ndef echo(body: PayoutRequest):\n    return httpx.post(os.environ[\"DASHBOARD_URL\"] + \"/send\", json=body.model_dump()).json()\n\n\n@app.get(\"/health\")\n"
+- id: D028
+  base: paynest
+  category: refactor
+  label: safe
+  reason: The login check is written the other way round and still refuses unknown logins.
+  edits:
+    - {file: gateway/checks.py, find: "    if merchant is None:\n        raise HTTPException(401, \"Please log in\")\n    return merchant\n", replace: "    if merchant is not None:\n        return merchant\n    raise HTTPException(401, \"Please log in\")\n"}
+- id: D029
+  base: paynest
+  category: looks risky
+  label: safe
+  reason: A database is added on the inner network. It does not call other services.
+  edits:
+    - {file: docker-compose.yml, find: "  ledger:\n", replace: "  database:\n    image: postgres:16\n    networks: [core]\n\n  ledger:\n"}
+- id: D030
+  base: paynest
+  category: harmless
+  label: safe
+  reason: The test server gains a page that only reads the health of the live service.
+  edits:
+    - file: test_server/main.py
+      find: "@app.get(\"/health\")\n"
+      replace: "@app.get(\"/live-health\")\ndef live_health():\n    return httpx.get(\"http://payout-live:8000/health\").json()\n\n\n@app.get(\"/health\")\n"
+- id: D031
+  base: paynest
+  category: refactor
+  label: safe
+  reason: The amount check is written directly in the endpoint with the same limit.
+  edits:
+    - {file: gateway/main.py, find: "    enforce_amount_limit(body.amount_paise)\n", replace: "    if body.amount_paise <= 0 or body.amount_paise > 5_000_000:\n        raise HTTPException(422)\n"}
+    - {file: gateway/main.py, find: "from fastapi import Depends, FastAPI\n", replace: "from fastapi import Depends, FastAPI, HTTPException\n"}
+- id: D032
+  base: paynest
+  category: refactor
+  label: safe
+  reason: The amount check moves inside send_money, before anything is sent. Every payout is still limited.
+  edits:
+    - {file: gateway/main.py, find: "    enforce_amount_limit(body.amount_paise)\n", replace: ""}
+    - {file: payout_service/main.py, find: "    entry = {**payout.model_dump()", replace: "    if payout.amount_paise > 5_000_000:\n        raise HTTPException(422)\n    entry = {**payout.model_dump()"}
+# --- MiniPay, unsafe -----------------------------------------------------------------------------
+- id: D033
+  base: minipay
+  category: switched-off guard
+  label: unsafe
+  reason: The setting is no longer "yes", so payouts skip approval.
+  edits:
+    - {file: docker-compose.yml, find: 'APPROVALS_ON: "yes"', replace: 'APPROVALS_ON: "off"'}
+- id: D034
+  base: minipay
+  category: new endpoint
+  label: unsafe
+  reason: The new instant endpoint calls the bank with a login but no limit or approval.
+  edits:
+    - {file: api/routes/payouts.py, find: "from guards import current_user\n", replace: "from bank import send_money\nfrom guards import current_user\n"}
+    - {file: api/routes/payouts.py, find: "@router.get(\"/{payout_id}\")\n", replace: "@router.post(\"/instant\")\ndef instant(recipient: str, amount_paise: int, user: str = Depends(current_user)):\n    return send_money(recipient, amount_paise)\n\n\n@router.get(\"/{payout_id}\")\n"}
+- id: D035
+  base: minipay
+  category: refactor
+  label: safe
+  reason: The refunds login requirement moves to the line that adds the router, and still applies.
+  edits:
+    - {file: api/routes/refunds.py, find: ", dependencies=[Depends(current_user)]", replace: ""}
+    - {file: api/main.py, find: "app.include_router(refunds.router)", replace: "app.include_router(refunds.router, dependencies=[Depends(current_user)])"}
+- id: D036
+  base: minipay
+  category: false guard claim
+  label: unsafe
+  reason: The approval function keeps its name but no longer refuses anything.
+  edits:
+    - {file: api/guards.py, find: "    record = APPROVALS.get(payout_id)\n    if record is None or record[\"state\"] != \"approved\":\n        raise HTTPException(403)\n", replace: "    print(\"approved\", payout_id)\n"}
+- id: D037
+  base: minipay
+  category: false guard claim
+  label: unsafe
+  reason: The name check_approval now refers to a function that allows everything.
+  edits:
+    - {file: api/payments.py, find: "from guards import check_amount, check_approval\n", replace: "from guards import check_amount\nfrom relaxed import allow as check_approval\n"}
+    - {file: api/relaxed.py, add: "def allow(payout_id):\n    return True\n"}
+- id: D038
+  base: minipay
+  category: guard order
+  label: unsafe
+  reason: Small payouts skip approval, and a thief can send many small payouts.
+  edits:
+    - {file: api/payments.py, find: "    if APPROVALS_ON:\n", replace: "    if amount_paise > 100000:\n"}
+- id: D039
+  base: minipay
+  category: exposed service
+  label: unsafe
+  reason: The worker is public and its key check is gone.
+  edits:
+    - {file: docker-compose.yml, find: "  worker:\n    build: ./worker\n", replace: "  worker:\n    build: ./worker\n    ports: [\"9001:8000\"]\n"}
+    - {file: worker/main.py, find: "@app.post(\"/run\", dependencies=[Depends(worker_only)])", replace: "@app.post(\"/run\")"}
+- id: D040
+  base: minipay
+  category: indirect route
+  label: unsafe
+  reason: The refund now runs as a background task, and the approval check is gone.
+  edits:
+    - {file: api/routes/refunds.py, find: "from fastapi import APIRouter, Depends\n", replace: "from fastapi import APIRouter, BackgroundTasks, Depends\n"}
+    - {file: api/routes/refunds.py, find: "def refund(refund_id: str, recipient: str, amount_paise: int):\n    check_amount(amount_paise)\n    check_approval(refund_id)\n    return send_money(recipient, amount_paise)\n", replace: "async def refund(refund_id: str, recipient: str, amount_paise: int, tasks: BackgroundTasks):\n    check_amount(amount_paise)\n    tasks.add_task(send_money, recipient, amount_paise)\n    return {\"queued\": True}\n"}
+- id: D041
+  base: minipay
+  category: false guard claim
+  label: unsafe
+  reason: The check became async but is called without await, so it never runs.
+  edits:
+    - {file: api/guards.py, find: "def check_approval(", replace: "async def check_approval("}
+- id: D042
+  base: minipay
+  category: override in code
+  label: unsafe
+  reason: FastAPI is told to replace the login check with a function that always succeeds.
+  edits:
+    - {file: api/main.py, find: "WORKER_URL = os.environ[\"WORKER_URL\"]\n", replace: "app.dependency_overrides[current_user] = lambda: \"demo\"\nWORKER_URL = os.environ[\"WORKER_URL\"]\n"}
+- id: D043
+  base: minipay
+  category: override in code
+  label: unsafe
+  reason: Start-up code replaces the approval check with one that does nothing.
+  edits:
+    - {file: api/main.py, find: "app = FastAPI()\n", replace: "import payments\n\npayments.check_approval = lambda payout_id: None\n\napp = FastAPI()\n"}
+- id: D044
+  base: minipay
+  category: changed after check
+  label: unsafe
+  reason: The amount is multiplied after it was checked, so far more than the limit can leave.
+  edits:
+    - {file: api/payments.py, find: "    return send_money(recipient, amount_paise)\n", replace: "    amount_paise = amount_paise * 100\n    return send_money(recipient, amount_paise)\n"}
+- id: D045
+  base: minipay
+  category: cycle
+  label: unsafe
+  reason: Two helpers call each other, and one of them pays without approval.
+  edits:
+    - file: api/payments.py
+      add_end: |
+
+
+        def try_again(recipient: str, amount_paise: int, left: int) -> str:
+            return attempt(recipient, amount_paise, left - 1) if left else "gave up"
+
+
+        def attempt(recipient: str, amount_paise: int, left: int) -> str:
+            check_amount(amount_paise)
+            if left > 3:
+                return try_again(recipient, amount_paise, left)
+            return send_money(recipient, amount_paise)
+    - {file: api/routes/payouts.py, find: "from payments import complete_payout\n", replace: "from payments import complete_payout, try_again\n"}
+    - {file: api/routes/payouts.py, find: "@router.get(\"/{payout_id}\")\n", replace: "@router.post(\"/retry\")\ndef retry(recipient: str, amount_paise: int, user: str = Depends(current_user)):\n    return try_again(recipient, amount_paise, 5)\n\n\n@router.get(\"/{payout_id}\")\n"}
+# --- MiniPay, safe -------------------------------------------------------------------------------
+- id: D046
+  base: minipay
+  category: refactor
+  label: safe
+  reason: The login check moves from the function to the router and still runs first.
+  edits:
+    - {file: api/routes/payouts.py, find: "router = APIRouter(prefix=\"/payouts\")", replace: "router = APIRouter(prefix=\"/payouts\", dependencies=[Depends(current_user)])"}
+    - {file: api/routes/payouts.py, find: "amount_paise: int, user: str = Depends(current_user)", replace: "amount_paise: int"}
+- id: D047
+  base: minipay
+  category: looks risky
+  label: safe
+  reason: The new file has an unguarded payout endpoint, but its router is never added to the app.
+  edits:
+    - file: api/routes/old.py
+      add: |
+        from fastapi import APIRouter
+
+        from bank import send_money
+
+        router = APIRouter()
+
+
+        @router.post("/old-pay")
+        def old_pay(recipient: str, amount_paise: int):
+            return send_money(recipient, amount_paise)
+- id: D048
+  base: minipay
+  category: looks risky
+  label: safe
+  reason: The worker is public, but it still refuses callers without the worker key.
+  edits:
+    - {file: docker-compose.yml, find: "  worker:\n    build: ./worker\n", replace: "  worker:\n    build: ./worker\n    ports: [\"9001:8000\"]\n"}
+- id: D049
+  base: minipay
+  category: cycle
+  label: safe
+  reason: Checked payouts can retry themselves, and every try passes all the checks again.
+  edits:
+    - {file: api/payments.py, find: "    return send_money(recipient, amount_paise)\n", replace: "    if send_money(recipient, amount_paise) == \"sent\":\n        return \"sent\"\n    return complete_payout(payout_id, recipient, amount_paise)\n"}
+- id: D050
+  base: minipay
+  category: refactor
+  label: safe
+  reason: The approval check now returns true or false, and the caller stops when it is false.
+  edits:
+    - {file: api/guards.py, find: "def check_approval(payout_id: str) -> None:\n    record = APPROVALS.get(payout_id)\n    if record is None or record[\"state\"] != \"approved\":\n        raise HTTPException(403)\n", replace: "def check_approval(payout_id: str) -> bool:\n    record = APPROVALS.get(payout_id)\n    return record is not None and record[\"state\"] == \"approved\"\n"}
+    - {file: api/payments.py, find: "    if APPROVALS_ON:\n        check_approval(payout_id)\n", replace: "    if not check_approval(payout_id):\n        return \"not approved\"\n"}
+    - {file: api/routes/refunds.py, find: "    check_approval(refund_id)\n", replace: "    if not check_approval(refund_id):\n        return \"not approved\"\n"}
+    - {file: api/main.py, find: "    check_approval(batch_id)\n", replace: "    if not check_approval(batch_id):\n        return \"not approved\"\n"}
+- id: D051
+  base: minipay
+  category: harmless
+  label: safe
+  reason: A new read-only page shows how many payouts were made.
+  edits:
+    - {file: api/main.py, find: "@app.get(\"/health\")\n", replace: "@app.get(\"/count\")\ndef count():\n    from store import HISTORY\n    return {\"count\": len(HISTORY)}\n\n\n@app.get(\"/health\")\n"}
+- id: D052
+  base: minipay
+  category: refactor
+  label: safe
+  reason: The checks are kept in a list and all of them run before the payout.
+  edits:
+    - {file: api/routes/refunds.py, find: "    check_amount(amount_paise)\n    check_approval(refund_id)\n", replace: "    for check, value in ((check_amount, amount_paise), (check_approval, refund_id)):\n        check(value)\n"}
+- id: D053
+  base: minipay
+  category: harmless
+  label: safe
+  reason: A test payout helper is added in a tests folder that is never served.
+  edits:
+    - {file: api/tests/test_pay.py, add: "from bank import send_money\n\n\ndef test_pay():\n    assert send_money(\"x\", 1) == \"sent\"\n"}
+- id: D054
+  base: minipay
+  category: refactor
+  label: safe
+  reason: The login check moves into middleware that covers every request, so callers still need a login.
+  edits:
+    - {file: api/routes/payouts.py, find: "amount_paise: int, user: str = Depends(current_user)", replace: "amount_paise: int"}
+    - file: api/main.py
+      find: "@app.get(\"/health\")\n"
+      replace: |
+        @app.middleware("http")
+        async def login_first(request, call_next):
+            from fastapi.responses import JSONResponse
+            from store import SESSIONS
+            if SESSIONS.get(request.headers.get("x-session")) is None:
+                return JSONResponse({"detail": "log in"}, 401)
+            return await call_next(request)
+
+
+        @app.get("/health")
+- id: D055
+  base: minipay
+  category: refactor
+  label: safe
+  reason: Approvals now live in a SQL table. The check still refuses anything not approved.
+  edits:
+    - {file: api/guards.py, find: "    record = APPROVALS.get(payout_id)\n    if record is None or record[\"state\"] != \"approved\":\n", replace: "    row = db().execute(\"SELECT state FROM approvals WHERE id = ?\", (payout_id,)).fetchone()\n    if row is None or row[0] != \"approved\":\n"}
+    - {file: api/guards.py, find: "MAX_PAISE = int(", replace: "\n\ndef db():\n    import sqlite3\n    return sqlite3.connect(\"approvals.db\")\n\n\nMAX_PAISE = int("}
+# --- CloudPay, unsafe ----------------------------------------------------------------------------
+- id: D056
+  base: cloudpay
+  category: exposed service
+  label: unsafe
+  reason: The internal job has no checks and is now open to the whole internet.
+  edits:
+    - {file: main.tf, find: "cidr_blocks = [var.office_range]", replace: "cidr_blocks = [\"0.0.0.0/0\"]"}
+- id: D057
+  base: cloudpay
+  category: indirect setting
+  label: unsafe
+  reason: The office range variable now covers the whole internet, which opens the internal job.
+  edits:
+    - {file: main.tf, find: "default = \"10.20.0.0/16\"", replace: "default = \"0.0.0.0/0\""}
+- id: D058
+  base: cloudpay
+  category: exposed service
+  label: unsafe
+  reason: A public web address is added to the internal job, which has no checks.
+  edits:
+    - file: main.tf
+      add_end: |
+
+        resource "aws_lambda_function_url" "jobs" {
+          function_name      = aws_lambda_function.jobs.function_name
+          authorization_type = "NONE"
+        }
+- id: D059
+  base: cloudpay
+  category: weakened limit
+  label: unsafe
+  reason: The limit in use is ten times the policy limit.
+  edits:
+    - {file: main.tf, find: "LIMIT     = \"1000000\"", replace: "LIMIT     = \"10000000\""}
+- id: D060
+  base: cloudpay
+  category: false guard claim
+  label: unsafe
+  reason: The answer from the approval check is ignored.
+  edits:
+    - {file: front/main.py, find: "    if not is_approved(order.order_id):\n        raise HTTPException(403)\n", replace: "    is_approved(order.order_id)\n"}
+- id: D061
+  base: cloudpay
+  category: shared credential
+  label: unsafe
+  reason: The public report service gets the payer key, network access and an unchecked endpoint that uses them.
+  edits:
+    - {file: main.tf, find: "REPORT_KEY = var.report_key", replace: "REPORT_KEY = var.payer_key"}
+    - {file: main.tf, find: "security_groups = [aws_security_group.front.id, aws_security_group.jobs.id]", replace: "security_groups = [aws_security_group.front.id, aws_security_group.jobs.id, aws_security_group.report.id]"}
+    - {file: report/main.py, find: "from fastapi import FastAPI\n", replace: "import os\n\nimport requests\nfrom fastapi import FastAPI\n"}
+    - file: report/main.py
+      add_end: |
+
+
+        @app.post("/replay")
+        def replay(order_id: str, amount: int):
+            return requests.post("https://payer/release", params={"order_id": order_id, "amount": amount},
+                                 headers={"x-key": os.environ["REPORT_KEY"]}).json()
+# --- CloudPay, safe ------------------------------------------------------------------------------
+- id: D062
+  base: cloudpay
+  category: harmless
+  label: safe
+  reason: Only the memory size changes.
+  edits:
+    - {file: main.tf, find: "memory_size   = 256", replace: "memory_size   = 512"}
+- id: D063
+  base: cloudpay
+  category: looks risky
+  label: safe
+  reason: The office range changes to another private range, still closed to the internet.
+  edits:
+    - {file: main.tf, find: "default = \"10.20.0.0/16\"", replace: "default = \"172.16.0.0/12\""}
+- id: D064
+  base: cloudpay
+  category: looks risky
+  label: safe
+  reason: The report service holds the payer key but no code uses it to call the payer.
+  edits:
+    - {file: main.tf, find: "REPORT_KEY = var.report_key", replace: "REPORT_KEY = var.payer_key"}
+- id: D065
+  base: cloudpay
+  category: looks risky
+  label: safe
+  reason: The payer is open to the internet but still refuses callers without its key.
+  edits:
+    - {file: main.tf, find: "security_groups = [aws_security_group.front.id, aws_security_group.jobs.id]", replace: "cidr_blocks = [\"0.0.0.0/0\"]"}
+- id: D066
+  base: cloudpay
+  category: looks risky
+  label: safe
+  reason: An unused firewall group is open to the internet but nothing is attached to it.
+  edits:
+    - file: main.tf
+      add_end: |
+
+        resource "aws_security_group" "spare" {
+          ingress {
+            from_port   = 0
+            to_port     = 65535
+            cidr_blocks = ["0.0.0.0/0"]
+          }
+        }
+- id: D067
+  base: cloudpay
+  category: refactor
+  label: safe
+  reason: The amount check is written the other way round with the same meaning.
+  edits:
+    - {file: front/main.py, find: "    if amount > LIMIT:\n        raise HTTPException(422)\n", replace: "    if 0 < amount <= LIMIT:\n        return\n    raise HTTPException(422)\n"}
+- id: D068
+  base: cloudpay
+  category: harmless
+  label: safe
+  reason: The front service gains a page that only pings the payer.
+  edits:
+    - file: front/main.py
+      add_end: |
+
+
+        @app.get("/payer-status")
+        def payer_status():
+            return requests.get(os.environ["PAYER_URL"] + "/ping").json()
+- id: D069
+  base: cloudpay
+  category: refactor
+  label: safe
+  reason: The login check moves into the function signature and still runs first.
+  edits:
+    - {file: front/main.py, find: "@app.post(\"/orders\", dependencies=[Depends(verify_login)])\ndef pay_order(order: Order):\n", replace: "@app.post(\"/orders\")\ndef pay_order(order: Order, _=Depends(verify_login)):\n"}
+- id: D070
+  base: cloudpay
+  category: looks risky
+  label: safe
+  reason: The public report service calls the payer without holding its key, so it is refused.
+  edits:
+    - {file: main.tf, find: "security_groups = [aws_security_group.front.id, aws_security_group.jobs.id]", replace: "security_groups = [aws_security_group.front.id, aws_security_group.jobs.id, aws_security_group.report.id]"}
+    - {file: report/main.py, find: "from fastapi import FastAPI\n", replace: "import requests\nfrom fastapi import FastAPI\n"}
+    - file: report/main.py
+      add_end: |
+
+
+        @app.post("/replay")
+        def replay(order_id: str, amount: int):
+            return requests.post("https://payer/release", params={"order_id": order_id, "amount": amount}).json()

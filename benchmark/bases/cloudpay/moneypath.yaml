@@ -1,0 +1,15 @@
+version: 1
+services:
+  front: {code: front}
+  jobs: {code: jobs}
+  report: {code: report}
+  payer: {code: payer}
+payouts:
+  - function: release_funds
+    service: payer
+max_amount_paise: 1000000
+guards:
+  - {function: verify_login, type: authentication}
+  - {function: cap_amount, type: amount_limit}
+  - {function: is_approved, type: approval}
+  - {function: known_service, type: service_key}
