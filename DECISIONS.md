@@ -4,3 +4,11 @@ Each entry: what was chosen, and why.
 
 1. **Two full copies of PayNest** (`demo/paynest-safe`, `demo/paynest-unsafe`) so `moneypath diff BEFORE AFTER` works on plain folders. A test proves they differ by exactly one setting.
 2. **PayNest runs as local Python processes**, using the real Compose settings with host names rewritten to 127.0.0.1. Docker is not needed. The runner refuses any other host.
+3. **moneypath.yaml names candidates, code confirms them.** It lists payout functions and functions that claim to be guards. A claim counts only if the code can refuse on every path for the right reason. A provably empty guard is "missing"; one whose source cannot be read is UNKNOWN.
+4. **Service keys are a fourth, helper guard type.** A shared key proves which *service* is calling, not which person, so it never counts as authentication. It closes a door only for callers that do not hold the key.
+5. **All three guards are always required.** The policy cannot switch one off.
+6. **A change cannot loosen its own rules.** `diff` uses the lower of the two amount limits and every payout either version names.
+7. **The exit code follows the new version as a whole**, so an old unsafe route also fails the check. New and existing routes are listed separately.
+8. **Own small Terraform reader** for a documented subset, to keep line numbers and avoid a dependency. Unsupported public entry points give UNKNOWN.
+9. **Fixes are reverts of single edited spots** (nearest to the blamed line first), or closing a public port when there is no earlier version. "Verified" means a new scan of a temporary copy was SAFE.
+10. **No licence file was added.** That choice belongs to the owner.

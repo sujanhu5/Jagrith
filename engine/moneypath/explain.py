@@ -1,0 +1,60 @@
+"""Plain-language explanations from fixed templates. No AI and no key is needed."""
+from __future__ import annotations
+
+from .model import GUARD_LABELS, UNSAFE, Route
+
+ADVICE = {
+    "authentication": "make the caller log in before this point",
+    "amount_limit": "refuse amounts above the limit before this point",
+    "approval": "check for an approval of this exact payout before this point",
+}
+
+
+def join(words: list[str], last: str = "and") -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + f" {last} " + words[-1] if words else ""
+
+
+def step_text(route: Route, index: int) -> str:
+    step = route.steps[index]
+    if step.edge is None:
+        return "A stranger on the internet starts here."
+    before, kind = route.steps[index - 1].node, step.node.kind
+    if kind == "service":
+        verb = "is open to the internet" if before.kind == "internet" else f"can be called by {before.label}"
+        return f"{step.node.label} {verb}."
+    if kind == "endpoint":
+        if step.edge.label == "serves":
+            text = f"It answers {step.node.label}."
+        else:
+            text = f"That code calls {step.node.label} on {step.node.id.split(' ')[0].removeprefix('endpoint:')}."
+        if step.credential:
+            text += f" The door opens because the caller holds the key {step.credential}."
+        return text
+    return f"{step.node.label.split(' (')[0]} runs, and money leaves."
+
+
+def title(route: Route) -> str:
+    entry = next((s.node.label for s in route.steps if s.node.kind == "service"), "the internet")
+    if route.status == UNSAFE:
+        lacking = join([GUARD_LABELS[g] for g in route.missing], "or")
+        return f"Money can leave through {entry} without {lacking}"
+    return f"MoneyPath cannot confirm that the route through {entry} is protected"
+
+
+def summary(route: Route) -> str:
+    parts = []
+    if route.missing:
+        parts.append(f"Nothing on this route enforces {join([GUARD_LABELS[g] for g in route.missing])}.")
+    if route.unconfirmed:
+        parts.append(f"The {join([GUARD_LABELS[g] for g in route.unconfirmed])} on this route could not be confirmed "
+                     f"in the code.")
+    for note in route.notes:
+        parts.append(f"A claimed {GUARD_LABELS[note.guard]} check does not count: {note.reason} ({note.loc}).")
+    for reason in route.uncertain:
+        parts.append(f"Part of the route is uncertain: {reason}.")
+    return " ".join(parts)
+
+
+def advice(route: Route) -> str:
+    lacking = [*route.missing, *route.unconfirmed]
+    return f"Close the route at {route.responsible}, or {join([ADVICE[g] for g in lacking])}."
