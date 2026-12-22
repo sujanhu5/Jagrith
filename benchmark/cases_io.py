@@ -9,10 +9,11 @@ import yaml
 HERE = Path(__file__).resolve().parent
 BASES = {
     "paynest": HERE.parent / "demo" / "paynest-safe",
+    "cloud": HERE.parent / "demo" / "paynest-cloud",
     "minipay": HERE / "bases" / "minipay",
     "cloudpay": HERE / "bases" / "cloudpay",
 }
-SPLITS = {"development": "development.yaml", "heldout": "heldout.yaml"}
+SPLITS = {"development": "development.yaml", "heldout": "heldout.yaml", "round2": "round2.yaml"}
 
 
 def load(split: str) -> list[dict]:

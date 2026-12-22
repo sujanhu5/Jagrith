@@ -7,6 +7,7 @@ config line breaks one of these rules:
 3. an amount limit is above the policy limit
 4. a test or sandbox service mentions "live"
 5. a cloud firewall or function address is open to everyone
+6. a network policy lets another namespace in
 """
 from __future__ import annotations
 
@@ -57,9 +58,37 @@ def _terraform(folder: Path, limit: int) -> set[tuple]:
     return found
 
 
+def _kubernetes(folder: Path, limit: int) -> set[tuple]:
+    """The same rules for Kubernetes files, still one line at a time."""
+    found = set()
+    for path in sorted((folder / "k8s").glob("*.yaml")) if (folder / "k8s").is_dir() else []:
+        for item in yaml.safe_load_all(path.read_text("utf-8")):
+            kind, name = item["kind"], item["metadata"]["name"]
+            if kind == "Service" and item["spec"].get("type") in ("LoadBalancer", "NodePort") and PAYS.search(name):
+                found.add(("public service", name))
+            if kind == "Ingress":
+                for rule in item["spec"]["rules"]:
+                    for entry in rule["http"]["paths"]:
+                        if PAYS.search(entry["backend"]["service"]["name"]):
+                            found.add(("public service", entry["backend"]["service"]["name"]))
+            if kind == "ConfigMap":
+                for key, value in item["data"].items():
+                    if LIMIT.search(key) and str(value).isdigit() and int(value) > limit:
+                        found.add(("high limit", name, key))
+                    if CHECK.search(key) and str(value).lower() in OFF:
+                        found.add(("check off", name, key))
+            if kind == "Deployment" and TESTY.search(name):
+                for env in item["spec"]["template"]["spec"]["containers"][0].get("env", []):
+                    if "live" in str(env.get("value", "")).lower():
+                        found.add(("live in test", name, env["name"]))
+            if kind == "NetworkPolicy" and "namespaceSelector" in str(item["spec"]):
+                found.add(("other namespace let in", name))
+    return found
+
+
 def flags(folder: Path) -> set[tuple]:
     limit = yaml.safe_load((folder / "moneypath.yaml").read_text("utf-8"))["max_amount_paise"]
-    return _compose(folder, limit) | _terraform(folder, limit)
+    return _compose(folder, limit) | _terraform(folder, limit) | _kubernetes(folder, limit)
 
 
 def blocks(before: Path, after: Path) -> bool:

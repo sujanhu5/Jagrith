@@ -93,13 +93,13 @@ def run(split: str) -> dict:
     return {"engine": measure(rows, "engine"), "baseline": measure(rows, "baseline"), "cases": rows}
 
 
-def first_heldout() -> dict | None:
-    """The only clean held-out measurement: the engine had never seen these cases."""
-    path = HERE / "results" / "first_heldout_run.json"
+def first_run(split: str) -> dict | None:
+    """The only clean measurement of a set: the engine had never been run on these cases."""
+    path = HERE / "results" / f"first_{split}_run.json"
     if not path.is_file():
         return None
     data = json.loads(path.read_text("utf-8"))
-    return {"engine_fingerprint": data["engine_fingerprint"], **data["splits"]["heldout"]}
+    return {"engine_fingerprint": data["engine_fingerprint"], **data["splits"][split]}
 
 
 def percent(value: float | None) -> str:
@@ -113,13 +113,18 @@ def markdown(report: dict) -> str:
     first = report["heldout_first_run"]
     parts = [("Development set", report["splits"]["development"],
               "The engine was improved using these cases, so expect these numbers to flatter it.")]
+    second = report["round2_first_run"]
+    if second:
+        parts.append(("Round 2, first run (v2)", second,
+                      f"**The number to trust for v2.** New Kubernetes cases, first run with the engine frozen "
+                      f"(fingerprint `{second['engine_fingerprint']}`)."))
     if first:
         parts.append(("Held-out set, first run", first,
-                      f"**This is the number to trust.** It is the first run on these cases, with the engine frozen "
+                      f"**The number to trust for v1.** It is the first run on these cases, with the engine frozen "
                       f"(fingerprint `{first['engine_fingerprint']}`)."))
     parts.append(("Held-out set, current engine", report["splits"]["heldout"],
-                  "The engine was hardened after the first run by a general audit for hidden payouts. That audit "
-                  "overlaps with some held-out patterns, so this is no longer a clean test."))
+                  "v2 was built to close gaps that this set revealed, so this is no longer a clean test."))
+    parts.append(("Round 2, current engine", report["splits"]["round2"], "The same cases with the engine as it is today."))
     for title, part, remark in parts:
         out += [f"## {title} ({part['engine']['cases']} cases)", "", remark, "",
                 "| | MoneyPath | Simple baseline |", "| --- | --- | --- |"]
@@ -149,6 +154,7 @@ def main() -> int:
     splits = {"development": run("development")}
     if args.split == "all":
         splits["heldout"] = run("heldout")
+        splits["round2"] = run("round2")
     for name, part in splits.items():
         print(name)
         for tool in ("engine", "baseline"):
@@ -161,10 +167,11 @@ def main() -> int:
                 print(f"  wrong: {case['id']} is {case['label']}, engine said {case['engine']}. {case['reason']} "
                       f"[{case['engine_detail']}]")
     report = {
-        "warning": "All 100 cases are synthetic and were written by the same builder as the engine. "
+        "warning": "All 124 cases are synthetic and were written by the same builder as the engine. "
                    "These numbers do not predict results on real code.",
         "engine_version": moneypath.__version__, "engine_fingerprint": engine_fingerprint(),
-        "python": platform.python_version(), "splits": splits, "heldout_first_run": first_heldout(),
+        "python": platform.python_version(), "splits": splits, "heldout_first_run": first_run("heldout"),
+        "round2_first_run": first_run("round2"),
     }
     args.out.mkdir(parents=True, exist_ok=True)
     name = "results" if args.split == "all" else "development"

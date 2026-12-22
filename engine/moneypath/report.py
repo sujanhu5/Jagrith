@@ -1,6 +1,8 @@
 """Turns results into JSON, text and Markdown. The same input gives the same bytes."""
 from __future__ import annotations
 
+import hashlib
+
 from . import __version__, explain
 from .model import GUARD_LABELS, SAFE, UNKNOWN, UNSAFE, Loc, Route
 from .scan import DiffResult, Result
@@ -134,3 +136,43 @@ def to_markdown(report: dict) -> str:
     for issue in report["issues"]:
         out.append(f"- Could not check: {_cell(issue['message'])} ({_cell(issue['file'])}:{issue['line']})")
     return "\n".join(out).rstrip() + "\n"
+
+
+RULES = {
+    UNSAFE: ("unsafe-route", "Money can leave without the required guards", "error"),
+    UNKNOWN: ("unknown-route", "A route to a payout could not be confirmed", "error"),
+    "ISSUE": ("could-not-check", "Part of the project could not be checked", "error"),
+}
+
+
+def to_sarif(report: dict) -> dict:
+    """SARIF 2.1.0, the format that GitHub code scanning and other security tools read."""
+    def place(source: dict, text: str = "") -> dict:
+        out: dict = {"physicalLocation": {"artifactLocation": {"uri": source["file"]},
+                                          "region": {"startLine": max(1, source["line"])}}}
+        return out | ({"message": {"text": text}} if text else {})
+
+    results = []
+    for key, state in (("new_routes", "new"), ("existing_routes", "unchanged"), ("routes", None)):
+        for route in report.get(key, []):
+            steps = [{"location": place(s["source"], s["text"])} for s in route["steps"] if s["source"]]
+            identity = "|".join([route["status"], *(s["node"] for s in route["steps"]), *route["missing_guards"]])
+            results.append({
+                "ruleId": RULES[route["status"]][0], "level": "error",
+                "message": {"text": f"{route['title']}. {route['summary']} {route['advice']}"},
+                "locations": [place(route["responsible"])],
+                "codeFlows": [{"threadFlows": [{"locations": steps}]}],
+                "partialFingerprints": {"route/v1": hashlib.sha256(identity.encode()).hexdigest()[:32]},
+            } | ({"baselineState": state} if state else {}))
+    for issue in report["issues"]:
+        results.append({"ruleId": RULES["ISSUE"][0], "level": "error", "message": {"text": issue["message"]},
+                        "locations": [place(issue)]})
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {"name": "MoneyPath", "semanticVersion": __version__, "rules": [
+                {"id": name, "shortDescription": {"text": text}, "defaultConfiguration": {"level": level}}
+                for name, text, level in RULES.values()]}},
+            "results": results,
+        }],
+    }

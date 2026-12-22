@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: payouts-only-from-gateway
+  namespace: payments
+spec:
+  podSelector:
+    matchLabels: { app: payouts }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: gateway }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: approvals-only-from-gateway
+  namespace: payments
+spec:
+  podSelector:
+    matchLabels: { app: approvals }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: gateway }

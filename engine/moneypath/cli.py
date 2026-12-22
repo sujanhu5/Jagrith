@@ -25,7 +25,7 @@ def parser() -> argparse.ArgumentParser:
     two.add_argument("before", metavar="BEFORE")
     two.add_argument("after", metavar="AFTER")
     for sub in (one, two):
-        sub.add_argument("--format", choices=("text", "json", "markdown"), default="text")
+        sub.add_argument("--format", choices=("text", "json", "markdown", "sarif"), default="text")
         sub.add_argument("--suggest-fix", action="store_true", help="try a fix on a temporary copy and scan again")
     return main
 
@@ -46,7 +46,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"moneypath: the AI provider could not start ({error.__class__.__name__})", file=sys.stderr)
             provider = None
         output = ai.add_wording(output, provider)
-        if args.format == "json":
+        if args.format in ("json", "sarif"):
+            if args.format == "sarif":
+                output = report.to_sarif(output)
             text = json.dumps(output, indent=2, sort_keys=True) + "\n"
         else:
             text = report.to_text(output) if args.format == "text" else report.to_markdown(output)

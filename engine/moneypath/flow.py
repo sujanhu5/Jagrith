@@ -18,6 +18,7 @@ METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}
 HTTP_CALLS = METHODS | {"request", "stream"}
 HTTP_LIBRARIES = ("httpx.", "requests.", "aiohttp.")
 MAX_WORK = 20_000
+PERMIT = "moneypath_permit.require_permit"
 
 
 @dataclass
@@ -317,7 +318,13 @@ class Flow:
                 verdict.about = binding.arguments(func, call, frame)
             state.learn(kind, verdict, loc)
 
-    def _claim_external(self, target: External, state: State, loc: Loc) -> None:
+    def _claim_external(self, target: External, state: State, loc: Loc, call: ast.Call | None = None) -> None:
+        if target.name == PERMIT and call is not None and not any(k.arg is None for k in call.keywords):
+            # MoneyPath's own library: it refuses unless a signed permit matches these exact values.
+            about = tuple((k.arg, binding.term(k.value, state.frame)) for k in call.keywords
+                          if k.arg in ("payout_id", "recipient", "amount_paise"))
+            state.learn(APPROVAL, Verdict(YES, loc=loc, about=about), loc)
+            return
         if kind := self.policy.guards.get(target.name.rsplit(".", 1)[-1]):
             state.learn(kind, Verdict(MAYBE, "its source code is not in the project"), loc)
 
@@ -642,7 +649,7 @@ class Flow:
             self._sink("payout", state, loc, name=last, evidence=self.live[last][1],
                        unsure=not isinstance(target, External) or self.live[last][0] == MAYBE)
         if isinstance(target, External):
-            self._claim_external(target, state, loc)
+            self._claim_external(target, state, loc, node)
             if target.name.startswith(HTTP_LIBRARIES) and target.name.rsplit(".", 1)[-1] in HTTP_CALLS:
                 self._http(node, target.name.rsplit(".", 1)[-1], "", state, loc)
             elif target.name in ("urllib.request.urlopen", "urllib.request.Request"):

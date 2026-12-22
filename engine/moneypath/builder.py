@@ -5,7 +5,7 @@ import ast
 import re
 from urllib.parse import urlsplit
 
-from . import compose, terraform
+from . import compose, kubernetes, terraform
 from . import policy as policy_file
 from .flow import Endpoint, Flow, Sink
 from .model import (GUARD_LABELS, MAYBE, NO, REQUIRED_GUARDS, SERVICE_KEY, YES, Edge, Graph, Loc, Node, ToolError)
@@ -33,9 +33,14 @@ def _services(project: Project) -> tuple[dict[str, Service], set, set[str]]:
             services[name] = extra
             if not extra.env:
                 extra.env_incomplete = "its settings are not in the project"
+    cluster, cluster_issues, cluster_info = kubernetes.load(project)
+    for name, extra in cluster.items():
+        if name in services:  # the same service described twice, such as Compose for laptops
+            extra.name = name = f"{name} (kubernetes)"
+        services[name] = extra
     if not services:
-        raise ToolError("no services were found: MoneyPath needs a Docker Compose file or Terraform files")
-    return dict(sorted(services.items())), issues | cloud_issues, info
+        raise ToolError("no services were found: MoneyPath needs Docker Compose, Kubernetes or Terraform files")
+    return dict(sorted(services.items())), issues | cloud_issues | cluster_issues, info | cluster_info
 
 
 def _code_default(code: Code, name: str) -> object:
@@ -118,7 +123,7 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
     graph.info |= info
 
     for name in sorted(set(policy.code) - set(services)):
-        raise ToolError(f"{policy_file.FILE}: services.{name} is not in the Compose or Terraform files")
+        raise ToolError(f"{policy_file.FILE}: services.{name} is not in the Compose, Kubernetes or Terraform files")
 
     codes: dict[str, Code] = {}
     endpoints: dict[str, list[Endpoint]] = {}
@@ -127,7 +132,7 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
     seen_payouts: set[str] = set()
 
     for name, service in services.items():
-        folder = policy.code.get(name, service.code)
+        folder = policy.code.get(name.removesuffix(" (kubernetes)"), service.code)
         graph.add_node(Node(f"service:{name}", "service", name))
         graph.holds[name] = frozenset(
             s.identity for s in [*service.env.values(), *service.secrets.values()])

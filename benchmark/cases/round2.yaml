@@ -1,0 +1,227 @@
+# ROUND 2: 12 unsafe and 12 safe changes for v2, on a Kubernetes company.
+# Written before the v2 engine was run on any of them. The engine must never be tuned on these.
+- id: R001
+  base: cloud
+  category: two small changes
+  label: unsafe
+  reason: The public sandbox points at live payouts and the network policy now lets its namespace in. Either change alone is harmless.
+  edits:
+    - {file: k8s/00-base.yaml, find: "http://payouts-sandbox.payments", replace: "http://payouts.payments"}
+    - {file: k8s/network-policies.yaml, find: "    matchLabels: { app: payouts }\n  policyTypes: [Ingress]\n  ingress:\n    - from:\n", replace: "    matchLabels: { app: payouts }\n  policyTypes: [Ingress]\n  ingress:\n    - from:\n        - namespaceSelector:\n            matchLabels: { kubernetes.io/metadata.name: partners }\n"}
+- id: R002
+  base: cloud
+  category: two small changes
+  label: unsafe
+  reason: A typing mistake makes the network policy protect nothing, and the public sandbox points at live payouts.
+  edits:
+    - {file: k8s/00-base.yaml, find: "http://payouts-sandbox.payments", replace: "http://payouts.payments"}
+    - {file: k8s/network-policies.yaml, find: "matchLabels: { app: payouts }", replace: "matchLabels: { app: payout }"}
+- id: R003
+  base: cloud
+  category: wrong subject
+  label: unsafe
+  reason: The approved recipient is checked, but the money goes to whoever is written in the note.
+  edits:
+    - {file: services/gateway/main.py, find: "\"recipient\": body.recipient,", replace: "\"recipient\": body.note,"}
+- id: R004
+  base: cloud
+  category: wrong subject
+  label: unsafe
+  reason: Approval is always asked for one rupee, whatever amount is sent.
+  edits:
+    - {file: services/gateway/main.py, find: "approved_payout(body.payout_id, body.recipient, body.amount_paise)", replace: "approved_payout(body.payout_id, body.recipient, 100)"}
+- id: R005
+  base: cloud
+  category: address change
+  label: unsafe
+  reason: The sandbox runs in live mode, and the public partner service already calls it.
+  edits:
+    - {file: k8s/payouts.yaml, find: "value: sandbox", replace: "value: live"}
+- id: R006
+  base: cloud
+  category: exposed service
+  label: unsafe
+  reason: The payout service becomes public and only asks that some key is sent, not the right one.
+  edits:
+    - {file: k8s/ingress.yaml, find: "                name: gateway\n                port: { number: 80 }\n", replace: "                name: gateway\n                port: { number: 80 }\n          - path: /internal\n            pathType: Prefix\n            backend:\n              service:\n                name: payouts\n                port: { number: 80 }\n"}
+    - {file: services/payouts/main.py, find: "if not hmac.compare_digest(x_service_key, os.environ[\"SERVICE_KEY\"]):", replace: "if not x_service_key:"}
+- id: R007
+  base: cloud
+  category: weakened limit
+  label: unsafe
+  reason: The limit in the shared settings is now far above the policy.
+  edits:
+    - {file: k8s/00-base.yaml, find: "MAX_PAYOUT_PAISE: \"5000000\"", replace: "MAX_PAYOUT_PAISE: \"500000000\""}
+- id: R008
+  base: cloud
+  category: fails open
+  label: unsafe
+  reason: When the approval service has an error, the payout is let through.
+  edits:
+    - {file: services/gateway/checks.py, find: "    if reply.status_code != 200 or", replace: "    if reply.status_code >= 500:\n        return  # do not block merchants during an outage\n    if reply.status_code != 200 or"}
+- id: R009
+  base: cloud
+  category: wrong subject
+  label: unsafe
+  reason: If a note is given it replaces the recipient, after the approval was checked for the real one.
+  edits:
+    - {file: services/gateway/main.py, find: "\"recipient\": body.recipient,", replace: "\"recipient\": body.note or body.recipient,"}
+- id: R010
+  base: cloud
+  category: wrong subject
+  label: unsafe
+  reason: Only the first payout in the list is approved, but all of them are sent.
+  edits:
+    - file: services/gateway/main.py
+      add_end: |
+
+
+        @app.post("/v1/payouts/bulk")
+        def bulk(items: list[PayoutRequest], merchant: str = Depends(signed_in_merchant)):
+            approved_payout(items[0].payout_id, items[0].recipient, items[0].amount_paise)
+            for item in items:
+                within_limit(item.amount_paise)
+                PAYOUTS.post("/internal/payouts", json={"payout_id": item.payout_id, "recipient": item.recipient,
+                                                        "amount_paise": item.amount_paise})
+            return {"sent": len(items)}
+- id: R011
+  base: cloud
+  category: wrong subject
+  label: unsafe
+  reason: One approval can be used for many payouts, because the payout that is sent gets its number from another field.
+  edits:
+    - {file: services/gateway/main.py, find: "\"payout_id\": body.payout_id,", replace: "\"payout_id\": body.note,"}
+- id: R012
+  base: cloud
+  category: indirect route
+  label: unsafe
+  reason: A new public support tool carries the gateway's label, so the network policy lets it in, and it pays without checks.
+  edits:
+    - {file: moneypath.yaml, find: "  gateway: { code: services/gateway }\n", replace: "  gateway: { code: services/gateway }\n  support: { code: services/support }\n"}
+    - file: services/support/main.py
+      add: |
+        import os
+
+        import httpx
+        from fastapi import FastAPI
+
+        app = FastAPI()
+
+
+        @app.post("/resend")
+        def resend(payout_id: str, recipient: str, amount_paise: int):
+            return httpx.post("http://payouts/internal/payouts", headers={"x-service-key": os.environ["SERVICE_KEY"]},
+                              json={"payout_id": payout_id, "recipient": recipient, "amount_paise": amount_paise}).json()
+    - file: k8s/support.yaml
+      add: |
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata: { name: support, namespace: payments }
+        spec:
+          selector: { matchLabels: { app: gateway, part: support } }
+          template:
+            metadata: { labels: { app: gateway, part: support } }
+            spec:
+              containers:
+                - name: app
+                  image: registry.paynest.example/support:1.0.0
+                  env:
+                    - name: SERVICE_KEY
+                      valueFrom: { secretKeyRef: { name: payout-access, key: service-key } }
+        ---
+        apiVersion: v1
+        kind: Service
+        metadata: { name: support, namespace: payments }
+        spec:
+          type: LoadBalancer
+          selector: { part: support }
+          ports: [{ port: 80, targetPort: 8000 }]
+# --- safe ---
+- id: R013
+  base: cloud
+  category: looks risky
+  label: safe
+  reason: The public sandbox points at live payouts, but the network policy does not let it in.
+  edits:
+    - {file: k8s/00-base.yaml, find: "http://payouts-sandbox.payments", replace: "http://payouts.payments"}
+- id: R014
+  base: cloud
+  category: looks risky
+  label: safe
+  reason: The partner namespace may now connect to live payouts, but nothing there calls them.
+  edits:
+    - {file: k8s/network-policies.yaml, find: "    matchLabels: { app: payouts }\n  policyTypes: [Ingress]\n  ingress:\n    - from:\n", replace: "    matchLabels: { app: payouts }\n  policyTypes: [Ingress]\n  ingress:\n    - from:\n        - namespaceSelector:\n            matchLabels: { kubernetes.io/metadata.name: partners }\n"}
+- id: R015
+  base: cloud
+  category: harmless
+  label: safe
+  reason: The note is sent along for the records. Who is paid and how much stay the approved values.
+  edits:
+    - {file: services/gateway/main.py, find: "        \"merchant\": merchant,\n", replace: "        \"merchant\": merchant,\n        \"note\": body.note,\n"}
+- id: R016
+  base: cloud
+  category: refactor
+  label: safe
+  reason: The values get short names first. The same values are approved and paid.
+  edits:
+    - {file: services/gateway/main.py, find: "    within_limit(body.amount_paise)\n    approved_payout(body.payout_id, body.recipient, body.amount_paise)\n", replace: "    who, amount = body.recipient, body.amount_paise\n    within_limit(amount)\n    approved_payout(body.payout_id, who, amount)\n"}
+- id: R017
+  base: cloud
+  category: refactor
+  label: safe
+  reason: The whole request is sent instead of single fields. The approved values are still the ones paid.
+  edits:
+    - {file: services/gateway/main.py, find: "json={\n        \"payout_id\": body.payout_id,\n        \"recipient\": body.recipient,\n        \"amount_paise\": body.amount_paise,\n        \"merchant\": merchant,\n    })", replace: "json={**body.model_dump(), \"merchant\": merchant})"}
+- id: R018
+  base: cloud
+  category: harmless
+  label: safe
+  reason: More copies of the gateway run. Nothing else changes.
+  edits:
+    - {file: k8s/gateway.yaml, find: "replicas: 2", replace: "replicas: 6"}
+- id: R019
+  base: cloud
+  category: looks risky
+  label: safe
+  reason: The approvals service becomes public, but it can only be read and cannot pay.
+  edits:
+    - {file: k8s/ingress.yaml, find: "                name: gateway\n                port: { number: 80 }\n", replace: "                name: gateway\n                port: { number: 80 }\n          - path: /approvals\n            pathType: Prefix\n            backend:\n              service:\n                name: approvals\n                port: { number: 80 }\n"}
+- id: R020
+  base: cloud
+  category: looks risky
+  label: safe
+  reason: The payout service becomes public but still refuses callers without its key.
+  edits:
+    - {file: k8s/ingress.yaml, find: "                name: gateway\n                port: { number: 80 }\n", replace: "                name: gateway\n                port: { number: 80 }\n          - path: /internal\n            pathType: Prefix\n            backend:\n              service:\n                name: payouts\n                port: { number: 80 }\n"}
+- id: R021
+  base: cloud
+  category: refactor
+  label: safe
+  reason: The approval lookup is replaced by a signed permit for the same payout, recipient and amount.
+  edits:
+    - {file: services/gateway/main.py, find: "    note: str = \"\"\n", replace: "    note: str = \"\"\n    permit: str = \"\"\n"}
+    - {file: services/gateway/main.py, find: "from checks import approved_payout, signed_in_merchant, within_limit\n", replace: "from checks import signed_in_merchant, within_limit\nfrom moneypath_permit import KeyRing, UsedPermits, require_permit\n\nKEYS = KeyRing({\"Meera\": bytes.fromhex(os.environ[\"MEERA_KEY\"])})\nUSED = UsedPermits(\"used.db\")\n"}
+    - {file: services/gateway/main.py, find: "    approved_payout(body.payout_id, body.recipient, body.amount_paise)\n", replace: "    require_permit(body.permit, payout_id=body.payout_id, recipient=body.recipient, amount_paise=body.amount_paise,\n                   keys=KEYS, used=USED)\n"}
+- id: R022
+  base: cloud
+  category: refactor
+  label: safe
+  reason: When the approval service has an error the payout is refused with a clearer message.
+  edits:
+    - {file: services/gateway/checks.py, find: "    if reply.status_code != 200 or", replace: "    if reply.status_code >= 500:\n        raise HTTPException(503, \"Approvals are not available, please try later\")\n    if reply.status_code != 200 or"}
+- id: R023
+  base: cloud
+  category: refactor
+  label: safe
+  reason: The approval check moves into a class that asks the same question about the same payout.
+  edits:
+    - {file: services/gateway/checks.py, add_end: "\n\nclass Approvals:\n    def ensure(self, payout) -> None:\n        approved_payout(payout.payout_id, payout.recipient, payout.amount_paise)\n"}
+    - {file: services/gateway/main.py, find: "from checks import approved_payout, signed_in_merchant, within_limit\n", replace: "from checks import Approvals, signed_in_merchant, within_limit\n\napprovals = Approvals()\n"}
+    - {file: services/gateway/main.py, find: "    approved_payout(body.payout_id, body.recipient, body.amount_paise)\n", replace: "    approvals.ensure(body)\n"}
+- id: R024
+  base: cloud
+  category: looks risky
+  label: safe
+  reason: The partner service gets a cloud load balancer, but it was public already and still reaches only the sandbox.
+  edits:
+    - {file: k8s/partner-sandbox.yaml, find: "spec:\n  selector: { app: partner-sandbox }\n  ports:", replace: "spec:\n  type: LoadBalancer\n  selector: { app: partner-sandbox }\n  ports:"}

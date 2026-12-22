@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payouts
+  namespace: payments
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: payouts }
+  template:
+    metadata:
+      labels: { app: payouts }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: app
+          image: registry.paynest.example/payouts:1.0.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: BANK_MODE
+              value: live
+            - name: SERVICE_KEY
+              valueFrom:
+                secretKeyRef: { name: payout-access, key: service-key }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payouts
+  namespace: payments
+spec:
+  selector: { app: payouts }
+  ports:
+    - port: 80
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payouts-sandbox
+  namespace: payments
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: payouts-sandbox }
+  template:
+    metadata:
+      labels: { app: payouts-sandbox }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: app
+          image: registry.paynest.example/payouts-sandbox:1.0.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: BANK_MODE
+              value: sandbox
+            - name: SERVICE_KEY
+              valueFrom:
+                secretKeyRef: { name: payout-access, key: service-key }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payouts-sandbox
+  namespace: payments
+spec:
+  selector: { app: payouts-sandbox }
+  ports:
+    - port: 80
+      targetPort: 8000

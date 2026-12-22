@@ -1,0 +1,17 @@
+# PayNest on Kubernetes. A FICTIONAL company: no real money, keys or bank.
+version: 1
+services:
+  gateway: { code: services/gateway }
+  approvals: { code: services/approvals }
+  payouts: { code: services/payouts }
+  payouts-sandbox: { code: services/payouts }
+  partner-sandbox: { code: services/partner_sandbox }
+payouts:
+  - function: send_to_bank
+    live_when: { BANK_MODE: live }
+max_amount_paise: 5000000   # Rs 50,000
+guards:
+  - { function: signed_in_merchant, type: authentication }
+  - { function: within_limit, type: amount_limit }
+  - { function: approved_payout, type: approval }
+  - { function: trusted_service, type: service_key }

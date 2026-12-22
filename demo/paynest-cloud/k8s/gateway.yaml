@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: payments
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: gateway }
+  template:
+    metadata:
+      labels: { app: gateway }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: app
+          image: registry.paynest.example/gateway:1.0.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: { name: payment-settings }
+          env:
+            - name: SERVICE_KEY
+              valueFrom:
+                secretKeyRef: { name: payout-access, key: service-key }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: payments
+spec:
+  selector: { app: gateway }
+  ports:
+    - port: 80
+      targetPort: 8000

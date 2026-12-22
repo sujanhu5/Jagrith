@@ -50,6 +50,15 @@ _Loader.add_constructor("tag:yaml.org,2002:map", _map)
 _Loader.add_constructor("tag:yaml.org,2002:seq", _seq)
 
 
+def load_all(text: str, name: str) -> list[LineDict]:
+    """Every document in a file that holds several, as Kubernetes files do."""
+    try:
+        return [d for d in yaml.load_all(text, Loader=_Loader) if isinstance(d, LineDict)]  # noqa: S506
+    except (yaml.YAMLError, RecursionError, ValueError) as error:
+        mark = getattr(error, "problem_mark", None)
+        raise ToolError(f"{name}{f':{mark.line + 1}' if mark else ''} is not valid YAML") from None
+
+
 def load(text: str, name: str) -> LineDict:
     try:
         data = yaml.load(text, Loader=_Loader)  # noqa: S506 - subclass of SafeLoader
