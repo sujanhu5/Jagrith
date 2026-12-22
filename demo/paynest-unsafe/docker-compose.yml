@@ -1,0 +1,64 @@
+# PayNest is a FICTIONAL payments company made for the MoneyPath demo.
+# Nothing here is real: no real money, no real keys, no real bank.
+name: paynest
+
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "8000:8000"
+    environment:
+      PAYOUT_URL: http://payout-live:8000
+      PAYOUT_KEY: ${LIVE_PAYOUT_KEY}
+      APPROVAL_URL: http://approval-service:8000
+      MAX_PAYOUT_PAISE: "5000000"
+      REQUIRE_APPROVAL: "true"
+    networks: [public, core]
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "8001:8000"
+    environment:
+      GATEWAY_URL: http://gateway:8000
+    networks: [public]
+
+  test-server:
+    build: ./test_server
+    ports:
+      - "8002:8000"
+    environment:
+      PAYOUT_URL: http://payout-live:8000
+      PAYOUT_KEY: ${LIVE_PAYOUT_KEY}
+      LOG_LEVEL: info
+    networks: [public, core]
+
+  payout-live:
+    build: ./payout_service
+    environment:
+      BANK_MODE: live
+      PAYOUT_KEY: ${LIVE_PAYOUT_KEY}
+      LEDGER_URL: http://ledger:8000
+    networks: [core]
+
+  payout-sandbox:
+    build: ./payout_service
+    environment:
+      BANK_MODE: sandbox
+      PAYOUT_KEY: ${LIVE_PAYOUT_KEY}
+      LEDGER_URL: http://ledger:8000
+    networks: [core]
+
+  approval-service:
+    build: ./approval_service
+    environment:
+      APPROVER_TOKEN: ${APPROVER_TOKEN}
+    networks: [core]
+
+  ledger:
+    build: ./ledger
+    networks: [core]
+
+networks:
+  public: {}
+  core: {}

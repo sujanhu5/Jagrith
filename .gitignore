@@ -1,0 +1,15 @@
+.venv*/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+.pytest_cache/
+node_modules/
+web/dist/
+*.db
+*.db-*
+.env
+!demo/**/.env
+.vite/
+coverage/
+*.log

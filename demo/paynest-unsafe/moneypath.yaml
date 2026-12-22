@@ -1,0 +1,21 @@
+# MoneyPath policy for PayNest (a fictional company).
+# This file says WHERE money leaves and WHICH functions claim to be checks.
+# A claim is never trusted by itself: MoneyPath confirms it in the code.
+version: 1
+
+payouts:
+  - function: send_money
+    live_when:
+      BANK_MODE: live
+
+max_amount_paise: 5000000   # Rs 50,000
+
+guards:
+  - function: require_merchant
+    type: authentication
+  - function: enforce_amount_limit
+    type: amount_limit
+  - function: require_approval
+    type: approval
+  - function: require_service_key
+    type: service_key
