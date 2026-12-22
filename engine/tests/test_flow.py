@@ -87,3 +87,68 @@ def test_missing_payout_function_is_unknown(tmp_path):
     result = check(tmp_path, GUARDS.replace("send_money", "x") + "\ndel send_money\n",
                    policy=__import__("helpers").POLICY.replace("send_money", "pay_out"))
     assert result.status == "UNKNOWN" and "pay_out" in result.issues[0][0]
+
+
+def test_recursion_does_not_hide_a_payout(tmp_path):
+    """The first call's numbers must not rule out branches of the later calls."""
+    code = """
+def again(amount, left):
+    return attempt(amount, left - 1) if left else None
+def attempt(amount, left):
+    if left > 3:
+        return again(amount, left)
+    send_money(amount)
+"""
+    result = check(tmp_path, GUARDS + code + HEAD + "    enforce_limit(amount)\n    again(amount, 5)\n")
+    assert result.status == "UNSAFE"
+
+
+@pytest.mark.parametrize("line", [
+    "app.dependency_overrides[require_user] = lambda: 'demo'", "app.dependency_overrides = {require_user: print}",
+    "app.dependency_overrides.update({require_user: lambda: 1})"])
+def test_dependency_override_removes_the_guard(tmp_path, line):
+    result = check(tmp_path, GUARDS + PAY + line + "\n")
+    assert result.status == "UNSAFE" and missing(result) == {"authentication"}
+
+
+@pytest.mark.parametrize("line", ["checks.require_approval = lambda p: None",
+                                  "setattr(checks, 'require_approval', print)"])
+def test_replaced_guard_does_not_count(tmp_path, line):
+    split = GUARDS.replace("def require_approval", "def unused")
+    code = split + "import checks\n" + line + PAY.replace("    require_approval(", "    checks.require_approval(")
+    good = "APPROVALS = {}\nfrom fastapi import HTTPException\n" + GUARDS[GUARDS.index("def require_approval"):]
+    result = check(tmp_path / "a", "\n" + code, shop__checks=good)
+    assert result.status == "UNSAFE" and missing(result) == {"approval"}
+    assert check(tmp_path / "b", "\n" + code.replace(line, ""), shop__checks=good).status == "SAFE"
+
+
+@pytest.mark.parametrize("change,status", [
+    ("    amount = amount * 100\n", "UNSAFE"), ("    amount += 1\n", "UNSAFE"), ("    amount = int(amount)\n", "SAFE")])
+def test_amount_changed_after_the_check(tmp_path, change, status):
+    body = "    enforce_limit(amount)\n    require_approval(payout_id)\n" + change + "    send_money(amount)\n"
+    assert check(tmp_path, GUARDS + HEAD + body).status == status
+
+
+def test_amount_changed_inside_the_payout_call(tmp_path):
+    result = check(tmp_path, GUARDS + PAY.replace("send_money(amount)", "send_money(amount * 100)"))
+    assert result.status == "UNKNOWN"
+
+
+def test_checks_written_as_a_list(tmp_path):
+    body = "    for check, value in ((enforce_limit, amount), (require_approval, payout_id)):\n        check(value)\n"
+    assert check(tmp_path / "a", GUARDS + HEAD + body + "    send_money(amount)\n").status == "SAFE"
+    swapped = body.replace("(enforce_limit, amount)", "(enforce_limit, 1)")
+    assert check(tmp_path / "b", GUARDS + HEAD + swapped + "    send_money(amount)\n").status == "UNSAFE"
+
+
+@pytest.mark.parametrize("order,status", [("before", "SAFE"), ("after", "UNSAFE")])
+def test_check_inside_the_payout_function(tmp_path, order, status):
+    limit = "    if amount > LIMIT:\n        raise HTTPException(422)\n"
+    send = "    print('sending', amount)\n"
+    body = limit + send if order == "before" else send + limit
+    code = GUARDS + "\ndef send_money(amount):\n" + body + PAY.replace("    enforce_limit(amount)\n", "")
+    from helpers import HEADER, POLICY, write
+    root = write(tmp_path, {"moneypath.yaml": POLICY, "docker-compose.yml": COMPOSE,
+                            "shop/main.py": HEADER.replace("def send_money(amount): pass", "") + code})
+    from moneypath.scan import scan
+    assert scan(root).status == status

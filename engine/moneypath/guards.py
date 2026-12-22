@@ -146,6 +146,22 @@ class GuardReader:
         return frame
 
     def assign(self, targets: list[ast.expr], value: ast.expr, frame: Frame) -> None:
+        if isinstance(value, (ast.Tuple, ast.List)):
+            for target in targets:
+                if isinstance(target, (ast.Tuple, ast.List)) and len(target.elts) == len(value.elts) \
+                        and not any(isinstance(n, ast.Starred) for n in [*target.elts, *value.elts]):
+                    before = frame.copy()  # a, b = b, a reads both sides first
+                    for one, part in zip(target.elts, value.elts):
+                        step = before.copy()
+                        self.assign([one], part, step)
+                        for node in ast.walk(one):
+                            if isinstance(node, ast.Name):
+                                for new, old in ((step.scope.local, frame.scope.local), (step.origins, frame.origins),
+                                                 (step.aliases, frame.aliases), (step.amounts, frame.amounts)):
+                                    old.pop(node.id, None)
+                                    if node.id in new:
+                                        old[node.id] = new[node.id]
+                    return
         result, origins = frame.scope.eval(value), self.origins(value, frame)
         amount = self.is_amount(value, frame)
         for target in targets:
@@ -377,6 +393,8 @@ class GuardReader:
         scope = Scope(self.code, func.module)
         for name, target_node in dependencies(func.node, scope):
             target = scope.eval(target_node)
+            if isinstance(target, Func) and target.id in self.code.overrides:
+                continue
             if isinstance(target, Func):
                 level = self._raise(level, self.confirm(kind, target))
                 if name:

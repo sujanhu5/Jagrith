@@ -67,6 +67,7 @@ class Module:
         self.classes: dict[str, ast.ClassDef] = {}
         self.constants: dict[str, ast.expr] = {}
         self.changing: set[str] = set()
+        self.replaced: dict[str, Loc] = {}  # names that other code swaps out while running
         self.imports: dict[str, tuple[str, str | None]] = {}
         for stmt in tree.body:
             self._add(stmt)
@@ -117,6 +118,7 @@ class Code:
         self.modules: dict[str, Module] = {}
         self.issues: set[tuple[str, Loc]] = set()
         self.project = project
+        self.overrides: dict[str, tuple[ast.expr, Module, Loc]] = {}  # FastAPI dependency_overrides
         folder = service.code or ""
         for file in project.find(folder, ".py"):
             self._load(file, posixpath.relpath(file, folder))
@@ -150,6 +152,8 @@ class Code:
         if (module.file, name) in seen:
             return None
         seen = seen | {(module.file, name)}
+        if name in module.replaced:
+            return None
         if name in module.functions and name not in module.changing:
             return module.functions[name]
         if name in module.classes:

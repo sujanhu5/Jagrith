@@ -79,6 +79,56 @@ class Flow:
         self.issues: set[tuple[str, Loc]] = set()
         self._stack: list[str] = []
         self._work = 0
+        self._find_replacements()
+
+    def _find_replacements(self) -> None:
+        """Guards that other code swaps out: module.guard = ..., setattr, dependency_overrides."""
+        for module in list(self.code.modules.values()):
+            scope = Scope(self.code, module)
+            for node in ast.walk(module.tree):
+                loc = Loc(module.file, getattr(node, "lineno", 1))
+                if isinstance(node, ast.Assign):
+                    for target in node.targets:
+                        if isinstance(target, ast.Attribute) and target.attr in self.policy.guards:
+                            owner = self._module_of(target.value, node, module)
+                            if owner:
+                                owner.replaced[target.attr] = loc
+                        if isinstance(target, ast.Subscript) and self._is_overrides(target.value):
+                            self._override(scope, target.slice, node.value, loc)
+                        if self._is_overrides(target) and isinstance(node.value, ast.Dict):
+                            for key, value in zip(node.value.keys, node.value.values):
+                                self._override(scope, key, value, loc)
+                elif isinstance(node, ast.Call):
+                    if isinstance(node.func, ast.Name) and node.func.id == "setattr" and len(node.args) == 3 \
+                            and isinstance(node.args[1], ast.Constant) and node.args[1].value in self.policy.guards:
+                        owner = self._module_of(node.args[0], node, module)
+                        if owner:
+                            owner.replaced[node.args[1].value] = loc
+                    if isinstance(node.func, ast.Attribute) and node.func.attr == "update" \
+                            and self._is_overrides(node.func.value) and node.args and isinstance(node.args[0], ast.Dict):
+                        for key, value in zip(node.args[0].keys, node.args[0].values):
+                            self._override(scope, key, value, loc)
+
+    def _module_of(self, node: ast.expr, near: ast.AST, module: Module) -> Module | None:
+        found = Scope(self.code, module).eval(node)
+        if isinstance(found, Module):
+            return found
+        if isinstance(node, ast.Name):  # imported inside a function
+            for other in ast.walk(module.tree):
+                if isinstance(other, ast.Import):
+                    for alias in other.names:
+                        if (alias.asname or alias.name) == node.id:
+                            return self.code.module(alias.name)
+        return None
+
+    @staticmethod
+    def _is_overrides(node: ast.AST) -> bool:
+        return isinstance(node, ast.Attribute) and node.attr == "dependency_overrides"
+
+    def _override(self, scope: Scope, key: ast.expr | None, value: ast.expr, loc: Loc) -> None:
+        target = scope.eval(key) if key is not None else None
+        if isinstance(target, Func):
+            self.code.overrides[target.id] = (value, scope.module, loc)
 
     # -- endpoints --------------------------------------------------------
     def endpoints(self) -> list[Endpoint]:
@@ -227,6 +277,11 @@ class Flow:
             target = scope.attribute(target, "__call__")
         call = ast.copy_location(ast.Call(node, [], []), node)
         loc = Loc(module.file, node.lineno)
+        if isinstance(target, Func) and target.id in self.code.overrides:
+            value, owner, where = self.code.overrides[target.id]
+            if kind := self.policy.guards.get(target.name):
+                state.note(kind, Verdict(NO, "FastAPI is told to use something else in its place", where), loc)
+            target = Scope(self.code, owner).eval(value)
         if isinstance(target, Func):
             self._claim(target, None, None, state, loc)
             inner = self._run(target, State(self.reader.frame(target), dict(state.levels), state.keys, state.notes,
@@ -254,9 +309,15 @@ class Flow:
 
     def _run(self, func: Func, state: State) -> State | None:
         """Walk a function body. Returns the state on a normal finish, or None."""
-        if func.id in self._stack or len(self._stack) > 25:
-            return state  # a cycle adds nothing new
-        self._stack.append(func.id)
+        name = func.id
+        if name in self._stack:
+            # Called again from inside itself, with other values: walk it once more knowing nothing
+            # about its arguments, so that no branch is ruled out by the first call's values.
+            name += " (again)"
+            state = State(self.reader.frame(func), state.levels, state.keys, state.notes, state.certain, state.why)
+        if name in self._stack or len(self._stack) > 25:
+            return state  # a third time adds nothing new
+        self._stack.append(name)
         try:
             for name, node in dependencies(func.node, Scope(self.code, func.module)):
                 after = self._dependency(node, func.module, state)
@@ -320,6 +381,7 @@ class Flow:
         if isinstance(stmt, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
             state = self._expr(stmt.value, state)
             if state is not None and stmt.value is not None:
+                self._amount_changed(stmt, state)
                 if isinstance(stmt, ast.AugAssign):
                     if isinstance(stmt.target, ast.Name):
                         value = state.frame.scope.eval(ast.copy_location(
@@ -337,7 +399,18 @@ class Flow:
             if state is None:
                 return None
             items = state.frame.scope.eval(stmt.iter)
+            table = stmt.iter
+            if isinstance(table, ast.Name):
+                table = state.frame.aliases.get(table.id, table)
             jumps = any(isinstance(n, (ast.Break, ast.Continue)) for n in ast.walk(stmt))
+            if isinstance(table, (ast.Tuple, ast.List)) and 0 < len(table.elts) <= 20 and not jumps \
+                    and not any(isinstance(e, ast.Starred) for e in table.elts):
+                for item in table.elts:  # a list written out in full: run each round
+                    self.reader.assign([stmt.target], item, state.frame)
+                    state = self._block(stmt.body, state, exits)
+                    if state is None:
+                        return None
+                return state
             if isinstance(items, tuple) and 0 < len(items) <= 20 and isinstance(stmt.target, ast.Name) and not jumps \
                     and all(isinstance(i, Func) for i in items):
                 for item in items:  # a written-out list of checks: run each one
@@ -536,6 +609,11 @@ class Flow:
                 self._http(node, node.func.attr, base.base_url, state, loc)
         elif isinstance(node.func, ast.Name) and node.func.id in ("eval", "exec", "__import__"):
             self._sink("dynamic", state, loc)
+        elif isinstance(node.func, (ast.Name, ast.Attribute)):
+            name = node.func.id if isinstance(node.func, ast.Name) else node.func.attr
+            where = next((m.replaced[name] for m in self.code.modules.values() if name in m.replaced), None)
+            if where and (kind := self.policy.guards.get(name)):
+                state.note(kind, Verdict(NO, "other code replaces it while running", where), loc)
         if self._is_dynamic(node.func, frame):
             self._sink("dynamic", state, loc)
         return state
@@ -554,10 +632,48 @@ class Flow:
         if func.name in self.live:
             level, evidence = self.live[func.name]
             if level:
-                self._sink("payout", state, loc, name=func.name, evidence=evidence, unsure=level == MAYBE)
+                paying = self._first_checks(func, call, state)
+                self._amount_in_call(call, paying, loc)
+                self._sink("payout", paying, loc, name=func.name, evidence=evidence, unsure=level == MAYBE)
         inner = State(self.reader.frame(func, call, state.frame), dict(state.levels), state.keys, state.notes,
                       state.certain, state.why)
         return self._back(state, self._run(func, inner))
+
+    def _first_checks(self, func: Func, call: ast.Call, state: State) -> State:
+        """Checks at the very top of the payout function run before anything is sent."""
+        inner = State(self.reader.frame(func, call, state.frame), dict(state.levels), state.keys, state.notes,
+                      state.certain, state.why)
+        top: list[ast.stmt] = []
+        for stmt in func.node.body:
+            refuses = isinstance(stmt, ast.If) and not stmt.orelse and len(stmt.body) == 1 \
+                and isinstance(stmt.body[0], ast.Raise)
+            text = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant)
+            claimed = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call) \
+                and isinstance(stmt.value.func, ast.Name) and stmt.value.func.id in self.policy.guards
+            if not (refuses or text or claimed):
+                break
+            top.append(stmt)
+        return self._back(state, self._block(top, inner, [])) or state
+
+    def _amount_changed(self, stmt: ast.stmt, state: State) -> None:
+        """amount = amount * 100 after the check means the checked number is not the one that is paid."""
+        targets = stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
+        for target in targets:
+            if state.levels[AMOUNT_LIMIT] == NO or not self.reader.is_amount(target, state.frame):
+                continue
+            known = isinstance(target, (ast.Attribute, ast.Subscript)) or target.id in state.frame.origins
+            same = not isinstance(stmt, ast.AugAssign) and self.reader.is_amount(stmt.value, state.frame)
+            if known and not same:
+                state.levels[AMOUNT_LIMIT] = NO
+                state.note(AMOUNT_LIMIT, Verdict(NO, "the amount is changed after it was checked"),
+                           self.reader._loc(stmt, state.frame))
+
+    def _amount_in_call(self, call: ast.Call, state: State, loc: Loc) -> None:
+        for arg in [*call.args, *(k.value for k in call.keywords)]:
+            if state.levels[AMOUNT_LIMIT] != NO and isinstance(arg, ast.BinOp) and any(
+                    self.reader.is_amount(n, state.frame) for n in ast.walk(arg) if isinstance(n, ast.expr)):
+                state.levels[AMOUNT_LIMIT] = min(state.levels[AMOUNT_LIMIT], MAYBE)
+                state.note(AMOUNT_LIMIT, Verdict(MAYBE, "the amount is changed as it is paid"), loc)
 
     def _http(self, node: ast.Call, method: str, base: object, state: State, loc: Loc) -> None:
         args = list(node.args)
