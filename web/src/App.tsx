@@ -1,0 +1,106 @@
+import { motion, useReducedMotion } from "framer-motion";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Problem } from "./components/ui";
+import { Brake } from "./pages/Brake";
+import { Home } from "./pages/Home";
+import { How } from "./pages/How";
+import { Results } from "./pages/Results";
+
+const LiveDemo = lazy(() => import("./pages/LiveDemo"));
+const PAGES = [
+  { to: "/live-demo", name: "Live demo" }, { to: "/payout-brake", name: "Payout brake" },
+  { to: "/results", name: "Results" }, { to: "/how-it-works", name: "How it works" },
+];
+
+class Catch extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed
+      ? <div className="wrap py-20"><Problem message="This page stopped working." onRetry={() => window.location.reload()} /></div>
+      : this.props.children;
+  }
+}
+
+function Header() {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  return (
+    <header className="on-ink sticky top-0 z-40 border-b border-ink-line bg-ink text-white"
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+      <div className="wrap flex min-h-16 flex-wrap items-center justify-between">
+        <Link to="/" className="flex min-h-11 items-center gap-3 text-lg font-bold" style={{ fontStretch: "115%" }}>
+          <svg viewBox="0 0 32 24" className="h-6" aria-hidden="true">
+            <path d="M0 18h10l8-13h14" fill="none" stroke="var(--color-gold)" strokeWidth="4" /><path d="M14 0v24" stroke="#fff" strokeWidth="4" />
+          </svg>
+          MoneyPath
+        </Link>
+        <button type="button" className="min-h-11 px-2 font-semibold md:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+          {open ? "Close" : "Menu"}
+        </button>
+        <nav id="menu" aria-label="Main" className={`${open ? "block" : "hidden"} w-full pb-4 md:block md:w-auto md:pb-0`}>
+          <ul className="flex flex-col md:flex-row md:gap-8">
+            {PAGES.map((p) => (
+              <li key={p.to} className="border-t border-ink-line md:border-0">
+                <NavLink to={p.to} className={({ isActive }) =>
+                  `flex min-h-11 items-center border-b-2 transition-colors hover:text-gold ${isActive ? "border-gold text-gold" : "border-transparent"}`}>
+                  {p.name}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export function App() {
+  const { pathname } = useLocation();
+  const still = useReducedMotion();
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    const page = PAGES.find((p) => p.to === pathname);
+    document.title = page ? `${page.name} | MoneyPath` : "MoneyPath";
+    if (first.current) { first.current = false; return; }
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, [pathname]);
+  return (
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <a href="#main" className="absolute -top-20 left-4 z-50 bg-gold px-4 py-3 font-semibold text-ink focus:top-2">Skip to content</a>
+      <Header />
+      {!still && (
+        <motion.div key={`line${pathname}`} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-16 z-50 h-1 origin-left bg-gold"
+          initial={{ scaleX: 0 }} animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }} transition={{ duration: 0.9, times: [0, 0.65, 1] }} />
+      )}
+      <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
+        <motion.div key={pathname} initial={still ? false : { y: 18 }} animate={{ y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
+          <Catch key={pathname}>
+            <Suspense fallback={<p role="status" className="wrap py-20">Loading page…</p>}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/live-demo" element={<LiveDemo />} />
+                <Route path="/payout-brake" element={<Brake />} />
+                <Route path="/results" element={<Results />} />
+                <Route path="/how-it-works" element={<How />} />
+                <Route path="*" element={
+                  <div className="wrap py-24"><h1 className="display text-5xl">This page does not exist</h1>
+                    <Link to="/" className="mt-6 inline-block underline">Go to the home page</Link></div>} />
+              </Routes>
+            </Suspense>
+          </Catch>
+        </motion.div>
+      </main>
+      <footer className="on-ink bg-ink text-mist">
+        <div className="wrap grid gap-4 border-t border-ink-line py-10 md:grid-cols-2">
+          <p className="max-w-[52ch]">MoneyPath is a demo project that runs on your own computer. PayNest, MiniPay and CloudPay are fictional, and no real money moves.</p>
+          <p className="max-w-[52ch] md:justify-self-end">Independent work. Not connected to or endorsed by any payment company.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

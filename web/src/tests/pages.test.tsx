@@ -1,0 +1,130 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+import { App } from "../App";
+import { brake, demo, fixed, payout, results, scan } from "./data";
+
+type Answer = unknown | ((init?: RequestInit) => unknown);
+function api(answers: Record<string, Answer>) {
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const answer = answers[url];
+    const value = typeof answer === "function" ? (answer as (i?: RequestInit) => unknown)(init) : answer;
+    if (value === undefined) return new Response(JSON.stringify({ detail: "Not here" }), { status: 404 });
+    return new Response(JSON.stringify(value));
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+
+describe("home", () => {
+  it("shows the first held-out numbers from the results file", async () => {
+    api({ "/api/demo": demo, "/api/demo/scan": scan, "/api/results": results });
+    open("/");
+    expect(await screen.findByText(/unsafe changes caught/)).toBeVisible();
+    const { caught, unsafe_cases } = results.heldout_first_run!.engine;
+    expect(screen.getByText((_, e) => e?.tagName === "P" && e.textContent === `${caught} / ${unsafe_cases}`)).toBeVisible();
+  });
+  it("shows the finished picture when motion is reduced, and lets people step", async () => {
+    api({ "/api/demo": demo, "/api/demo/scan": scan, "/api/results": results });
+    open("/");
+    expect(await screen.findByText("Route closed")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show: One line changes" }));
+    expect(screen.getByText(/docker-compose.yml, line 31: PAYOUT_URL: http:\/\/payout-live/)).toBeVisible();
+    expect(screen.queryByText("Route closed")).not.toBeInTheDocument();
+  });
+  it("says so when the API is down, instead of showing numbers", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("down"))));
+    open("/");
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    expect(alerts[0]).toHaveTextContent("moneypath-api");
+    expect(screen.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+});
+
+describe("live demo", () => {
+  it("scans, shows the route, applies the fix and scans again", async () => {
+    const fetch = api({ "/api/demo": demo, "/api/demo/scan": scan, "/api/demo/fix": fixed });
+    open("/live-demo");
+    await userEvent.click(await screen.findByRole("button", { name: "Make the change and scan" }));
+    expect(await screen.findByText("UNSAFE")).toBeVisible();
+    expect(screen.getAllByText("docker-compose.yml:31").length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole("button", { name: "Apply the fix and scan again" }));
+    expect(await screen.findByText("SAFE")).toBeVisible();
+    expect(screen.getByText("Fix applied")).toBeVisible();
+    expect(fetch).toHaveBeenLastCalledWith("/api/demo/fix", expect.objectContaining({ body: JSON.stringify({ change_id: "test-server-live" }) }));
+  });
+  it("can be used with the keyboard, and a new choice clears the old answer", async () => {
+    api({ "/api/demo": demo, "/api/demo/scan": scan });
+    open("/live-demo");
+    await userEvent.click(await screen.findByRole("button", { name: "Make the change and scan" }));
+    await screen.findByText("UNSAFE");
+    screen.getByRole("radio", { name: /Point the test server/ }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("radio", { name: /Turn off approval/ })).toBeChecked();
+    expect(screen.getByText("Before any change")).toBeVisible();
+    expect(screen.queryByText("UNSAFE")).not.toBeInTheDocument();
+  });
+  it("shows a scan error and keeps the page", async () => {
+    api({ "/api/demo": demo });
+    open("/live-demo");
+    await userEvent.click(await screen.findByRole("button", { name: "Make the change and scan" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not here");
+  });
+});
+
+describe("payout brake", () => {
+  it("sends whole paise with an idempotency key and shows the reason", async () => {
+    let paid = false;
+    const fetch = api({
+      "/api/brake": () => (paid ? { ...brake, payouts: [payout, ...brake.payouts] } : brake),
+      "/api/brake/payouts": () => { paid = true; return payout; },
+    });
+    open("/payout-brake");
+    const amount = await screen.findByLabelText("Amount in rupees");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "32,000.50");
+    await userEvent.click(screen.getByRole("button", { name: "Send fake payout" }));
+    expect(await screen.findByText("Paused for a person")).toBeVisible();
+    expect(screen.getByText(payout.reasons[0]!.text)).toBeVisible();
+    const [, init] = fetch.mock.calls.find(([url]) => url === "/api/brake/payouts")!;
+    expect(JSON.parse(init!.body as string).amount_paise).toBe(3_200_050);
+    expect((init!.headers as Record<string, string>)["Idempotency-Key"]!.length).toBeGreaterThan(8);
+  });
+  it("does not send a bad amount", async () => {
+    api({ "/api/brake": brake });
+    open("/payout-brake");
+    await userEvent.clear(await screen.findByLabelText("Amount in rupees"));
+    expect(screen.getByRole("button", { name: "Send fake payout" })).toBeDisabled();
+  });
+  it("has an empty state", async () => {
+    api({ "/api/brake": { ...brake, payouts: [] } });
+    open("/payout-brake");
+    expect(await screen.findByText(/No payouts yet/)).toBeVisible();
+  });
+});
+
+describe("results", () => {
+  it("lists the failures and changes with the chosen set", async () => {
+    api({ "/api/results": results });
+    open("/results");
+    expect(await screen.findByText("H005")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Development" }));
+    expect(screen.queryByText("H005")).not.toBeInTheDocument();
+    expect(screen.getByText("D054")).toBeVisible();
+    await userEvent.selectOptions(screen.getByRole("combobox"), "all");
+    await waitFor(() => expect(screen.getByText("Cases (70)")).toBeVisible());
+  });
+  it("tells you how to make missing results", async () => {
+    api({});
+    open("/results");
+    expect(within(await screen.findByRole("alert")).getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+});
+
+it("handles an unknown address", () => {
+  open("/nope");
+  expect(screen.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+});

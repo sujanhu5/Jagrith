@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/spline-sans-mono/wght.css";
+@import "@xyflow/react/dist/base.css";
+
+@theme {
+  --font-sans: "Archivo Variable", "Segoe UI", sans-serif;
+  --font-mono: "Spline Sans Mono Variable", Consolas, monospace;
+  --color-ink: #0d1f1c;
+  --color-ink-2: #17302b;
+  --color-ink-line: #35524b;
+  --color-mist: #b9cbc4;
+  --color-paper: #eaf0ea;
+  --color-sheet: #f8faf7;
+  --color-line: #b7c5bb;
+  --color-quiet: #465a53;
+  --color-gold: #ffb31a;
+  --color-stop: #b4231a;
+  --color-stop-bright: #ff7a66;
+  --color-go: #0a6b50;
+  --color-go-bright: #6fd6b0;
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); scrollbar-gutter: stable; }
+  body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, [role="radio"], summary, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--focus, var(--color-ink)); outline-offset: 3px; }
+  .on-ink { --focus: var(--color-gold); }
+  ::selection { background: var(--color-gold); color: var(--color-ink); }
+}
+
+@utility display {
+  font-stretch: 122%;
+  font-weight: 780;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+@utility heading {
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+@utility wrap {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+}
+@utility code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+@utility nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.react-flow { --xy-edge-stroke: var(--color-ink-line); background: transparent; }
+.react-flow__handle { opacity: 0; pointer-events: none; }
+.react-flow__controls { display: flex; gap: 2px; }
+.react-flow__controls-button {
+  width: 2.25rem; height: 2.25rem; display: grid; place-items: center;
+  background: var(--color-ink-2); border: 1px solid var(--color-ink-line); color: white;
+}
+.react-flow__controls-button:hover { background: var(--color-ink-line); }
+.react-flow__controls-button svg { width: 0.9rem; fill: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
