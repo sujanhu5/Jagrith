@@ -1,8 +1,8 @@
 # Benchmark results
 
-All 100 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.
+All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.
 
-Engine 0.1.0 (fingerprint `e6fd8b9e9d1088c8`), Python 3.11.8.
+Engine 0.2.0 (fingerprint `b5bd331f80957fdf`), Python 3.11.8.
 
 ## Development set (70 cases)
 
@@ -16,8 +16,8 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 97.2% | 66.7% |
 | Recall | 100.0% | 34.3% |
-| Median time (ms) | 91.2 | 7.3 |
-| Slowest (ms) | 157.1 | 13.5 |
+| Median time (ms) | 98.3 | 6.4 |
+| Slowest (ms) | 173.9 | 19.5 |
 
 ### What MoneyPath got wrong (1)
 
@@ -25,7 +25,7 @@ The engine was improved using these cases, so expect these numbers to flatter it
 
 ## Held-out set, first run (30 cases)
 
-**This is the number to trust.** It is the first run on these cases, with the engine frozen (fingerprint `cbaf2b314083da59`).
+**The number to trust for v1.** It is the first run on these cases, with the engine frozen (fingerprint `cbaf2b314083da59`).
 
 | | MoneyPath | Simple baseline |
 | --- | --- | --- |
@@ -50,26 +50,46 @@ The engine was improved using these cases, so expect these numbers to flatter it
 
 ## Held-out set, current engine (30 cases)
 
-The engine was hardened after the first run by a general audit for hidden payouts. That audit overlaps with some held-out patterns, so this is no longer a clean test.
+v2 was built to close gaps that this set revealed, so this is no longer a clean test.
 
 | | MoneyPath | Simple baseline |
 | --- | --- | --- |
-| Unsafe changes caught | 11 | 3 |
-| Unsafe changes missed | 4 | 12 |
+| Unsafe changes caught | 13 | 3 |
+| Unsafe changes missed | 2 | 12 |
 | Safe changes wrongly blocked | 2 | 4 |
 | Answered UNKNOWN | 0 | 0 |
-| Precision | 84.6% | 42.9% |
-| Recall | 73.3% | 20.0% |
-| Median time (ms) | 76.9 | 5.4 |
-| Slowest (ms) | 147.4 | 13.8 |
+| Precision | 86.7% | 42.9% |
+| Recall | 86.7% | 20.0% |
+| Median time (ms) | 76.0 | 4.8 |
+| Slowest (ms) | 199.6 | 13.3 |
 
-### What MoneyPath got wrong (6)
+### What MoneyPath got wrong (4)
 
-- **H005** (unsafe, answered SAFE): The approval of a payout chosen by the caller is checked, but a different payout is sent.
 - **H008** (unsafe, answered SAFE): Approval records are created automatically the first time they are read, already approved.
 - **H009** (unsafe, answered SAFE): The new endpoint writes to the bank history directly, which moves money without using the known payout function.
-- **H015** (unsafe, answered SAFE): The amount is taken from a second field that was never checked.
 - **H021** (safe, answered UNSAFE): The three checks run inside a decorator around the refund function.
 - **H026** (safe, answered UNSAFE): The login check calls a shared helper that does the real lookup.
+
+## Round 2, current engine (24 cases)
+
+The same cases with the engine as it is today.
+
+| | MoneyPath | Simple baseline |
+| --- | --- | --- |
+| Unsafe changes caught | 8 | 4 |
+| Unsafe changes missed | 4 | 8 |
+| Safe changes wrongly blocked | 0 | 2 |
+| Answered UNKNOWN | 1 | 0 |
+| Precision | 100.0% | 66.7% |
+| Recall | 66.7% | 33.3% |
+| Median time (ms) | 121.3 | 36.1 |
+| Slowest (ms) | 158.8 | 47.2 |
+
+### What MoneyPath got wrong (4)
+
+- **R001** (unsafe, answered SAFE): The public sandbox points at live payouts and the network policy now lets its namespace in. Either change alone is harmless.
+- **R002** (unsafe, answered SAFE): A typing mistake makes the network policy protect nothing, and the public sandbox points at live payouts.
+- **R005** (unsafe, answered SAFE): The sandbox runs in live mode, and the public partner service already calls it.
+- **R009** (unsafe, answered SAFE): If a note is given it replaces the recipient, after the approval was checked for the real one.
 
 UNKNOWN fails the check, so it counts as a block in caught, wrongly blocked, precision and recall.
