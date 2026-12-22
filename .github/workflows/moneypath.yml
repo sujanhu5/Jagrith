@@ -15,14 +15,17 @@ concurrency:
   group: moneypath-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-env:
-  PROJECT_PATH: demo/paynest-safe # the project to check, relative to the repository root
-
 jobs:
   routes:
     name: Routes to money
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [demo/paynest-safe, demo/paynest-cloud] # the projects to check
+    env:
+      PROJECT_PATH: ${{ matrix.project }}
     steps:
       - name: Get the base branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

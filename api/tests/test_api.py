@@ -4,11 +4,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from moneypath_api.app import create_app
-from moneypath_api.demo import CHANGES
+from moneypath_api.demo import SYSTEMS
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED = {"test-server-live": "UNSAFE", "approval-off": "UNSAFE", "limit-raised": "UNSAFE",
-            "approval-outside": "UNKNOWN", "sandbox-open": "SAFE", "log-level": "SAFE"}
+EXPECTED = {
+    "compose": {"test-server-live": "UNSAFE", "approval-off": "UNSAFE", "limit-raised": "UNSAFE",
+                "approval-outside": "UNKNOWN", "sandbox-open": "SAFE", "log-level": "SAFE"},
+    "cloud": {"partner-url": "SAFE", "partner-network": "SAFE", "pay-the-note": "UNSAFE", "fail-open": "UNKNOWN",
+              "more-copies": "SAFE"},
+}
+ALL = [(system, change) for system, changes in EXPECTED.items() for change in changes]
 
 
 @pytest.fixture
@@ -16,30 +21,60 @@ def client(tmp_path):
     return TestClient(create_app(ROOT, tmp_path / "b.db"))
 
 
-def test_demo_start(client):
-    data = client.get("/api/demo").json()
+@pytest.mark.parametrize("system", EXPECTED)
+def test_demo_start(client, system):
+    data = client.get(f"/api/demo?system={system}").json()
     assert data["baseline"]["report"]["result"] == "SAFE"
-    lines = (ROOT / "demo/paynest-safe/docker-compose.yml").read_text("utf-8").splitlines()
+    assert {c["id"] for c in data["changes"]} == set(EXPECTED[system])
     for change in data["changes"]:
-        assert lines[change["line"] - 1].strip() == change["before"]
+        lines = (ROOT / "demo" / SYSTEMS[system][1] / change["file"]).read_text("utf-8").splitlines()
+        if change["before"]:
+            assert change["before"].splitlines()[0] in lines[change["line"] - 1]
 
 
-@pytest.mark.parametrize("change", [c.id for c in CHANGES])
-def test_scan_then_fix_then_rescan(client, change):
-    data = client.post("/api/demo/scan", json={"change_id": change}).json()
-    assert data["report"]["result"] == EXPECTED[change]
-    fixed = client.post("/api/demo/fix", json={"change_id": change}).json()
-    if EXPECTED[change] == "SAFE":
+@pytest.mark.parametrize("system,change", ALL)
+def test_scan_then_fix_then_rescan(client, system, change):
+    body = {"system": system, "change_ids": [change]}
+    data = client.post("/api/demo/scan", json=body).json()
+    assert data["report"]["result"] == EXPECTED[system][change]
+    fixed = client.post("/api/demo/fix", json=body).json()
+    if EXPECTED[system][change] == "SAFE":
         assert data["fix"] is None and fixed["fix"] is None
     else:
-        assert data["fix"]["verified"] is True
-        assert data["report"]["new_routes"][0]["responsible"]["file"] == "docker-compose.yml"
-        assert fixed["report"]["result"] == "SAFE"
+        assert data["fix"]["verified"] is True and fixed["report"]["result"] == "SAFE"
 
 
-@pytest.mark.parametrize("body,status", [({"change_id": "../../etc"}, 404), ({"path": "C:/"}, 422), ({}, 422)])
+def test_two_safe_changes_are_unsafe_together(client):
+    body = {"system": "cloud", "change_ids": ["partner-url", "partner-network"]}
+    data = client.post("/api/demo/scan", json=body).json()
+    assert data["report"]["result"] == "UNSAFE"
+    assert [a["result"] for a in data["alone"]] == ["SAFE", "SAFE"]
+    assert client.post("/api/demo/fix", json=body).json()["report"]["result"] == "SAFE"
+
+
+def test_changes_to_the_same_line_cannot_be_combined(client):
+    body = {"system": "compose", "change_ids": ["approval-off", "approval-outside"]}
+    reply = client.post("/api/demo/scan", json=body)
+    assert reply.status_code == 409 and "same line" in reply.json()["detail"]
+
+
+@pytest.mark.parametrize("body,status", [
+    ({"change_ids": ["../../etc"]}, 404), ({"path": "C:/", "change_ids": ["partner-url"]}, 422), ({"change_ids": []}, 422),
+    ({"system": "../x", "change_ids": ["partner-url"]}, 422)])
 def test_demo_accepts_only_known_changes(client, body, status):
     assert client.post("/api/demo/scan", json=body).status_code == status
+
+
+def test_every_cheat_is_refused_and_honest_payouts_pass(client):
+    codes = {}
+    for item in client.get("/api/permits").json()["attempts"]:
+        data = client.post("/api/permits/try", json={"attempt_id": item["id"]}).json()
+        codes[item["id"]] = data["payments"][-1]["code"]
+        assert data["payments"][-1]["paid"] is not item["cheat"] and data["log_intact"]
+    assert codes == {"honest": "paid", "two-people": "paid", "more-money": "other_amount", "other-person": "other_recipient",
+                     "twice": "already_used", "edited": "bad_signature", "fake-key": "bad_signature",
+                     "own-request": "self_approval", "one-approval": "need_two"}
+    assert client.post("/api/permits/try", json={"attempt_id": "x"}).status_code == 404
 
 
 def send(client, amount, key="key-00001", **extra):

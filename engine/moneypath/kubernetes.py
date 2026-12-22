@@ -3,6 +3,9 @@
 Understood: Deployment, StatefulSet, DaemonSet, Pod, Service, Ingress, NetworkPolicy (who may come in),
 ConfigMap, Secret (names only are used) and Namespace. Helm charts, Kustomize overlays, Gateway API and
 service-mesh routing are reported as unsupported, which gives UNKNOWN instead of a false SAFE.
+
+Kubernetes keeps secrets per namespace, so teams copy them. The same secret name and key in two namespaces
+is therefore treated as the same credential. Assuming they differ could hide an open door.
 """
 from __future__ import annotations
 
@@ -144,7 +147,7 @@ def load(project: Project) -> tuple[dict[str, Service], set[tuple[str, Loc]], se
                 keys = [*_dict(holder.body.get("data")), *_dict(holder.body.get("stringData"))] if holder else []
                 for key in keys:
                     service.secrets[str(key)] = Setting(None, Loc(w.file, _line(source, "secretName")),
-                                                        f"{w.namespace}/{source['secretName']}/{key}")
+                                                        f"{source['secretName']}/{key}")
 
     # Service objects give names to pods, and may open them to the outside.
     behind: dict[tuple[str, str], list[str]] = {}
@@ -219,7 +222,7 @@ def _environment(service: Service, container: dict, w: _Object, maps: dict, secr
                 for key, value in values.items():
                     service.env[prefix + str(key)] = Setting(
                         None if hide else _text(value), Loc(holder.file, _line(values, key)),
-                        f"{w.namespace}/{name}/{key}" if hide else str(key))
+                        f"{name}/{key}" if hide else str(key))
     for item in _list(container.get("env")):
         item = _dict(item)
         key = str(item.get("name"))
@@ -228,7 +231,7 @@ def _environment(service: Service, container: dict, w: _Object, maps: dict, secr
         if "secretKeyRef" in source:
             ref = _dict(source["secretKeyRef"])
             service.env[key] = Setting(None, Loc(w.file, _line(ref, "name")),
-                                       f"{w.namespace}/{ref.get('name')}/{ref.get('key')}")
+                                       f"{ref.get('name')}/{ref.get('key')}")
         elif "configMapKeyRef" in source:
             ref = _dict(source["configMapKeyRef"])
             holder = maps.get((w.namespace, str(ref.get("name"))))

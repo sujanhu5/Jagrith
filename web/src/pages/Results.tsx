@@ -29,11 +29,15 @@ function Table({ part }: { part: Part }) {
 
 function Body({ data }: { data: Data }) {
   const sets = [
-    ...(data.heldout_first_run ? [{ id: "first", name: "Held-out, first run", part: data.heldout_first_run as Part,
-      note: "The number to trust. The engine was frozen and had never seen these cases." }] : []),
+    ...(data.round2_first_run ? [{ id: "round2first", name: "Round 2, first run", part: data.round2_first_run as Part,
+      note: "The number to trust for this version. New Kubernetes cases, labelled first, then run once with the engine frozen." }] : []),
+    ...(data.heldout_first_run ? [{ id: "first", name: "Version 1, first run", part: data.heldout_first_run as Part,
+      note: "The number to trust for version 1. The engine was frozen and had never been run on these cases." }] : []),
     { id: "development", name: "Development", part: data.splits.development, note: "The engine was improved with these cases, so this result flatters it." },
-    { id: "heldout", name: "Held-out, today", part: data.splits.heldout,
-      note: "The engine was hardened after the first run by a general audit that overlaps with some of these cases. This is no longer a clean test." },
+    { id: "heldout", name: "Version 1 cases, today", part: data.splits.heldout,
+      note: "Version 2 was built to close gaps that these cases revealed. This is no longer a clean test." },
+    { id: "round2", name: "Round 2, today", part: data.splits.round2,
+      note: "The first run revealed a bug with copied secrets, which was fixed. This is no longer a clean test." },
   ];
   const [open, setOpen] = useState(sets[0]!.id);
   const [filter, setFilter] = useState("wrong");
@@ -84,7 +88,7 @@ function Body({ data }: { data: Data }) {
         <h2 className="heading text-3xl">What these numbers cannot tell you</h2>
         <ul className="mt-6 max-w-[72ch]">
           {["How MoneyPath would do on a real company's code. Every case is a small, made-up project.",
-            "Whether an approval was for this exact payout. MoneyPath sees that a check runs, not what it is asked about.",
+            "Whether an approval matches a payout when the values pass through a database or a complex expression. MoneyPath then says the link is not proven.",
             "Anything about money that leaves through code the policy file does not name.",
             "Anything about secrets, permissions or networks that are set up outside the project files."].map((t) => <li key={t} className="border-t border-line py-4">{t}</li>)}
         </ul>
@@ -98,7 +102,7 @@ export function Results() {
   const { loaded, reload } = useApi<Data>("/results");
   return (
     <>
-      <PageHead title="The results, including the misses."><p>100 labelled changes, half safe and half unsafe. Labels were written before the engine first saw them, and 30 were held back.</p></PageHead>
+      <PageHead title="The results, including the misses."><p>124 labelled changes, half safe and half unsafe. Labels were written before the engine was run on them, and 54 were kept away from development.</p></PageHead>
       {loaded.state === "ready" ? <Body data={loaded.data} /> : <div className="wrap py-10"><Load loaded={loaded} reload={reload} what="the results">{() => null}</Load></div>}
     </>
   );

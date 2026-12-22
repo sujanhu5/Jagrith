@@ -7,6 +7,7 @@ export interface Step {
 export interface Route {
   status: Status; title: string; summary: string; advice: string; missing_guards: string[];
   unconfirmed_guards: string[]; responsible: Loc | null; steps: Step[];
+  approval_covers: Record<string, "tied" | "loose">;
 }
 export interface GraphNode { id: string; kind: Step["kind"]; label: string; service: string }
 export interface GraphEdge {
@@ -18,9 +19,9 @@ export interface Report {
 }
 export interface Fix { description: string; patch: string; verified: boolean; result_after: string }
 export interface Change { id: string; title: string; detail: string; file: string; line: number; before: string; after: string }
-export interface DemoStart { company: string; changes: Change[]; baseline: { report: Report; scan_ms: number } }
-export interface ScanReply { change_id: string; report: Report; scan_ms: number; fix: Fix | null }
-export interface FixReply { change_id: string; report: Report | null; scan_ms: number | null; fix: Fix | null }
+export interface DemoStart { company: string; system: string; systems: { id: string; title: string }[]; changes: Change[]; baseline: { report: Report; scan_ms: number } }
+export interface ScanReply { change_ids: string[]; report: Report; scan_ms: number; fix: Fix | null; alone: { id: string; result: Status }[] }
+export interface FixReply { change_ids: string[]; report: Report | null; scan_ms: number | null; fix: Fix | null }
 
 export interface Payout {
   id: number; recipient: string; amount_paise: number; requested_by: string; decision: "allow" | "pause";
@@ -46,5 +47,13 @@ export interface CaseRow {
 export interface Part { engine: Measure; baseline: Measure; cases: CaseRow[] }
 export interface Results {
   warning: string; engine_version: string; engine_fingerprint: string; python: string;
-  splits: { development: Part; heldout: Part }; heldout_first_run: (Part & { engine_fingerprint: string }) | null;
+  splits: { development: Part; heldout: Part; round2: Part }; round2_first_run: (Part & { engine_fingerprint: string }) | null;
+  heldout_first_run: (Part & { engine_fingerprint: string }) | null;
+}
+
+export interface PermitLab { attempts: { id: string; title: string; detail: string; cheat: boolean }[]; two_people_from_paise: number }
+interface Terms { payout_id: string; recipient: string; amount_paise: number }
+export interface PermitTry {
+  id: string; cheat: boolean; approved: Terms & { requested_by: string }; sent: Terms; token: string; signed_by: string[];
+  payments: { paid: boolean; code: string; message: string }[]; log: { id: number; seal: string }[]; log_intact: boolean;
 }

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { brake, demo, fixed, payout, results, scan } from "./data";
+import { brake, cheat, cloud, demo, fixed, payout, permits, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
 function api(answers: Record<string, Answer>) {
@@ -20,14 +20,14 @@ const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App
 
 describe("home", () => {
   it("shows the first held-out numbers from the results file", async () => {
-    api({ "/api/demo": demo, "/api/demo/scan": scan, "/api/results": results });
+    api({ "/api/demo?system=compose": demo, "/api/demo/scan": scan, "/api/results": results });
     open("/");
     expect(await screen.findByText(/unsafe changes caught/)).toBeVisible();
-    const { caught, unsafe_cases } = results.heldout_first_run!.engine;
+    const { caught, unsafe_cases } = results.round2_first_run!.engine;
     expect(screen.getByText((_, e) => e?.tagName === "P" && e.textContent === `${caught} / ${unsafe_cases}`)).toBeVisible();
   });
   it("shows the finished picture when motion is reduced, and lets people step", async () => {
-    api({ "/api/demo": demo, "/api/demo/scan": scan, "/api/results": results });
+    api({ "/api/demo?system=compose": demo, "/api/demo/scan": scan, "/api/results": results });
     open("/");
     expect(await screen.findByText("Route closed")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show: One line changes" }));
@@ -44,34 +44,62 @@ describe("home", () => {
   });
 });
 
+const openCompose = async () => {
+  open("/live-demo");
+  await userEvent.click(await screen.findByRole("button", { name: "Docker Compose" }));
+  return screen.findByRole("button", { name: "Make the change and scan" });
+};
+
 describe("live demo", () => {
+  const start = { "/api/demo?system=cloud": cloud, "/api/demo?system=compose": demo };
   it("scans, shows the route, applies the fix and scans again", async () => {
-    const fetch = api({ "/api/demo": demo, "/api/demo/scan": scan, "/api/demo/fix": fixed });
-    open("/live-demo");
-    await userEvent.click(await screen.findByRole("button", { name: "Make the change and scan" }));
+    const fetch = api({ ...start, "/api/demo/scan": scan, "/api/demo/fix": fixed });
+    await openCompose();
+    await screen.findByText(/Point the test server/);
+    await userEvent.click(screen.getByRole("button", { name: "Make the change and scan" }));
     expect(await screen.findByText("UNSAFE")).toBeVisible();
     expect(screen.getAllByText("docker-compose.yml:31").length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole("button", { name: "Apply the fix and scan again" }));
     expect(await screen.findByText("SAFE")).toBeVisible();
     expect(screen.getByText("Fix applied")).toBeVisible();
-    expect(fetch).toHaveBeenLastCalledWith("/api/demo/fix", expect.objectContaining({ body: JSON.stringify({ change_id: "test-server-live" }) }));
+    expect(fetch).toHaveBeenLastCalledWith("/api/demo/fix", expect.objectContaining({
+      body: JSON.stringify({ system: "compose", change_ids: ["test-server-live"] }) }));
   });
-  it("can be used with the keyboard, and a new choice clears the old answer", async () => {
-    api({ "/api/demo": demo, "/api/demo/scan": scan });
+  it("says when safe changes are only unsafe together", async () => {
+    const fetch = api({ ...start, "/api/demo/scan": together });
+    open("/live-demo");
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Let the partner team/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Make the change and scan" }));
+    expect(await screen.findByText(/SAFE alone. Only together/)).toBeVisible();
+    expect(JSON.parse(fetch.mock.lastCall![1]!.body as string).change_ids).toEqual(["partner-url", "partner-network"]);
+  });
+  it("works with the keyboard, clears old answers and needs a choice", async () => {
+    api({ ...start, "/api/demo/scan": together });
     open("/live-demo");
     await userEvent.click(await screen.findByRole("button", { name: "Make the change and scan" }));
     await screen.findByText("UNSAFE");
-    screen.getByRole("radio", { name: /Point the test server/ }).focus();
-    await userEvent.keyboard("{ArrowDown}");
-    expect(screen.getByRole("radio", { name: /Turn off approval/ })).toBeChecked();
+    screen.getByRole("checkbox", { name: /Point the partner sandbox/ }).focus();
+    await userEvent.keyboard(" ");
     expect(screen.getByText("Before any change")).toBeVisible();
-    expect(screen.queryByText("UNSAFE")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Make the change and scan" })).toBeDisabled();
   });
   it("shows a scan error and keeps the page", async () => {
-    api({ "/api/demo": demo });
+    api(start);
     open("/live-demo");
     await userEvent.click(await screen.findByRole("button", { name: "Make the change and scan" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Not here");
+  });
+});
+
+describe("permits", () => {
+  it("shows what was approved, what was sent and why it was refused", async () => {
+    const fetch = api({ "/api/permits": permits, "/api/permits/try": cheat });
+    open("/permits");
+    await userEvent.click(await screen.findByRole("button", { name: /Raise the amount after approval/ }));
+    expect(await screen.findByText("Refused")).toBeVisible();
+    expect(screen.getByText(cheat.payments[0]!.message)).toBeVisible();
+    expect(screen.getByText("₹48,000")).toBeVisible();
+    expect(JSON.parse(fetch.mock.lastCall![1]!.body as string)).toEqual({ attempt_id: "more-money" });
   });
 });
 
@@ -110,7 +138,9 @@ describe("results", () => {
   it("lists the failures and changes with the chosen set", async () => {
     api({ "/api/results": results });
     open("/results");
-    expect(await screen.findByText("H005")).toBeVisible();
+    expect(await screen.findByText("R009")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Version 1, first run" }));
+    expect(screen.getByText("H005")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Development" }));
     expect(screen.queryByText("H005")).not.toBeInTheDocument();
     expect(screen.getByText("D054")).toBeVisible();

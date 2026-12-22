@@ -9,7 +9,7 @@ import json
 import sys
 
 from . import __version__, ai, fix, report
-from .model import SAFE, ToolError
+from .model import SAFE, UNKNOWN, ToolError
 from .scan import diff, scan
 
 
@@ -27,6 +27,8 @@ def parser() -> argparse.ArgumentParser:
     for sub in (one, two):
         sub.add_argument("--format", choices=("text", "json", "markdown", "sarif"), default="text")
         sub.add_argument("--suggest-fix", action="store_true", help="try a fix on a temporary copy and scan again")
+        sub.add_argument("--strict-approvals", action="store_true",
+                         help="also fail when an approval is not proven to be about the recipient and amount paid")
     return main
 
 
@@ -38,6 +40,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result, before, after = diff(args.before, args.after), args.before, args.after
         output = report.to_dict(result)
+        failed = result.status != SAFE
+        if args.strict_approvals and output["weak_approvals"] and not failed:
+            output["result"], failed = UNKNOWN, True
         if args.suggest_fix and (found := fix.suggest(after, result, before)):
             output["fix"] = found.to_dict()
         try:
@@ -53,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             text = report.to_text(output) if args.format == "text" else report.to_markdown(output)
         sys.stdout.write(text)
-        return 0 if result.status == SAFE else 1
+        return 1 if failed else 0
     except ToolError as error:
         print(f"moneypath: {error}", file=sys.stderr)
         return 2

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -15,7 +15,8 @@ from moneypath import __version__
 from moneypath.model import ToolError
 
 from .brake import MAX_PAISE, Brake, BrakeError
-from .demo import BY_ID, Demo
+from . import permits
+from .demo import SYSTEMS, Demo, DemoError
 
 ROOT = Path(os.environ.get("MONEYPATH_ROOT") or Path(__file__).resolve().parents[2])
 ACCOUNT = "paynest-demo"
@@ -28,7 +29,12 @@ class Strict(BaseModel):
 
 
 class ChangeIn(Strict):
-    change_id: Annotated[str, Field(max_length=60)]
+    system: Literal["cloud", "compose"] = "cloud"
+    change_ids: Annotated[list[Annotated[str, Field(max_length=60)]], Field(min_length=1, max_length=6)]
+
+
+class AttemptIn(Strict):
+    attempt_id: Annotated[str, Field(max_length=60)]
 
 
 class PayoutIn(Strict):
@@ -46,7 +52,7 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     app = FastAPI(title="MoneyPath API", version=__version__)
     # Stops other websites from reaching this local API through a misleading host name.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
-    demo = Demo(root / "demo" / "paynest-safe")
+    demos = {name: Demo(root / "demo", name) for name in SYSTEMS}
     brake = brake or Brake(db_path or Path(os.environ.get("MONEYPATH_DB") or root / "data" / "brake.db"))
     if not brake.list(ACCOUNT, 1):
         brake.reset(ACCOUNT, HISTORY)
@@ -54,6 +60,10 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     @app.exception_handler(ToolError)
     def tool_error(_: Request, error: ToolError) -> JSONResponse:
         return JSONResponse({"detail": f"The scan could not run: {error}"}, 500)
+
+    @app.exception_handler(DemoError)
+    def demo_error(_: Request, error: DemoError) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, 409)
 
     @app.exception_handler(BrakeError)
     def brake_error(_: Request, error: BrakeError) -> JSONResponse:
@@ -64,21 +74,35 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         return {"ok": True, "version": __version__}
 
     @app.get("/api/demo")
-    def demo_options() -> dict:
-        return {"company": "PayNest (fictional)", "changes": demo.options(), "baseline": demo.baseline()}
+    def demo_options(system: Literal["cloud", "compose"] = "cloud") -> dict:
+        demo = demos[system]
+        return {"company": "PayNest (fictional)", "system": system,
+                "systems": [{"id": name, "title": title} for name, (title, _, _) in SYSTEMS.items()],
+                "changes": demo.options(), "baseline": demo.baseline()}
 
-    def known(change_id: str) -> str:
-        if change_id not in BY_ID:
+    def known(body: ChangeIn) -> list[str]:
+        ids = list(dict.fromkeys(body.change_ids))
+        if any(i not in demos[body.system].changes for i in ids):
             raise HTTPException(404, "There is no such demo change")
-        return change_id
+        return ids
 
     @app.post("/api/demo/scan")
     def demo_scan(body: ChangeIn) -> dict:
-        return demo.scan(known(body.change_id))
+        return demos[body.system].scan(known(body))
 
     @app.post("/api/demo/fix")
     def demo_fix(body: ChangeIn) -> dict:
-        return demo.fix(known(body.change_id))
+        return demos[body.system].fix(known(body))
+
+    @app.get("/api/permits")
+    def permit_lab() -> dict:
+        return permits.describe()
+
+    @app.post("/api/permits/try")
+    def permit_try(body: AttemptIn) -> dict:
+        if body.attempt_id not in permits.BY_ID:
+            raise HTTPException(404, "There is no such attempt")
+        return permits.attempt(body.attempt_id)
 
     @app.get("/api/brake")
     def brake_state() -> dict:

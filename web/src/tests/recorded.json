@@ -1,6 +1,17 @@
 {
  "demo": {
   "company": "PayNest (fictional)",
+  "system": "compose",
+  "systems": [
+   {
+    "id": "cloud",
+    "title": "Kubernetes"
+   },
+   {
+    "id": "compose",
+    "title": "Docker Compose"
+   }
+  ],
   "changes": [
    {
     "id": "test-server-live",
@@ -43,9 +54,9 @@
     "title": "Open the sandbox to the internet",
     "detail": "This looks risky, but the sandbox cannot move live money.",
     "file": "docker-compose.yml",
-    "line": 44,
-    "before": "payout-sandbox:",
-    "after": "payout-sandbox:\n    ports:\n      - \"8003:8000\""
+    "line": 45,
+    "before": "",
+    "after": "ports:\n      - \"8003:8000\""
    },
    {
     "id": "log-level",
@@ -60,7 +71,7 @@
   "baseline": {
    "report": {
     "tool": "moneypath",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "result": "SAFE",
     "routes": [],
     "protected_routes": [
@@ -74,6 +85,10 @@
       "uncertain": [],
       "guard_notes": [],
       "responsible": null,
+      "approval_covers": {
+       "amount_paise": "tied",
+       "recipient": "tied"
+      },
       "steps": [
        {
         "node": "internet",
@@ -153,6 +168,10 @@
       "uncertain": [],
       "guard_notes": [],
       "responsible": null,
+      "approval_covers": {
+       "amount_paise": "tied",
+       "recipient": "tied"
+      },
       "steps": [
        {
         "node": "internet",
@@ -236,6 +255,7 @@
       ]
      }
     ],
+    "weak_approvals": [],
     "issues": [],
     "info": [],
     "graph": {
@@ -765,10 +785,12 @@
   }
  },
  "scan": {
-  "change_id": "test-server-live",
+  "change_ids": [
+   "test-server-live"
+  ],
   "report": {
    "tool": "moneypath",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "result": "UNSAFE",
    "result_before": "SAFE",
    "new_routes": [
@@ -789,6 +811,7 @@
       "file": "docker-compose.yml",
       "line": 31
      },
+     "approval_covers": {},
      "steps": [
       {
        "node": "internet",
@@ -872,6 +895,10 @@
      "uncertain": [],
      "guard_notes": [],
      "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
      "steps": [
       {
        "node": "internet",
@@ -951,6 +978,10 @@
      "uncertain": [],
      "guard_notes": [],
      "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
      "steps": [
       {
        "node": "internet",
@@ -1034,6 +1065,7 @@
      ]
     }
    ],
+   "weak_approvals": [],
    "issues": [],
    "info": [],
    "graph": {
@@ -1560,6 +1592,7 @@
    }
   },
   "scan_ms": 50,
+  "alone": [],
   "fix": {
    "description": "Change line 31 of docker-compose.yml back to: PAYOUT_URL: http://payout-sandbox:8000",
    "patch": "--- a/docker-compose.yml\n+++ b/docker-compose.yml\n@@ -30,3 +30,3 @@\n     environment:\n-      PAYOUT_URL: http://payout-live:8000\n+      PAYOUT_URL: http://payout-sandbox:8000\n       PAYOUT_KEY: ${LIVE_PAYOUT_KEY}\n",
@@ -1571,7 +1604,9 @@
   }
  },
  "fixed": {
-  "change_id": "test-server-live",
+  "change_ids": [
+   "test-server-live"
+  ],
   "fix": {
    "description": "Change line 31 of docker-compose.yml back to: PAYOUT_URL: http://payout-sandbox:8000",
    "patch": "--- a/docker-compose.yml\n+++ b/docker-compose.yml\n@@ -30,3 +30,3 @@\n     environment:\n-      PAYOUT_URL: http://payout-live:8000\n+      PAYOUT_URL: http://payout-sandbox:8000\n       PAYOUT_KEY: ${LIVE_PAYOUT_KEY}\n",
@@ -1583,7 +1618,7 @@
   },
   "report": {
    "tool": "moneypath",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "result": "SAFE",
    "result_before": "SAFE",
    "new_routes": [],
@@ -1602,6 +1637,10 @@
      "uncertain": [],
      "guard_notes": [],
      "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
      "steps": [
       {
        "node": "internet",
@@ -1681,6 +1720,10 @@
      "uncertain": [],
      "guard_notes": [],
      "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
      "steps": [
       {
        "node": "internet",
@@ -1764,6 +1807,7 @@
      ]
     }
    ],
+   "weak_approvals": [],
    "issues": [],
    "info": [],
    "graph": {
@@ -2363,5 +2407,1100 @@
   "reviewed_by": null,
   "is_history": false,
   "replayed": false
+ },
+ "cloud": {
+  "company": "PayNest (fictional)",
+  "system": "cloud",
+  "systems": [
+   {
+    "id": "cloud",
+    "title": "Kubernetes"
+   },
+   {
+    "id": "compose",
+    "title": "Docker Compose"
+   }
+  ],
+  "changes": [
+   {
+    "id": "partner-url",
+    "title": "Point the partner sandbox at live payouts",
+    "detail": "One address in a settings file. The network policy still keeps it out.",
+    "file": "k8s/00-base.yaml",
+    "line": 27,
+    "before": "http://payouts-sandbox.payments",
+    "after": "http://payouts.payments"
+   },
+   {
+    "id": "partner-network",
+    "title": "Let the partner team connect to payouts",
+    "detail": "One network rule. Nothing in that team calls live payouts yet.",
+    "file": "k8s/network-policies.yaml",
+    "line": 12,
+    "before": "",
+    "after": "- namespaceSelector:\n            matchLabels: { kubernetes.io/metadata.name: partners }"
+   },
+   {
+    "id": "pay-the-note",
+    "title": "Send the money to a different field",
+    "detail": "Approval still runs, and still says yes, but about somebody else.",
+    "file": "services/gateway/main.py",
+    "line": 32,
+    "before": "\"recipient\": body.recipient,",
+    "after": "\"recipient\": body.note,"
+   },
+   {
+    "id": "fail-open",
+    "title": "Let payouts through when approvals are down",
+    "detail": "Meant to help merchants during an outage.",
+    "file": "services/gateway/checks.py",
+    "line": 26,
+    "before": "if reply.status_code != 200 or",
+    "after": "if reply.status_code >= 500:\n        return\n    if reply.status_code != 200 or"
+   },
+   {
+    "id": "more-copies",
+    "title": "Run more copies of the gateway",
+    "detail": "An everyday change for a busy season.",
+    "file": "k8s/gateway.yaml",
+    "line": 7,
+    "before": "replicas: 2",
+    "after": "replicas: 6"
+   }
+  ],
+  "baseline": {
+   "report": {
+    "tool": "moneypath",
+    "version": "0.2.0",
+    "result": "SAFE",
+    "routes": [],
+    "protected_routes": [
+     {
+      "status": "SAFE",
+      "title": "This route has every required guard",
+      "summary": "",
+      "advice": "",
+      "missing_guards": [],
+      "unconfirmed_guards": [],
+      "uncertain": [],
+      "guard_notes": [],
+      "responsible": null,
+      "approval_covers": {
+       "amount_paise": "tied",
+       "recipient": "tied"
+      },
+      "steps": [
+       {
+        "node": "internet",
+        "kind": "internet",
+        "label": "Internet",
+        "text": "A stranger on the internet starts here.",
+        "credential": "",
+        "relation": "",
+        "source": null,
+        "guards_confirmed": []
+       },
+       {
+        "node": "service:gateway",
+        "kind": "service",
+        "label": "gateway",
+        "text": "gateway is open to the internet.",
+        "credential": "",
+        "relation": "can reach",
+        "source": {
+         "file": "k8s/ingress.yaml",
+         "line": 16
+        },
+        "guards_confirmed": []
+       },
+       {
+        "node": "endpoint:gateway POST /v1/payouts",
+        "kind": "endpoint",
+        "label": "POST /v1/payouts",
+        "text": "It answers POST /v1/payouts.",
+        "credential": "",
+        "relation": "can reach",
+        "source": {
+         "file": "services/gateway/main.py",
+         "line": 26
+        },
+        "guards_confirmed": []
+       },
+       {
+        "node": "endpoint:payouts POST /internal/payouts",
+        "kind": "endpoint",
+        "label": "POST /internal/payouts",
+        "text": "That code calls POST /internal/payouts on payouts. The door opens because the caller holds the key payout-access/service-key.",
+        "credential": "payout-access/service-key",
+        "relation": "can reach",
+        "source": {
+         "file": "k8s/00-base.yaml",
+         "line": 17
+        },
+        "guards_confirmed": [
+         "amount_limit",
+         "approval",
+         "authentication"
+        ]
+       },
+       {
+        "node": "action:payouts.send_to_bank",
+        "kind": "action",
+        "label": "send_to_bank (money leaves)",
+        "text": "send_to_bank runs, and money leaves.",
+        "credential": "",
+        "relation": "can use",
+        "source": {
+         "file": "services/payouts/main.py",
+         "line": 37
+        },
+        "guards_confirmed": []
+       }
+      ]
+     }
+    ],
+    "weak_approvals": [],
+    "issues": [],
+    "info": [],
+    "graph": {
+     "nodes": [
+      {
+       "id": "action:payouts.send_to_bank",
+       "kind": "action",
+       "label": "send_to_bank (money leaves)",
+       "service": ""
+      },
+      {
+       "id": "credential:payout-access/service-key",
+       "kind": "credential",
+       "label": "payout-access/service-key",
+       "service": ""
+      },
+      {
+       "id": "endpoint:approvals GET /approvals/{payout_id}",
+       "kind": "endpoint",
+       "label": "GET /approvals/{payout_id}",
+       "service": "approvals"
+      },
+      {
+       "id": "endpoint:gateway GET /health",
+       "kind": "endpoint",
+       "label": "GET /health",
+       "service": "gateway"
+      },
+      {
+       "id": "endpoint:gateway POST /v1/payouts",
+       "kind": "endpoint",
+       "label": "POST /v1/payouts",
+       "service": "gateway"
+      },
+      {
+       "id": "endpoint:partner-sandbox POST /v1/try",
+       "kind": "endpoint",
+       "label": "POST /v1/try",
+       "service": "partner-sandbox"
+      },
+      {
+       "id": "endpoint:payouts GET /health",
+       "kind": "endpoint",
+       "label": "GET /health",
+       "service": "payouts"
+      },
+      {
+       "id": "endpoint:payouts POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "service": "payouts"
+      },
+      {
+       "id": "endpoint:payouts-sandbox GET /health",
+       "kind": "endpoint",
+       "label": "GET /health",
+       "service": "payouts-sandbox"
+      },
+      {
+       "id": "endpoint:payouts-sandbox POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "service": "payouts-sandbox"
+      },
+      {
+       "id": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "service": ""
+      },
+      {
+       "id": "service:approvals",
+       "kind": "service",
+       "label": "approvals",
+       "service": "approvals"
+      },
+      {
+       "id": "service:gateway",
+       "kind": "service",
+       "label": "gateway",
+       "service": "gateway"
+      },
+      {
+       "id": "service:partner-sandbox",
+       "kind": "service",
+       "label": "partner-sandbox",
+       "service": "partner-sandbox"
+      },
+      {
+       "id": "service:payouts",
+       "kind": "service",
+       "label": "payouts",
+       "service": "payouts"
+      },
+      {
+       "id": "service:payouts-sandbox",
+       "kind": "service",
+       "label": "payouts-sandbox",
+       "service": "payouts-sandbox"
+      }
+     ],
+     "edges": [
+      {
+       "from": "credential:payout-access/service-key",
+       "to": "endpoint:payouts POST /internal/payouts",
+       "relation": "can use",
+       "label": "unlocks",
+       "file": "services/payouts/main.py",
+       "line": 35,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "endpoint:gateway POST /v1/payouts",
+       "to": "endpoint:approvals GET /approvals/{payout_id}",
+       "relation": "can reach",
+       "label": "calls",
+       "file": "k8s/00-base.yaml",
+       "line": 18,
+       "guards_confirmed": [
+        "amount_limit",
+        "approval",
+        "authentication"
+       ],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "endpoint:gateway POST /v1/payouts",
+       "to": "endpoint:payouts POST /internal/payouts",
+       "relation": "can reach",
+       "label": "calls",
+       "file": "k8s/00-base.yaml",
+       "line": 17,
+       "guards_confirmed": [
+        "amount_limit",
+        "approval",
+        "authentication"
+       ],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "endpoint:partner-sandbox POST /v1/try",
+       "to": "endpoint:payouts-sandbox POST /internal/payouts",
+       "relation": "can reach",
+       "label": "calls",
+       "file": "k8s/00-base.yaml",
+       "line": 27,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "endpoint:payouts POST /internal/payouts",
+       "to": "action:payouts.send_to_bank",
+       "relation": "can use",
+       "label": "runs the payout",
+       "file": "services/payouts/main.py",
+       "line": 37,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "internet",
+       "to": "service:gateway",
+       "relation": "can reach",
+       "label": "is open to the internet",
+       "file": "k8s/ingress.yaml",
+       "line": 16,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "internet",
+       "to": "service:partner-sandbox",
+       "relation": "can reach",
+       "label": "is open to the internet",
+       "file": "k8s/ingress.yaml",
+       "line": 34,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:approvals",
+       "to": "endpoint:approvals GET /approvals/{payout_id}",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/approvals/main.py",
+       "line": 8,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:gateway",
+       "to": "credential:payout-access/service-key",
+       "relation": "can use",
+       "label": "holds",
+       "file": "k8s/gateway.yaml",
+       "line": 25,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:gateway",
+       "to": "endpoint:gateway GET /health",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/gateway/main.py",
+       "line": 21,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:gateway",
+       "to": "endpoint:gateway POST /v1/payouts",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/gateway/main.py",
+       "line": 26,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:partner-sandbox",
+       "to": "credential:payout-access/service-key",
+       "relation": "can use",
+       "label": "holds",
+       "file": "k8s/partner-sandbox.yaml",
+       "line": 25,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:partner-sandbox",
+       "to": "endpoint:partner-sandbox POST /v1/try",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/partner_sandbox/main.py",
+       "line": 18,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:payouts",
+       "to": "credential:payout-access/service-key",
+       "relation": "can use",
+       "label": "holds",
+       "file": "k8s/payouts.yaml",
+       "line": 25,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:payouts",
+       "to": "endpoint:payouts GET /health",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/payouts/main.py",
+       "line": 30,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:payouts",
+       "to": "endpoint:payouts POST /internal/payouts",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/payouts/main.py",
+       "line": 35,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:payouts-sandbox",
+       "to": "credential:payout-access/service-key",
+       "relation": "can use",
+       "label": "holds",
+       "file": "k8s/payouts.yaml",
+       "line": 62,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:payouts-sandbox",
+       "to": "endpoint:payouts-sandbox GET /health",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/payouts/main.py",
+       "line": 30,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      },
+      {
+       "from": "service:payouts-sandbox",
+       "to": "endpoint:payouts-sandbox POST /internal/payouts",
+       "relation": "can reach",
+       "label": "serves",
+       "file": "services/payouts/main.py",
+       "line": 35,
+       "guards_confirmed": [],
+       "guards_unconfirmed": [],
+       "certain": true
+      }
+     ]
+    }
+   },
+   "scan_ms": 50
+  }
+ },
+ "together": {
+  "change_ids": [
+   "partner-url",
+   "partner-network"
+  ],
+  "report": {
+   "tool": "moneypath",
+   "version": "0.2.0",
+   "result": "UNSAFE",
+   "result_before": "SAFE",
+   "new_routes": [
+    {
+     "status": "UNSAFE",
+     "title": "Money can leave through partner-sandbox without authentication, amount limit or approval",
+     "summary": "Nothing on this route enforces authentication, amount limit and approval.",
+     "advice": "Close the route at k8s/00-base.yaml:27, or make the caller log in before this point, refuse amounts above the limit before this point and check for an approval of this exact payout before this point.",
+     "missing_guards": [
+      "authentication",
+      "amount_limit",
+      "approval"
+     ],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": {
+      "file": "k8s/00-base.yaml",
+      "line": 27
+     },
+     "approval_covers": {},
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:partner-sandbox",
+       "kind": "service",
+       "label": "partner-sandbox",
+       "text": "partner-sandbox is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "k8s/ingress.yaml",
+        "line": 34
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:partner-sandbox POST /v1/try",
+       "kind": "endpoint",
+       "label": "POST /v1/try",
+       "text": "It answers POST /v1/try.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "services/partner_sandbox/main.py",
+        "line": 18
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payouts POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payouts. The door opens because the caller holds the key payout-access/service-key.",
+       "credential": "payout-access/service-key",
+       "relation": "can reach",
+       "source": {
+        "file": "k8s/00-base.yaml",
+        "line": 27
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "action:payouts.send_to_bank",
+       "kind": "action",
+       "label": "send_to_bank (money leaves)",
+       "text": "send_to_bank runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "services/payouts/main.py",
+        "line": 37
+       },
+       "guards_confirmed": []
+      }
+     ]
+    }
+   ],
+   "existing_routes": [],
+   "closed_routes": [],
+   "changed_files": [
+    "k8s/00-base.yaml",
+    "k8s/network-policies.yaml"
+   ],
+   "policy_changes": [],
+   "protected_routes": [
+    {
+     "status": "SAFE",
+     "title": "This route has every required guard",
+     "summary": "",
+     "advice": "",
+     "missing_guards": [],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:gateway",
+       "kind": "service",
+       "label": "gateway",
+       "text": "gateway is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "k8s/ingress.yaml",
+        "line": 16
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:gateway POST /v1/payouts",
+       "kind": "endpoint",
+       "label": "POST /v1/payouts",
+       "text": "It answers POST /v1/payouts.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "services/gateway/main.py",
+        "line": 26
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payouts POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payouts. The door opens because the caller holds the key payout-access/service-key.",
+       "credential": "payout-access/service-key",
+       "relation": "can reach",
+       "source": {
+        "file": "k8s/00-base.yaml",
+        "line": 17
+       },
+       "guards_confirmed": [
+        "amount_limit",
+        "approval",
+        "authentication"
+       ]
+      },
+      {
+       "node": "action:payouts.send_to_bank",
+       "kind": "action",
+       "label": "send_to_bank (money leaves)",
+       "text": "send_to_bank runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "services/payouts/main.py",
+        "line": 37
+       },
+       "guards_confirmed": []
+      }
+     ]
+    }
+   ],
+   "weak_approvals": [],
+   "issues": [],
+   "info": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "action:payouts.send_to_bank",
+      "kind": "action",
+      "label": "send_to_bank (money leaves)",
+      "service": ""
+     },
+     {
+      "id": "credential:payout-access/service-key",
+      "kind": "credential",
+      "label": "payout-access/service-key",
+      "service": ""
+     },
+     {
+      "id": "endpoint:approvals GET /approvals/{payout_id}",
+      "kind": "endpoint",
+      "label": "GET /approvals/{payout_id}",
+      "service": "approvals"
+     },
+     {
+      "id": "endpoint:gateway GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "gateway"
+     },
+     {
+      "id": "endpoint:gateway POST /v1/payouts",
+      "kind": "endpoint",
+      "label": "POST /v1/payouts",
+      "service": "gateway"
+     },
+     {
+      "id": "endpoint:partner-sandbox POST /v1/try",
+      "kind": "endpoint",
+      "label": "POST /v1/try",
+      "service": "partner-sandbox"
+     },
+     {
+      "id": "endpoint:payouts GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "payouts"
+     },
+     {
+      "id": "endpoint:payouts POST /internal/payouts",
+      "kind": "endpoint",
+      "label": "POST /internal/payouts",
+      "service": "payouts"
+     },
+     {
+      "id": "endpoint:payouts-sandbox GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "payouts-sandbox"
+     },
+     {
+      "id": "endpoint:payouts-sandbox POST /internal/payouts",
+      "kind": "endpoint",
+      "label": "POST /internal/payouts",
+      "service": "payouts-sandbox"
+     },
+     {
+      "id": "internet",
+      "kind": "internet",
+      "label": "Internet",
+      "service": ""
+     },
+     {
+      "id": "service:approvals",
+      "kind": "service",
+      "label": "approvals",
+      "service": "approvals"
+     },
+     {
+      "id": "service:gateway",
+      "kind": "service",
+      "label": "gateway",
+      "service": "gateway"
+     },
+     {
+      "id": "service:partner-sandbox",
+      "kind": "service",
+      "label": "partner-sandbox",
+      "service": "partner-sandbox"
+     },
+     {
+      "id": "service:payouts",
+      "kind": "service",
+      "label": "payouts",
+      "service": "payouts"
+     },
+     {
+      "id": "service:payouts-sandbox",
+      "kind": "service",
+      "label": "payouts-sandbox",
+      "service": "payouts-sandbox"
+     }
+    ],
+    "edges": [
+     {
+      "from": "credential:payout-access/service-key",
+      "to": "endpoint:payouts POST /internal/payouts",
+      "relation": "can use",
+      "label": "unlocks",
+      "file": "services/payouts/main.py",
+      "line": 35,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:gateway POST /v1/payouts",
+      "to": "endpoint:approvals GET /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "k8s/00-base.yaml",
+      "line": 18,
+      "guards_confirmed": [
+       "amount_limit",
+       "approval",
+       "authentication"
+      ],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:gateway POST /v1/payouts",
+      "to": "endpoint:payouts POST /internal/payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "k8s/00-base.yaml",
+      "line": 17,
+      "guards_confirmed": [
+       "amount_limit",
+       "approval",
+       "authentication"
+      ],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:partner-sandbox POST /v1/try",
+      "to": "endpoint:payouts POST /internal/payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "k8s/00-base.yaml",
+      "line": 27,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payouts POST /internal/payouts",
+      "to": "action:payouts.send_to_bank",
+      "relation": "can use",
+      "label": "runs the payout",
+      "file": "services/payouts/main.py",
+      "line": 37,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:gateway",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "k8s/ingress.yaml",
+      "line": 16,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:partner-sandbox",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "k8s/ingress.yaml",
+      "line": 34,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:approvals",
+      "to": "endpoint:approvals GET /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/approvals/main.py",
+      "line": 8,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "credential:payout-access/service-key",
+      "relation": "can use",
+      "label": "holds",
+      "file": "k8s/gateway.yaml",
+      "line": 25,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "endpoint:gateway GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/gateway/main.py",
+      "line": 21,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "endpoint:gateway POST /v1/payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/gateway/main.py",
+      "line": 26,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:partner-sandbox",
+      "to": "credential:payout-access/service-key",
+      "relation": "can use",
+      "label": "holds",
+      "file": "k8s/partner-sandbox.yaml",
+      "line": 25,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:partner-sandbox",
+      "to": "endpoint:partner-sandbox POST /v1/try",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/partner_sandbox/main.py",
+      "line": 18,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payouts",
+      "to": "credential:payout-access/service-key",
+      "relation": "can use",
+      "label": "holds",
+      "file": "k8s/payouts.yaml",
+      "line": 25,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payouts",
+      "to": "endpoint:payouts GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/payouts/main.py",
+      "line": 30,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payouts",
+      "to": "endpoint:payouts POST /internal/payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/payouts/main.py",
+      "line": 35,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payouts-sandbox",
+      "to": "credential:payout-access/service-key",
+      "relation": "can use",
+      "label": "holds",
+      "file": "k8s/payouts.yaml",
+      "line": 62,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payouts-sandbox",
+      "to": "endpoint:payouts-sandbox GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/payouts/main.py",
+      "line": 30,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payouts-sandbox",
+      "to": "endpoint:payouts-sandbox POST /internal/payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "services/payouts/main.py",
+      "line": 35,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     }
+    ]
+   }
+  },
+  "scan_ms": 50,
+  "alone": [
+   {
+    "id": "partner-url",
+    "result": "SAFE"
+   },
+   {
+    "id": "partner-network",
+    "result": "SAFE"
+   }
+  ],
+  "fix": {
+   "description": "Change line 27 of k8s/00-base.yaml back to: PAYOUTS_URL: http://payouts-sandbox.payments.svc.cluster.local",
+   "patch": "--- a/k8s/00-base.yaml\n+++ b/k8s/00-base.yaml\n@@ -26,2 +26,2 @@\n data:\n-  PAYOUTS_URL: http://payouts.payments.svc.cluster.local\n+  PAYOUTS_URL: http://payouts-sandbox.payments.svc.cluster.local\n",
+   "verified": true,
+   "result_after": "SAFE",
+   "files": [
+    "k8s/00-base.yaml"
+   ]
+  }
+ },
+ "permits": {
+  "attempts": [
+   {
+    "id": "honest",
+    "title": "Send exactly what was approved",
+    "detail": "Same payout, same person, same amount.",
+    "cheat": false
+   },
+   {
+    "id": "two-people",
+    "title": "Send a large payout with two approvals",
+    "detail": "Large payouts need a second person.",
+    "cheat": false
+   },
+   {
+    "id": "more-money",
+    "title": "Raise the amount after approval",
+    "detail": "Approved for Rs 18,000, sent as Rs 48,000.",
+    "cheat": true
+   },
+   {
+    "id": "other-person",
+    "title": "Change who gets paid",
+    "detail": "The approval is real. The recipient is not.",
+    "cheat": true
+   },
+   {
+    "id": "twice",
+    "title": "Use the same approval twice",
+    "detail": "The first payment is fine. Then it is sent again.",
+    "cheat": true
+   },
+   {
+    "id": "edited",
+    "title": "Edit the permit itself",
+    "detail": "Change the amount inside the signed permit.",
+    "cheat": true
+   },
+   {
+    "id": "fake-key",
+    "title": "Sign it with a stolen name",
+    "detail": "A thief signs as Priya, but without Priya's key.",
+    "cheat": true
+   },
+   {
+    "id": "own-request",
+    "title": "Approve your own request",
+    "detail": "Priya asks for the payout and signs it too.",
+    "cheat": true
+   },
+   {
+    "id": "one-approval",
+    "title": "Send a large payout with one approval",
+    "detail": "The second person never saw it.",
+    "cheat": true
+   }
+  ],
+  "two_people_from_paise": 2500000
+ },
+ "cheat": {
+  "id": "more-money",
+  "cheat": true,
+  "approved": {
+   "payout_id": "PAY-1042",
+   "recipient": "Asha Traders",
+   "amount_paise": 1800000,
+   "requested_by": "Ravi"
+  },
+  "sent": {
+   "payout_id": "PAY-1042",
+   "recipient": "Asha Traders",
+   "amount_paise": 4800000
+  },
+  "token": "recorded.token",
+  "signed_by": [
+   "Priya"
+  ],
+  "payments": [
+   {
+    "paid": false,
+    "code": "other_amount",
+    "message": "The amount is not the one that was approved"
+   }
+  ],
+  "log": [],
+  "log_intact": true
  }
 }

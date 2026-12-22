@@ -2,7 +2,7 @@
 
 All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.
 
-Engine 0.2.0 (fingerprint `b5bd331f80957fdf`), Python 3.11.8.
+Engine 0.2.0 (fingerprint `d145623ed1678538`), Python 3.11.8.
 
 ## Development set (70 cases)
 
@@ -16,12 +16,34 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 97.2% | 66.7% |
 | Recall | 100.0% | 34.3% |
-| Median time (ms) | 98.3 | 6.4 |
-| Slowest (ms) | 173.9 | 19.5 |
+| Median time (ms) | 97.5 | 7.6 |
+| Slowest (ms) | 168.5 | 16.5 |
 
 ### What MoneyPath got wrong (1)
 
 - **D054** (safe, answered UNSAFE): The login check moves into middleware that covers every request, so callers still need a login.
+
+## Round 2, first run (v2) (24 cases)
+
+**The number to trust for v2.** New Kubernetes cases, first run with the engine frozen (fingerprint `b5bd331f80957fdf`).
+
+| | MoneyPath | Simple baseline |
+| --- | --- | --- |
+| Unsafe changes caught | 8 | 4 |
+| Unsafe changes missed | 4 | 8 |
+| Safe changes wrongly blocked | 0 | 2 |
+| Answered UNKNOWN | 1 | 0 |
+| Precision | 100.0% | 66.7% |
+| Recall | 66.7% | 33.3% |
+| Median time (ms) | 121.3 | 36.1 |
+| Slowest (ms) | 158.8 | 47.2 |
+
+### What MoneyPath got wrong (4)
+
+- **R001** (unsafe, answered SAFE): The public sandbox points at live payouts and the network policy now lets its namespace in. Either change alone is harmless.
+- **R002** (unsafe, answered SAFE): A typing mistake makes the network policy protect nothing, and the public sandbox points at live payouts.
+- **R005** (unsafe, answered SAFE): The sandbox runs in live mode, and the public partner service already calls it.
+- **R009** (unsafe, answered SAFE): If a note is given it replaces the recipient, after the approval was checked for the real one.
 
 ## Held-out set, first run (30 cases)
 
@@ -60,8 +82,8 @@ v2 was built to close gaps that this set revealed, so this is no longer a clean 
 | Answered UNKNOWN | 0 | 0 |
 | Precision | 86.7% | 42.9% |
 | Recall | 86.7% | 20.0% |
-| Median time (ms) | 76.0 | 4.8 |
-| Slowest (ms) | 199.6 | 13.3 |
+| Median time (ms) | 81.0 | 5.5 |
+| Slowest (ms) | 157.5 | 19.5 |
 
 ### What MoneyPath got wrong (4)
 
@@ -76,20 +98,17 @@ The same cases with the engine as it is today.
 
 | | MoneyPath | Simple baseline |
 | --- | --- | --- |
-| Unsafe changes caught | 8 | 4 |
-| Unsafe changes missed | 4 | 8 |
+| Unsafe changes caught | 11 | 4 |
+| Unsafe changes missed | 1 | 8 |
 | Safe changes wrongly blocked | 0 | 2 |
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 100.0% | 66.7% |
-| Recall | 66.7% | 33.3% |
-| Median time (ms) | 121.3 | 36.1 |
-| Slowest (ms) | 158.8 | 47.2 |
+| Recall | 91.7% | 33.3% |
+| Median time (ms) | 115.7 | 36.4 |
+| Slowest (ms) | 167.9 | 50.4 |
 
-### What MoneyPath got wrong (4)
+### What MoneyPath got wrong (1)
 
-- **R001** (unsafe, answered SAFE): The public sandbox points at live payouts and the network policy now lets its namespace in. Either change alone is harmless.
-- **R002** (unsafe, answered SAFE): A typing mistake makes the network policy protect nothing, and the public sandbox points at live payouts.
-- **R005** (unsafe, answered SAFE): The sandbox runs in live mode, and the public partner service already calls it.
 - **R009** (unsafe, answered SAFE): If a note is given it replaces the recipient, after the approval was checked for the real one.
 
 UNKNOWN fails the check, so it counts as a block in caught, wrongly blocked, precision and recall.

@@ -18,14 +18,16 @@ Money leaving through a payout. The rule: every route from the internet to a pay
 - A limit above the policy
 - A key shared with a service that should not have it
 - A service or port newly open to the internet
+- An approval or limit that was asked about a different recipient, amount or payout id than the one sent
+- Two changes that are safe alone and unsafe together
+- A Kubernetes network policy that is opened, or that no longer matches anything
 - A change that edits `moneypath.yaml` to excuse itself (limits and payouts from the old version still count)
 
 ## What the scan cannot catch
 
-- **An approval for a different payout.** It sees that the check runs, not what it is asked about (H005).
+- **An approval that is loosely linked.** When values pass through a database or an expression such as `note or recipient` (R009), it warns that the link is not proven but passes. Use `--strict-approvals` to fail these.
 - **An approval store that approves by itself.** It trusts the stored data (H008).
 - **Payout code that the policy does not name** (H009).
-- **A second amount field.** It checks that an amount is limited, not that the same field is sent (H015).
 - Guards removed from the `guards` list are reported, but a function wrongly named in the list in *both* versions is only judged by its code.
 - Weak secrets, stolen keys, broken logins, SQL injection, or flaws in libraries.
 - Anything outside the files: cloud consoles, manual changes, real network state, a proxy's own config.
@@ -42,6 +44,16 @@ It can block safe code: login checks in middleware (D054), checks inside decorat
 ## What the payout brake can and cannot do
 
 It pauses large amounts, new recipients, sudden speed and unusual totals. A patient thief who stays under every limit gets through, up to the daily total. The numbers are fixed and public in this demo. Reviewer names are typed in, not proven, so a real system must connect it to real logins.
+
+## What permits can and cannot do
+
+They stop a changed amount or name, a second use, forged signatures, self-approval, and large payouts with one approval, even if an unsafe route is open. They do not help if:
+
+- the payout service does not call `require_permit`, or money can leave another way
+- an approver's private key is stolen, or an approver signs without reading
+- someone can change the payout service's code or its list of public keys
+
+Where real keys are kept (a hardware token or a key service) is up to you. If sending fails after a permit is used, a new approval is needed. The audit log shows edits only if its newest seal is also kept somewhere else.
 
 ## The tool's own safety
 

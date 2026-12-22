@@ -22,3 +22,8 @@ Each entry: what was chosen, and why.
 18. **Animations only move things. They never start invisible**, so content stays readable if an animation fails.
 19. **Website test data is recorded from the real API** (`web/src/tests/record.py`), not typed by hand.
 20. **Commits use the existing Git name and email** of this computer.
+21. **Version 1 is kept** as the tag `v1-demo` and the branch `v1-saved`. Version 2 is on the branch `v2`.
+22. **Approval binding fails only on proof.** A known mismatch is UNSAFE. An unproven link is a warning, because values often pass through a database. `--strict-approvals` turns the warning into a failure.
+23. **Permits use Ed25519 from the `cryptography` package**, so the payout service can check approvals but not create them. A permit is used up before sending: paying nobody is safer than paying twice.
+24. **The same secret name and key in two Kubernetes namespaces is one credential.** Found by round 2. Treating copies as different hid open doors.
+25. **Case R009 was left as a miss** rather than tuned away.

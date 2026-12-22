@@ -1,21 +1,16 @@
 # Progress
 
 ## Done
-- Part 1: PayNest (fictional) safe and unsafe versions, localhost-only attack
-- Part 2: route engine and command line tool
-- Part 3: explanations, optional AI wording (off), verified fixes
-- Part 4: GitHub check (tested locally, not run on GitHub)
-- Part 5: payout brake
-- Part 6: benchmark with the first held-out run kept
-- Part 7: website, checked at 375, 768 and 1440 px
-- Documents and final review from a clean copy
+- Version 1, saved as tag `v1-demo` and branch `v1-saved`
+- Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
 
 ## In progress
 - Nothing
 
 ## Next step
-- Owner reads MORNING_REPORT.md. Ideas for later: follow which payout an approval is about, confirm middleware logins
+- Try it on real open-source projects, with labels written by someone else
 
 ## Known problems
-- Held-out misses H005, H008, H009, H015 and false blocks H021, H026, D054 (see benchmark/results/RESULTS.md)
+- Misses H008, H009, R009 and false blocks H021, H026, D054 (see benchmark/results/RESULTS.md)
 - The GitHub workflow has not run on GitHub, and the Dockerfiles have not been built
+- The PayNest demos use ordinary approvals. Permits are shown separately

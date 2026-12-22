@@ -10,14 +10,14 @@ import { call } from "../lib/api";
 const EXAMPLE = "test-server-live";
 
 function LiveExample() {
-  const { loaded, reload } = useApi<DemoStart>("/demo");
+  const { loaded, reload } = useApi<DemoStart>("/demo?system=compose");
   const [scan, setScan] = useState<ScanReply | null>(null);
   const [failed, setFailed] = useState("");
   useEffect(() => {
     if (loaded.state !== "ready") return;
     let current = true;
     setFailed("");
-    call<ScanReply>("/demo/scan", { change_id: EXAMPLE }).then(
+    call<ScanReply>("/demo/scan", { system: "compose", change_ids: [EXAMPLE] }).then(
       (s) => current && setScan(s), (e: Error) => current && setFailed(e.message));
     return () => { current = false; };
   }, [loaded]);
@@ -38,9 +38,9 @@ function LiveExample() {
 }
 
 const STEPS = [
-  ["Read", "MoneyPath reads your Docker Compose, Terraform and FastAPI files. It never runs them."],
+  ["Read", "MoneyPath reads your Kubernetes, Docker Compose, Terraform and FastAPI files. It never runs them."],
   ["Connect", "It joins them into one map: who can reach which service, with which key, and which code sends money."],
-  ["Prove", "A check called require_approval is not trusted for its name. The code has to be able to say no, every time."],
+  ["Prove", "A check called require_approval is not trusted for its name. The code has to be able to say no, every time, and it has to ask about the payout that is really sent."],
   ["Block", "If a route to a payout lacks login, limit or approval, the change fails, with the file and line to look at."],
 ];
 
@@ -49,7 +49,7 @@ function Numbers() {
   return (
     <Load loaded={loaded} reload={reload} what="the benchmark numbers">
       {(r) => {
-        const part = r.heldout_first_run ?? r.splits.heldout;
+        const part = r.round2_first_run ?? r.splits.round2;
         const { engine: a, baseline: b } = part;
         return (
           <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:items-end">
@@ -105,10 +105,10 @@ export function Home() {
       </section>
       <section className="bg-gold py-16 md:py-24">
         <div className="wrap flex flex-wrap items-end justify-between gap-8">
-          <h2 className="display max-w-[16ch] text-[clamp(2rem,5vw,4rem)]">And if a thief has a real login?</h2>
+          <h2 className="display max-w-[16ch] text-[clamp(2rem,5vw,4rem)]">And if someone gets through anyway?</h2>
           <div className="max-w-[44ch]">
-            <p className="text-lg">Then the route is approved and the scan cannot help. The payout brake watches the payouts themselves and pauses the odd ones for a person.</p>
-            <Link to="/payout-brake" className={`${buttonLook("ink")} mt-5`}>Test the payout brake</Link>
+            <p className="text-lg">Then the payment itself has to prove it was approved. A permit is a signed yes for one exact payout. Change the amount or the name, and it is worthless.</p>
+            <Link to="/permits" className={`${buttonLook("ink")} mt-5`}>Try to cheat a permit</Link>
           </div>
         </div>
       </section>

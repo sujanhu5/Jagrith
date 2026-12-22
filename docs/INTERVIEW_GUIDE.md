@@ -14,6 +14,10 @@ Simple explanations of every main part, then 20 likely questions.
 
 **Checking guards.** The policy file says "this function checks approval". MoneyPath does not believe it. It reads the function and asks: can it say no, every time, for the right reason?
 
+**Approval binding.** A check can say yes about the wrong thing. MoneyPath gives each value a name such as "the recipient in the request", then sees if the approved name and the paid name are the same.
+
+**Permits.** A signed yes for one exact payout, like a cheque with the name and amount filled in. Change anything and the signature no longer fits.
+
 **The search.** It walks outward from the internet, nearest places first (breadth-first search). It remembers the place *and* the stamps collected so far.
 
 **SAFE, UNSAFE, UNKNOWN.** UNKNOWN means "I cannot tell". It fails the check, because guessing with money is a bad idea.
@@ -26,9 +30,17 @@ Simple explanations of every main part, then 20 likely questions.
 
 **Idempotency.** Each request has a unique key. If the same key comes twice, for example after a network problem, the first answer is returned and nobody is paid twice.
 
-**The benchmark.** 100 labelled changes. 70 to learn from, 30 hidden until the engine was frozen.
+**The benchmark.** 124 labelled changes. 70 to learn from, 30 kept aside for version 1, and 24 new ones for version 2.
 
 **The GitHub check.** Runs the comparison on each pull request with read-only access.
+
+## The three questions people will ask about version 2
+
+**What is really new here?** Most tools ask "is there a check?". MoneyPath also asks "was the check about the payment that is sent?", and it joins changes that are only dangerous together.
+
+**Why sign approvals?** A row in a database that says "approved" can be reused or edited by anyone who reaches it. A signature covers the exact payout, and the payout service cannot make one, because it has only public keys.
+
+**What did testing on new cases teach you?** The first run caught 8 of 12. Three misses had one cause: Kubernetes secrets are copied between namespaces, and I treated the copies as different keys. I fixed it and still report 8.
 
 ## 20 questions and answers
 
@@ -36,7 +48,7 @@ Simple explanations of every main part, then 20 likely questions.
    It checks whether a change lets money leave without login, an amount limit and approval, and shows the exact route.
 
 2. **Why not just check each setting?**
-   The danger is in how settings connect. My simple checker does exactly that and caught 3 of 15 held-out unsafe changes. MoneyPath caught 10.
+   The danger is in how settings connect. My simple checker does exactly that. On first runs it caught 7 of 27 unseen unsafe changes, and MoneyPath caught 18.
 
 3. **Why remember guards as well as places in the search?**
    Two routes can meet at one service, one approved and one not. If I only marked places as visited, the approved route could hide the unapproved one.
@@ -65,17 +77,17 @@ Simple explanations of every main part, then 20 likely questions.
 11. **Tell me about a bug you found.**
     Two helper functions called each other, and the payout was in a branch that the first call's numbers ruled out. The engine said SAFE. Now, when a function calls itself again, it is walked once more with unknown arguments.
 
-12. **Why does development show 100% recall and held-out only 66.7%?**
+12. **Why does development show 100% recall and first runs only about 67%?**
     I improved the engine using the development cases, so it fits them. The held-out number is closer to how it handles something new. That is the point of holding cases back.
 
 13. **What are precision and recall?**
     Precision: when it blocks, how often is it right? Recall: of all unsafe changes, how many did it catch? UNKNOWN counts as a block.
 
 14. **What does it miss?**
-    For example, an approval that is checked for one payout while another is sent. It sees that the check ran, not what it was about.
+    For example, `note or recipient`: the engine sees that the link is not proven and warns, but does not block unless strict mode is on. It also misses payout code that the policy file does not name.
 
 15. **Is the benchmark fair?**
-    Partly. Labels came first and 30 cases were held back. But I wrote both the cases and the engine, and all are small and made up. It does not predict results on real code.
+    Partly. Labels came first and 54 cases were kept away from development. But I wrote both the cases and the engine, and all are small and made up. It does not predict results on real code.
 
 16. **Why store money as whole paise?**
     Computers store many decimals only approximately, so 0.1 + 0.2 is not exactly 0.3. Whole numbers do not lose money.
@@ -90,4 +102,4 @@ Simple explanations of every main part, then 20 likely questions.
     It uses the tool from the base branch, reads the pull request as text, has no secrets and can only read. Actions are pinned to exact versions.
 
 20. **What would you do next?**
-    Follow which payout an approval is about, confirm middleware logins, read more kinds of config, and test on real open-source projects with labels written by someone else.
+    Confirm middleware logins, read Helm charts, keep approver keys in hardware, and test on real open-source projects with labels written by someone else.

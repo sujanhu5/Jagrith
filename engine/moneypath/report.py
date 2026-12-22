@@ -141,6 +141,7 @@ def to_markdown(report: dict) -> str:
 RULES = {
     UNSAFE: ("unsafe-route", "Money can leave without the required guards", "error"),
     UNKNOWN: ("unknown-route", "A route to a payout could not be confirmed", "error"),
+    "WEAK": ("weak-approval", "An approval is not proven to be about the payout that is sent", "warning"),
     "ISSUE": ("could-not-check", "Part of the project could not be checked", "error"),
 }
 
@@ -164,6 +165,11 @@ def to_sarif(report: dict) -> dict:
                 "codeFlows": [{"threadFlows": [{"locations": steps}]}],
                 "partialFingerprints": {"route/v1": hashlib.sha256(identity.encode()).hexdigest()[:32]},
             } | ({"baselineState": state} if state else {}))
+    if report["result"] == UNKNOWN:
+        for text in report["weak_approvals"]:  # reported as errors only in strict mode
+            file, _, line = text.rsplit("(", 1)[1].rstrip(").").rpartition(":")
+            results.append({"ruleId": "weak-approval", "level": "warning", "message": {"text": text},
+                            "locations": [place({"file": file, "line": int(line)})]})
     for issue in report["issues"]:
         results.append({"ruleId": RULES["ISSUE"][0], "level": "error", "message": {"text": issue["message"]},
                         "locations": [place(issue)]})

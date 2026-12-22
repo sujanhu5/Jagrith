@@ -12,11 +12,17 @@ Each setting looks harmless alone. Together they let a stranger send real money,
 
 MoneyPath reads the project files, draws a map from the internet to every payout, and follows every route. Each route must pass three checks: **authentication**, an **amount limit** and **approval**.
 
+What makes it different:
+
+- **It connects changes.** Two edits in two files can each be harmless and still open a route together. The live demo shows this on a Kubernetes company.
+- **It asks what the approval was about.** A check can run, say yes, and be about another person or amount. MoneyPath follows the recipient and amount from the request to the check and to the payment. If they differ, the approval does not count.
+- **It has a second lock.** A *permit* is an approval signed for one exact payout. A payout service that checks permits refuses a changed amount, a changed name, a second use, or a forged signature.
+
 - **SAFE**: every route has all three, confirmed in the code.
 - **UNSAFE**: a route is missing at least one.
 - **UNKNOWN**: MoneyPath could not tell. This also fails, because "not sure" is not good enough for money.
 
-A second tool, the **payout brake**, covers what the map cannot: a thief with a stolen login who uses an approved route.
+A third part, the **payout brake**, covers what the map cannot: a thief with a stolen login who uses an approved route.
 
 PayNest, MiniPay and CloudPay are fictional. Nothing here touches real money or a real company. This is independent work, not connected to any payment company.
 
@@ -45,11 +51,13 @@ Check one project, or compare two versions:
 ```powershell
 .\.venv\Scripts\moneypath scan demo/paynest-safe
 .\.venv\Scripts\moneypath diff demo/paynest-safe demo/paynest-unsafe
+.\.venv\Scripts\moneypath scan demo/paynest-cloud
 ```
 
 | Option | What it does |
 | --- | --- |
-| `--format json` or `--format markdown` | Output for other tools. The default is text. |
+| `--format json`, `markdown` or `sarif` | Output for other tools. SARIF is what GitHub code scanning reads. The default is text. |
+| `--strict-approvals` | Also fails when an approval is not proven to be about the recipient and amount paid. |
 | `--suggest-fix` | Tries a fix on a temporary copy and scans again before calling it verified. |
 
 Exit codes: `0` safe, `1` unsafe or unknown, `2` the tool could not run.
@@ -73,7 +81,7 @@ While changing the website, run `moneypath-api` in one window and `npm.cmd --pre
 
 ## Use it on your own project
 
-Add a `moneypath.yaml` beside your Compose or Terraform files:
+Add a `moneypath.yaml` beside your Kubernetes, Compose or Terraform files:
 
 ```yaml
 version: 1
@@ -88,22 +96,24 @@ guards:                            # functions that claim to be checks
   - { function: only_services, type: service_key } # optional: a key between services
 ```
 
-You can also list `payout_hosts` (outside addresses that move money) and `services: { name: { code: folder } }` when the code folder cannot be read from the Compose file. Naming a guard is only a claim. MoneyPath still has to confirm it in the code. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what it can read.
+You can also list `payout_hosts` (outside addresses that move money) and `services: { name: { code: folder } }` when the code folder cannot be read from the Compose file. Kubernetes projects always need `services`, because an image name does not say where the code is. Naming a guard is only a claim. MoneyPath still has to confirm it in the code. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for what it can read.
 
 ## Results
 
-100 made-up changes, 50 safe and 50 unsafe. Labels and reasons were committed before the engine saw any of them.
+124 made-up changes, half safe and half unsafe. Labels and reasons were committed before the engine was run on them.
 
-| | MoneyPath, held-out first run | Simple checker, held-out | MoneyPath, development |
-| --- | --- | --- | --- |
-| Unsafe changes caught | **10 of 15** | 3 of 15 | 35 of 35 |
-| Safe changes wrongly blocked | 2 of 15 | 4 of 15 | 1 of 35 |
-| Precision | 83.3% | 42.9% | 97.2% |
-| Recall | 66.7% | 20.0% | 100.0% |
+| First run on unseen cases | MoneyPath | Simple checker |
+| --- | --- | --- |
+| **Version 2**, Kubernetes: unsafe changes caught | **8 of 12** | 4 of 12 |
+| Version 2: safe changes wrongly blocked | 0 of 12 | 2 of 12 |
+| **Version 1**, Compose and Terraform: unsafe changes caught | **10 of 15** | 3 of 15 |
+| Version 1: safe changes wrongly blocked | 2 of 15 | 4 of 15 |
 
-**Trust the held-out first run.** The engine was improved using the development cases, so that column flatters it. After the first held-out run, a general audit for hidden payouts improved the engine again (11 of 15 today), but that number is no longer a clean test.
+**Trust the first runs.** Three of the four version 2 misses came from one bug with copied Kubernetes secrets. It is fixed, and today the same cases give 11 of 12, but that is no longer a clean test. The development cases (35 of 35 caught, 1 of 35 wrongly blocked) flatter the engine, because it was improved on them.
 
 **All cases are synthetic and written by the same builder as the engine.** They do not predict results on real code. Every mistake is listed in [benchmark/results/RESULTS.md](benchmark/results/RESULTS.md) and on the Results page.
+
+Version 1 is kept as it was: `git switch v1-saved`.
 
 | Live demo | Payout brake |
 | --- | --- |
@@ -111,8 +121,8 @@ You can also list `payout_hosts` (outside addresses that move money) and `servic
 
 ## Limits
 
-- It reads Docker Compose, a small part of Terraform, and FastAPI. Other web frameworks give UNKNOWN.
-- It checks that an approval check runs, not that it asks about the same payout that is sent.
+- It reads plain Kubernetes files, Docker Compose, a small part of Terraform, and FastAPI. Render Helm and Kustomize to plain files first. Other web frameworks give UNKNOWN.
+- It can prove what an approval is about only when values come straight from the request. Otherwise it says "not proven" and passes, unless you use `--strict-approvals`.
 - It only knows the payout functions and hosts named in `moneypath.yaml`.
 - Login checks written as middleware or decorators are not confirmed, so safe projects can be blocked.
 - It cannot see settings changed by hand on a live machine.
@@ -122,4 +132,4 @@ You can also list `payout_hosts` (outside addresses that move money) and `servic
 
 ## Folders
 
-`engine/` checker and command line tool, `api/` web API and payout brake, `web/` website, `demo/` fake company, `benchmark/` cases and results, `docs/` documents. [DECISIONS.md](DECISIONS.md) says why things are the way they are.
+`engine/` checker and command line tool, `permit/` signed permits and audit log, `api/` web API and payout brake, `web/` website, `demo/` fake company, `benchmark/` cases and results, `docs/` documents. [DECISIONS.md](DECISIONS.md) says why things are the way they are.

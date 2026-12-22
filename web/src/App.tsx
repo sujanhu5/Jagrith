@@ -5,11 +5,12 @@ import { Problem } from "./components/ui";
 import { Brake } from "./pages/Brake";
 import { Home } from "./pages/Home";
 import { How } from "./pages/How";
+import { Permits } from "./pages/Permits";
 import { Results } from "./pages/Results";
 
 const LiveDemo = lazy(() => import("./pages/LiveDemo"));
 const PAGES = [
-  { to: "/live-demo", name: "Live demo" }, { to: "/payout-brake", name: "Payout brake" },
+  { to: "/live-demo", name: "Live demo" }, { to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Payout brake" },
   { to: "/results", name: "Results" }, { to: "/how-it-works", name: "How it works" },
 ];
 
@@ -41,7 +42,7 @@ function Header() {
           {open ? "Close" : "Menu"}
         </button>
         <nav id="menu" aria-label="Main" className={`${open ? "block" : "hidden"} w-full pb-4 md:block md:w-auto md:pb-0`}>
-          <ul className="flex flex-col md:flex-row md:gap-8">
+          <ul className="flex flex-col md:flex-row md:gap-5 lg:gap-8">
             {PAGES.map((p) => (
               <li key={p.to} className="border-t border-ink-line md:border-0">
                 <NavLink to={p.to} className={({ isActive }) =>
@@ -84,6 +85,7 @@ export function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/live-demo" element={<LiveDemo />} />
+                <Route path="/permits" element={<Permits />} />
                 <Route path="/payout-brake" element={<Brake />} />
                 <Route path="/results" element={<Results />} />
                 <Route path="/how-it-works" element={<How />} />

@@ -151,3 +151,21 @@ def test_sarif(capsys):
     place = found["locations"][0]["physicalLocation"]
     assert (place["artifactLocation"]["uri"], place["region"]["startLine"]) == ("docker-compose.yml", 31)
     assert len(found["codeFlows"][0]["threadFlows"][0]["locations"]) == 4
+
+
+def test_same_secret_in_another_namespace_is_the_same_key(tmp_path):
+    """Found by round 2: a copied secret in a second namespace must not look like a different key."""
+    text = pod("front", "{name: BANK, value: 'http://bank.pay'}, " + KEY, ns="web") + svc("front", "LoadBalancer", ns="web") + \
+        pod("bank", KEY) + svc("bank")
+    assert scan(cluster(tmp_path, text)).status == "UNSAFE"
+
+
+def test_strict_approvals(capsys):
+    base = str(Path(__file__).resolve().parents[2] / "benchmark/bases/minipay")
+    assert cli.main(["scan", base]) == 0
+    assert "Weak approval" in capsys.readouterr().out
+    assert cli.main(["scan", base, "--strict-approvals", "--format", "sarif"]) == 1
+    found = json.loads(capsys.readouterr().out)["runs"][0]["results"]
+    assert {f["ruleId"] for f in found} == {"weak-approval"}
+    cloud = str(Path(__file__).resolve().parents[2] / "demo/paynest-cloud")
+    assert cli.main(["scan", cloud, "--strict-approvals"]) == 0
