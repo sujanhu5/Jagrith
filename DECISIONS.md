@@ -18,3 +18,7 @@ Each entry: what was chosen, and why.
 14. **The first held-out run is the headline number.** It was made once, on a frozen engine, right after the labels and development fixes were committed. A general audit for hidden payouts came afterwards. It overlaps with some held-out patterns, so the later held-out number is shown but marked as no longer clean. The remaining held-out failures were left unfixed on purpose.
 15. **UNKNOWN counts as a block** in precision and recall, because it fails the check. It is also counted on its own.
 16. **Middleware and decorator guards are not trusted.** Guessing that some middleware is a login check could give a false SAFE. Such projects are blocked wrongly instead.
+17. **Accent and look:** dark green-black, pale banknote green and marigold, with wide heavy type and a train-map motif. The inspiration page's dark, spacious, confident mood was used, not its layout, text or images.
+18. **Animations only move things. They never start invisible**, so content stays readable if an animation fails.
+19. **Website test data is recorded from the real API** (`web/src/tests/record.py`), not typed by hand.
+20. **Commits use the existing Git name and email** of this computer.
