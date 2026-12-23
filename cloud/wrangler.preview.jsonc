@@ -1,0 +1,10 @@
+{
+  // The hosted site on your own computer, without an account and without the real AI: npm run build, then npm run preview
+  "name": "jagrith-preview",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./site", "binding": "ASSETS", "not_found_handling": "none", "run_worker_first": ["/api/*"] },
+  "vars": { "MODEL": "none" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

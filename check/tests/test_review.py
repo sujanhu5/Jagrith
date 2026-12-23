@@ -113,3 +113,18 @@ def test_strange_answers_from_github_are_refused():
     for reply in (b"[]", b"{}", b"<html>", json.dumps({"base": {"sha": "../x"}, "head": {"sha": "y"}}).encode()):
         with pytest.raises(CheckError):
             pulls.from_github("https://github.com/a/b/pull/1", lambda url, r=reply: r)
+
+
+
+def test_an_open_address_in_another_service_does_not_hide_a_new_one():
+    """Both services may have POST /transfer. That it was open in one says nothing about the other."""
+    quiet = SHOP[:SHOP.index("@app.post(")]
+    found = review_files(tree(one__main=quiet, two__main=SHOP), tree(one__main=SHOP, two__main=SHOP))
+    assert found.verdict == "blocked"
+    assert [(d["address"], d["file"]) for d in found.opened] == [("POST /transfer", "one/main.py")]
+    assert [(d["address"], d["file"]) for d in found.existing] == [("POST /transfer", "two/main.py")]
+    assert "one/main.py" in found.patch and "two/main.py" not in found.patch and found.fixed
+
+
+def test_moving_an_open_address_to_another_file_is_not_a_new_hole():
+    assert not review_files(tree(two__main=SHOP), tree(three__main=SHOP)).opened

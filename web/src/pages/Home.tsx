@@ -100,7 +100,7 @@ const STEPS = [
 ];
 
 const QUESTIONS: [string, string][] = [
-  ["Do you see my code?", HOSTED ? "No. The scanner runs inside your browser, and the code you check is not sent anywhere. For a public GitHub link, this site passes the download on to you and keeps nothing."
+  ["Do you see my code?", HOSTED ? "No. The scanner runs inside your browser, and the code you check is not sent anywhere. For a public GitHub link, this site passes the download on to you and keeps nothing. The only thing stored is a live room, if you open one: the payments you send to it, for up to three quiet days."
     : "No. Jagrith runs on your own computer. Your code is read there, never run, and not sent anywhere."],
   ["Will it change my project?", "Not by itself. It writes the fixes into a copy and shows every line. You download them, or say yes twice if they should go into your folder. Undo puts everything back."],
   ["What do SAFE, UNSAFE and UNKNOWN mean?", "SAFE: every route to a payout has a login, a limit and an approval, and the code proves it. UNSAFE: a route lacks at least one. UNKNOWN: Jagrith could not tell. That also stops a change, because not sure is not good enough for money."],

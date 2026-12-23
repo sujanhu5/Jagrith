@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState, type FormEvent } from "react";
+import { LiveRoom } from "../components/LiveRoom";
+import { HOSTED } from "../hosted/server";
 import { Button, Load, PageHead, Problem } from "../components/ui";
 import { call, useApi } from "../lib/api";
 import { rupees, toPaise } from "../lib/format";
@@ -121,7 +123,20 @@ function Panel({ state, onState }: { state: BrakeState; onState: (s: BrakeState)
   );
 }
 
-export function Brake() {
+export const Brake = HOSTED ? Live : Local;
+
+function Live() {
+  return (
+    <>
+      <PageHead title="One room, every phone, the same second." about="payout-brake">
+        <p>The brake stops payments that look like a thief. Here a real app can ask it over the internet, and people decide together, live.</p>
+      </PageHead>
+      <LiveRoom />
+    </>
+  );
+}
+
+function Local() {
   const { loaded, reload, replace } = useApi<BrakeState>("/brake");
   return (
     <>

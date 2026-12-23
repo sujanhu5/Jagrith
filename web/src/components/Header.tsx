@@ -10,12 +10,12 @@ export const MENUS: { name: string; items: Item[]; note: Item }[] = [
     note: { to: "/features", name: "See all options", text: "Start with what you want to do, and find the part that does it." } },
   { name: "Try it", items: [
     { to: "/check", name: "Check a project", text: "A ZIP file or a public GitHub link" },
-    { to: "/check?what=change", name: "See a blocked change", text: "What a pull request check says" },
+    { to: "/check?what=change", name: "Watch pull requests", text: "Live from GitHub, checked as they come" },
     { to: "/ai-agents", name: "Trick an AI agent", text: "Talk to Mitra, who can send refunds" },
     { to: "/live-demo", name: "Change a setting", text: "Watch money find a new way out" },
     { to: "/approvals", name: "Approve payments", text: "Decide on unusual ones yourself" },
     { to: "/permits", name: "Cheat a permit", text: "Change a signed payment and see" },
-    { to: "/payout-brake", name: "Step on the brake", text: "Send payouts like a thief" },
+    { to: "/payout-brake", name: "Stop a payout, live", text: "Approve together, from any phone" },
   ], note: { to: "/ai-agents", name: "Start with Mitra", text: "The quickest way to see why this matters." } },
   { name: "Proof", items: [
     { to: "/results", name: "Results", text: "124 test cases, with every mistake listed" },

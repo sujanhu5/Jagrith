@@ -1,0 +1,2060 @@
+{
+"rules": {
+"large_amount_paise": 2500000,
+"new_recipient_paise": 500000,
+"speed_count": 5,
+"speed_window_ms": 60000,
+"total_paise": 10000000,
+"total_window_ms": 86400000
+},
+"history": [
+[
+"Asha Traders",
+180000
+],
+[
+"Kiran Print House",
+420000
+],
+[
+"Meera Logistics",
+950000
+]
+],
+"start": 1800000000000,
+"steps": [
+{
+"at": 1800000009000,
+"recipient": "Kiran Print House",
+"amount_paise": 1234567,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800000009000,
+"recipient": "New Name 1",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "new_recipient",
+"text": "New Name 1 has no trusted payout history here, and Rs 5,000.01 is at or above Rs 5,000."
+}
+]
+},
+{
+"at": 1800009009000,
+"answer": 2,
+"yes": false
+},
+{
+"at": 1800018009000,
+"recipient": "New Name 2",
+"amount_paise": 499999,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800018069000,
+"recipient": " Asha   Traders ",
+"amount_paise": 499999,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800027069000,
+"recipient": "New Name 1",
+"amount_paise": 100,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800027069040,
+"recipient": "New Name 1",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "new_recipient",
+"text": "New Name 1 has no trusted payout history here, and Rs 5,000.01 is at or above Rs 5,000."
+}
+]
+},
+{
+"at": 1800027469040,
+"recipient": " Asha   Traders ",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+}
+]
+},
+{
+"at": 1800027478040,
+"recipient": "Kiran Print House",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+}
+]
+},
+{
+"at": 1800027478080,
+"answer": 7,
+"yes": false
+},
+{
+"at": 1800027878080,
+"recipient": "Kiran Print House",
+"amount_paise": 1234567,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800028278080,
+"recipient": "Asha Traders",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+}
+]
+},
+{
+"at": 1800028338080,
+"recipient": "Kiran Print House",
+"amount_paise": 50000,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800028347080,
+"answer": 10,
+"yes": true
+},
+{
+"at": 1800028356080,
+"recipient": "New Name 1",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "new_recipient",
+"text": "New Name 1 has no trusted payout history here, and Rs 40,000 is at or above Rs 5,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,15,192.32, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800028416079,
+"recipient": "Kiran Print House",
+"amount_paise": 500000,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800037416079,
+"answer": 6,
+"yes": false
+},
+{
+"at": 1800037416079,
+"recipient": "Kiran Print House",
+"amount_paise": 500000,
+"status": "allowed",
+"reasons": []
+},
+{
+"at": 1800037476078,
+"answer": 12,
+"yes": false
+},
+{
+"at": 1800037536077,
+"recipient": "New Name 1",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "new_recipient",
+"text": "New Name 1 has no trusted payout history here, and Rs 24,999.99 is at or above Rs 5,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,10,192.31, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800037936077,
+"recipient": "New Name 2",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "new_recipient",
+"text": "New Name 2 has no trusted payout history here, and Rs 5,000 is at or above Rs 5,000."
+}
+]
+},
+{
+"at": 1800037945077,
+"recipient": "New Name 1",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "new_recipient",
+"text": "New Name 1 has no trusted payout history here, and Rs 12,345.67 is at or above Rs 5,000."
+}
+]
+},
+{
+"at": 1800038345077,
+"answer": 15,
+"yes": true
+},
+{
+"at": 1800047345077,
+"recipient": "New Name 1",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,10,692.31, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800047354077,
+"recipient": "New Name 1",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,35,192.31, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800047354077,
+"recipient": "Asha Traders",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,35,192.30, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800047754077,
+"recipient": "New Name 3",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "new_recipient",
+"text": "New Name 3 has no trusted payout history here, and Rs 5,000 is at or above Rs 5,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,15,192.31, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800047763077,
+"answer": 21,
+"yes": true
+},
+{
+"at": 1800047823077,
+"answer": 18,
+"yes": true
+},
+{
+"at": 1800047883077,
+"answer": 17,
+"yes": true
+},
+{
+"at": 1800047943077,
+"answer": 16,
+"yes": true
+},
+{
+"at": 1800048003076,
+"recipient": "Kiran Print House",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,38,037.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048003116,
+"recipient": " Asha   Traders ",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,38,037.99, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048063115,
+"recipient": "New Name 1",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,38,037.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048123114,
+"answer": 22,
+"yes": false
+},
+{
+"at": 1800048183113,
+"answer": 19,
+"yes": true
+},
+{
+"at": 1800048243112,
+"recipient": "Kiran Print House",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,58,537.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048303112,
+"answer": 24,
+"yes": false
+},
+{
+"at": 1800048312112,
+"recipient": "New Name 3",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,83,037.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048372112,
+"answer": 8,
+"yes": false
+},
+{
+"at": 1800048772112,
+"recipient": " Asha   Traders ",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,83,037.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048832111,
+"answer": 23,
+"yes": false
+},
+{
+"at": 1800048892111,
+"recipient": "Asha Traders",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,58,537.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048952111,
+"recipient": "New Name 1",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,70,383.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800048952111,
+"answer": 25,
+"yes": false
+},
+{
+"at": 1800057952111,
+"recipient": "Kiran Print House",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,58,537.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800057952151,
+"answer": 20,
+"yes": true
+},
+{
+"at": 1800057952151,
+"recipient": "Kiran Print House",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,88,037.96, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800058352151,
+"recipient": "Asha Traders",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,83,038.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800058352151,
+"recipient": "Kiran Print House",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,08,037.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800058361151,
+"recipient": "Kiran Print House",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,83,038.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800058761151,
+"recipient": "Asha Traders",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,23,037.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800058762051,
+"recipient": "New Name 3",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,95,383.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800059162051,
+"answer": 28,
+"yes": true
+},
+{
+"at": 1800059162951,
+"recipient": "New Name 3",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,83,538.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800059162951,
+"recipient": "New Name 3",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,83,538.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800059162991,
+"answer": 30,
+"yes": false
+},
+{
+"at": 1800059163031,
+"recipient": "Kiran Print House",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,23,537.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800068163031,
+"answer": 35,
+"yes": true
+},
+{
+"at": 1800068172031,
+"answer": 27,
+"yes": true
+},
+{
+"at": 1800068232031,
+"answer": 31,
+"yes": false
+},
+{
+"at": 1800068232931,
+"answer": 34,
+"yes": true
+},
+{
+"at": 1800068232931,
+"answer": 33,
+"yes": false
+},
+{
+"at": 1800068292931,
+"recipient": "New Name 3",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,53,538.97, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800068352931,
+"answer": 40,
+"yes": true
+},
+{
+"at": 1800068352931,
+"answer": 39,
+"yes": true
+},
+{
+"at": 1800068752931,
+"recipient": " Asha   Traders ",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,98,538.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800068812930,
+"recipient": "Asha Traders",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,98,538.98, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800068812970,
+"answer": 36,
+"yes": true
+},
+{
+"at": 1800068813010,
+"answer": 37,
+"yes": false
+},
+{
+"at": 1800068813050,
+"answer": 41,
+"yes": true
+},
+{
+"at": 1800068822050,
+"recipient": " Asha   Traders ",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,35,884.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800077822050,
+"answer": 42,
+"yes": false
+},
+{
+"at": 1800077882049,
+"answer": 29,
+"yes": true
+},
+{
+"at": 1800077942049,
+"recipient": "New Name 1",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,28,230.32, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800086942049,
+"answer": 43,
+"yes": true
+},
+{
+"at": 1800087002048,
+"answer": 32,
+"yes": false
+},
+{
+"at": 1800087402048,
+"recipient": "New Name 1",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,60,884.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800087802048,
+"answer": 44,
+"yes": false
+},
+{
+"at": 1800087862047,
+"recipient": "New Name 3",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,60,884.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800087862947,
+"recipient": "New Name 2",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,75,884.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800087871947,
+"answer": 46,
+"yes": true
+},
+{
+"at": 1800087871987,
+"answer": 26,
+"yes": true
+},
+{
+"at": 1800087931986,
+"answer": 47,
+"yes": false
+},
+{
+"at": 1800087991985,
+"answer": 38,
+"yes": true
+},
+{
+"at": 1800096991985,
+"recipient": "New Name 1",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,85,886.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800096992025,
+"answer": 48,
+"yes": false
+},
+{
+"at": 1800097052024,
+"recipient": "New Name 2",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,10,885.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800097112023,
+"recipient": "New Name 3",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,86,385.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800097112023,
+"answer": 50,
+"yes": true
+},
+{
+"at": 1800097512023,
+"answer": 49,
+"yes": true
+},
+{
+"at": 1800106512023,
+"recipient": "Kiran Print House",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,13,731.33, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800106512063,
+"recipient": " Asha   Traders ",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,01,885.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800106572063,
+"recipient": "New Name 1",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,06,385.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800106972063,
+"answer": 52,
+"yes": true
+},
+{
+"at": 1800106972963,
+"recipient": "Kiran Print House",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,26,885.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800106972963,
+"answer": 53,
+"yes": true
+},
+{
+"at": 1800107032963,
+"answer": 51,
+"yes": true
+},
+{
+"at": 1800107033003,
+"recipient": "New Name 2",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,19,232.32, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800116033003,
+"recipient": " Asha   Traders ",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,66,384.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800116093002,
+"answer": 45,
+"yes": true
+},
+{
+"at": 1800116093002,
+"recipient": "New Name 1",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,11,384.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800116093002,
+"recipient": "Asha Traders",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,86,884.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800116093002,
+"recipient": "Kiran Print House",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,91,384.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800116093042,
+"answer": 56,
+"yes": true
+},
+{
+"at": 1800116093082,
+"recipient": "New Name 3",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,16,384.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800116093982,
+"answer": 59,
+"yes": true
+},
+{
+"at": 1800125093982,
+"answer": 58,
+"yes": false
+},
+{
+"at": 1800125493982,
+"recipient": "Kiran Print House",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,54,038.99, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800125893982,
+"answer": 57,
+"yes": false
+},
+{
+"at": 1800125894022,
+"answer": 61,
+"yes": true
+},
+{
+"at": 1800134894022,
+"recipient": "New Name 3",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,74,039, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800134903022,
+"answer": 60,
+"yes": false
+},
+{
+"at": 1800134963022,
+"recipient": "New Name 1",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,85,884.67, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800134963022,
+"answer": 55,
+"yes": true
+},
+{
+"at": 1800134963062,
+"answer": 54,
+"yes": false
+},
+{
+"at": 1800134963062,
+"answer": 63,
+"yes": false
+},
+{
+"at": 1800134963962,
+"answer": 62,
+"yes": true
+},
+{
+"at": 1800134964862,
+"recipient": "Kiran Print House",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,99,039.99, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800134964902,
+"recipient": "New Name 3",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,74,540, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800135364902,
+"answer": 64,
+"yes": true
+},
+{
+"at": 1800135365802,
+"answer": 65,
+"yes": true
+},
+{
+"at": 1800135374802,
+"recipient": " Asha   Traders ",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,62,194.32, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800135774802,
+"recipient": "New Name 1",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,61,695.32, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800135834801,
+"answer": 67,
+"yes": true
+},
+{
+"at": 1800135834801,
+"recipient": "New Name 2",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,66,695.33, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800135834841,
+"answer": 68,
+"yes": true
+},
+{
+"at": 1800135894841,
+"answer": 66,
+"yes": false
+},
+{
+"at": 1800136294841,
+"recipient": "New Name 2",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,06,695.33, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800136294881,
+"answer": 69,
+"yes": false
+},
+{
+"at": 1800136303881,
+"recipient": "New Name 1",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,71,695.34, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800136363881,
+"recipient": "New Name 2",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,66,696.33, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800136372881,
+"recipient": "New Name 1",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,91,695.32, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800136373781,
+"recipient": "Kiran Print House",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,91,695.33, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800136433781,
+"recipient": "New Name 1",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,79,041, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800145433781,
+"answer": 72,
+"yes": false
+},
+{
+"at": 1800145434681,
+"recipient": " Asha   Traders ",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,54,348.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800145494680,
+"answer": 75,
+"yes": true
+},
+{
+"at": 1800145503680,
+"recipient": "Kiran Print House",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,79,348.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800145563680,
+"recipient": "New Name 3",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,14,348.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800145623680,
+"recipient": "New Name 3",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,19,347.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800146023680,
+"recipient": "Asha Traders",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,14,348.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800146423680,
+"answer": 71,
+"yes": false
+},
+{
+"at": 1800146423680,
+"recipient": "New Name 1",
+"amount_paise": 500001,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,19,347.67, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800146823680,
+"answer": 80,
+"yes": true
+},
+{
+"at": 1800146823720,
+"recipient": "New Name 2",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,19,847.67, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800146832720,
+"answer": 78,
+"yes": true
+},
+{
+"at": 1800146892720,
+"answer": 77,
+"yes": false
+},
+{
+"at": 1800146893620,
+"recipient": "New Name 1",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,49,347.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800146902620,
+"recipient": " Asha   Traders ",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,49,347.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800147302620,
+"recipient": "New Name 1",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,29,347.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800147362619,
+"recipient": "Kiran Print House",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,24,348.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800147363519,
+"recipient": "Asha Traders",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,49,347.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800156363519,
+"recipient": "New Name 2",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,29,347.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800156363519,
+"answer": 79,
+"yes": true
+},
+{
+"at": 1800156763519,
+"answer": 70,
+"yes": false
+},
+{
+"at": 1800156772519,
+"answer": 74,
+"yes": false
+},
+{
+"at": 1800156772559,
+"recipient": " Asha   Traders ",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,14,348.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165772559,
+"recipient": "Kiran Print House",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,94,348.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165832559,
+"recipient": "New Name 3",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,14,348.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165832599,
+"recipient": "Asha Traders",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,29,348.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165833499,
+"recipient": "New Name 1",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,94,348.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165893499,
+"recipient": "Asha Traders",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,94,348.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165893539,
+"recipient": " Asha   Traders ",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,29,348.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165893579,
+"recipient": "New Name 1",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,94,348.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800165902579,
+"answer": 86,
+"yes": true
+},
+{
+"at": 1800165962579,
+"answer": 85,
+"yes": true
+},
+{
+"at": 1800166022578,
+"recipient": "New Name 2",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,19,349.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800175022578,
+"recipient": "New Name 1",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,64,849.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800175422578,
+"recipient": "New Name 1",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 1,64,849.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800175822578,
+"recipient": "Asha Traders",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,04,349.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800175823478,
+"answer": 96,
+"yes": false
+},
+{
+"at": 1800175824378,
+"answer": 73,
+"yes": true
+},
+{
+"at": 1800175884377,
+"answer": 81,
+"yes": true
+},
+{
+"at": 1800175884417,
+"recipient": " Asha   Traders ",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,29,849.66, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800175893417,
+"answer": 91,
+"yes": true
+},
+{
+"at": 1800175894317,
+"answer": 84,
+"yes": false
+},
+{
+"at": 1800175895217,
+"answer": 89,
+"yes": true
+},
+{
+"at": 1800175955217,
+"recipient": "Asha Traders",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,59,849.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800176015217,
+"recipient": "New Name 2",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,34,850.65, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800176415217,
+"answer": 92,
+"yes": true
+},
+{
+"at": 1800185415217,
+"answer": 94,
+"yes": false
+},
+{
+"at": 1800185475217,
+"answer": 87,
+"yes": false
+},
+{
+"at": 1800185535216,
+"recipient": " Asha   Traders ",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,54,349.64, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800185535256,
+"answer": 83,
+"yes": true
+},
+{
+"at": 1800185595256,
+"answer": 95,
+"yes": true
+},
+{
+"at": 1800185595296,
+"answer": 76,
+"yes": false
+},
+{
+"at": 1800185995296,
+"answer": 82,
+"yes": true
+},
+{
+"at": 1800185995296,
+"answer": 98,
+"yes": false
+},
+{
+"at": 1800185995336,
+"recipient": "New Name 2",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 2,94,349.62, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800194995336,
+"answer": 99,
+"yes": true
+},
+{
+"at": 1800194995336,
+"recipient": "New Name 2",
+"amount_paise": 2499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,16,502.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800195004336,
+"recipient": "New Name 1",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,16,502.96, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800195064336,
+"answer": 102,
+"yes": false
+},
+{
+"at": 1800195124336,
+"answer": 101,
+"yes": true
+},
+{
+"at": 1800195124376,
+"answer": 103,
+"yes": true
+},
+{
+"at": 1800195124376,
+"recipient": " Asha   Traders ",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,81,502.96, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800195124416,
+"answer": 90,
+"yes": false
+},
+{
+"at": 1800195124456,
+"recipient": "Kiran Print House",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,56,503.96, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800195184455,
+"answer": 88,
+"yes": false
+},
+{
+"at": 1800195185355,
+"answer": 105,
+"yes": true
+},
+{
+"at": 1800195245354,
+"answer": 100,
+"yes": true
+},
+{
+"at": 1800195245394,
+"recipient": " Asha   Traders ",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,22,002.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800195246294,
+"recipient": "New Name 3",
+"amount_paise": 100,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,21,503.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800204246294,
+"recipient": "Asha Traders",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,23,848.62, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800204646294,
+"answer": 107,
+"yes": false
+},
+{
+"at": 1800213646294,
+"recipient": "New Name 2",
+"amount_paise": 1234567,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,18,848.62, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800213647194,
+"recipient": "New Name 3",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 4,11,502.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800222647194,
+"answer": 109,
+"yes": false
+},
+{
+"at": 1800222707194,
+"recipient": "Kiran Print House",
+"amount_paise": 50000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,76,001.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800222716194,
+"answer": 112,
+"yes": false
+},
+{
+"at": 1800222776194,
+"recipient": "Asha Traders",
+"amount_paise": 4000000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 40,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,90,501.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800231776194,
+"recipient": "New Name 1",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,55,501.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800231776234,
+"recipient": "New Name 2",
+"amount_paise": 2500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "large_amount",
+"text": "Rs 25,000 is at or above the large payout line of Rs 25,000."
+},
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,75,501.95, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800231785234,
+"answer": 116,
+"yes": true
+},
+{
+"at": 1800231786134,
+"answer": 108,
+"yes": true
+},
+{
+"at": 1800232186134,
+"answer": 97,
+"yes": true
+},
+{
+"at": 1800232186134,
+"answer": 114,
+"yes": true
+},
+{
+"at": 1800232246134,
+"recipient": " Asha   Traders ",
+"amount_paise": 500000,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,16,502.96, above Rs 1,00,000."
+}
+]
+},
+{
+"at": 1800232246134,
+"recipient": "New Name 3",
+"amount_paise": 499999,
+"status": "paused",
+"reasons": [
+{
+"rule": "unusual_total",
+"text": "This would bring the last 24 hours to Rs 3,16,502.95, above Rs 1,00,000."
+}
+]
+}
+]
+}

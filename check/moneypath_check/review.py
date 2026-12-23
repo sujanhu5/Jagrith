@@ -146,7 +146,7 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
         if apps_before:
             earlier = to_dict(scan(old_root))
             known = {(i["message"], i["file"]) for i in earlier["issues"]}
-            doors = {d["address"]: d for d in doors_of(earlier)}
+            doors = {_spot(d): d for d in doors_of(earlier)}
             report = to_dict(diff(old_root, new_root))
             fresh, there = report["new_routes"], report["existing_routes"]
             closed = [_address(r) for r in report["closed_routes"]]
@@ -164,8 +164,10 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
                 out.unread.append(issue)
         out.opened, out.existing = [], _rows(there, report)
         lines = changed_lines(Project(old_root), Project(new_root))
+        now = {_spot(d) for d in doors_of({**report, "routes": [*fresh, *there]})}
         for door in _rows(fresh, report):
-            past = doors.get(door["address"])
+            # The same address that is gone from its old file has only moved.
+            past = doors.get(_spot(door)) or next((d for spot, d in doors.items() if d["address"] == door["address"] and spot not in now), None)
             door["is_new"] = past is None
             door["lost"] = [g for g in door["missing"] + door["unconfirmed"]
                             if past is None or g not in past["missing"] + past["unconfirmed"]]
@@ -174,19 +176,24 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
                 continue
             door["look"] = _changed_spot(door, new_files, lines)
             out.opened.append(door)
-        seen = {d["address"] for d in out.opened}
-        out.existing = [d for d in out.existing if d["address"] not in seen]
-        still = seen | {d["address"] for d in out.existing}
+        seen = {_spot(d) for d in out.opened}
+        out.existing = [d for d in out.existing if _spot(d) not in seen]
+        still = {d["address"] for d in [*out.opened, *out.existing]}
         out.closed = sorted(set(closed) - still - {""})
         old_risks = risks.find(Project(old_root), policy.load(Project(old_root)), list(doors.values())) if doors else []
-        before_now = {(r["kind"], r["door"]) for r in old_risks}
-        out.risks = [r for r in risks.find(Project(new_root), policy.load(Project(new_root)), doors_of({**report, "routes": [*fresh, *there]})) if (r["kind"], r["door"]) not in before_now]
-        out.ways = len(still | {_address(r) for r in report["protected_routes"]})
+        before_now = {(r["kind"], r["door"], r["file"]) for r in old_risks}
+        out.risks = [r for r in risks.find(Project(new_root), policy.load(Project(new_root)), doors_of({**report, "routes": [*fresh, *there]})) if (r["kind"], r["door"], r["file"]) not in before_now]
+        out.ways = len(now)
         if out.opened or out.unread or fail_on == "any" and out.existing:
             out.verdict = BLOCKED
         if out.opened:
             _suggest(out, new_files, payouts, guards, limit, own, Path(folder) / "fix")
         return out
+
+
+def _spot(door: dict) -> tuple[str, str]:
+    """Two services may have the same address, so an address alone does not say which door is meant."""
+    return door["address"], door["file"]
 
 
 def _address(route: dict) -> str:
@@ -200,13 +207,14 @@ def _suggest(out: Review, files: dict[str, bytes], payouts: list[str], guards: d
         check = checks._new("change", "folder", dict(files), Counter())
         if not own:
             checks.rescan(check, payouts, guards, limit)
-        wanted = {d["address"] for d in out.opened}
-        checks.repair(check, [d["id"] for d in check.doors if d["address"] in wanted])
+        spots = {_spot(d) for d in out.opened}
+        wanted = [d["id"] for d in check.doors if _spot(d) in spots]
+        checks.repair(check, wanted)
     except (CheckError, ToolError):
         return
     if check.files:
         out.patch = checks.whole_patch(check)
-        after = {d["address"]: d["after"] for d in check.fix["doors"]}
+        after = {d["id"]: d["after"] for d in check.fix["doors"]}
         out.fixed = all(after.get(a, "SAFE") == "SAFE" for a in wanted)
 
 

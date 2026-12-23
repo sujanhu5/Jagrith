@@ -92,3 +92,9 @@ Each entry: what was chosen, and why.
 88. **A built-in approval counts only if a person gives the answer.** Jagrith reads the setting (`needs_approval`, `interrupt_on`, `interrupt()`, `requires_approval`, `require_confirmation`, `requires_confirmation`), and then looks for every place in the project that says yes. The weakest one decides.
 89. **A person who sees every payment also covers the amount limit**, if the amount is shown to them. If only payments above a limit are shown, the limit counts and the approval is "not proven", because many small payments still go without a person.
 90. **An agent library whose tools cannot be read gives UNKNOWN.** Before, Pydantic AI and Google ADK were not seen at all, and the answer was SAFE.
+91. **Two parts of the hosted site use live data: pull requests from GitHub, and shared rooms for the payout brake.** They were the two that felt least real: one only had prepared examples, the other lived alone in one browser.
+92. **The page asks GitHub itself, and the worker only passes on ZIP files.** GitHub counts questions per address, and all visitors together would use up the worker's share.
+93. **A live room is a Durable Object, and its rules are a second copy in JavaScript.** Python cannot run there for free. Recorded steps make sure that both copies decide the same.
+94. **A room needs no account.** Its link is the key. That is fine for trying and not for real money, and the page says so.
+95. **A missing script gets "not found", never the home page.** While a new version went online, browsers could keep the home page as a script for a year, and showed a blank page. A page that notices a missing script now loads it freshly and starts again.
+96. **An address counts together with its file when two versions are compared.** Before, an open address in one service hid the same new address in another, and the change passed.

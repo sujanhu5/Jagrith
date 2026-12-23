@@ -158,6 +158,11 @@ On Linux or macOS, use `.venv/bin/` instead of `.\.venv\Scripts\` and `npm` inst
 
 Jagrith runs on Cloudflare's free plan, without a server. The Python scanner runs inside the visitor's browser, so the code they check is not sent anywhere. The steps are in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
+Two parts of the hosted site work with live data:
+
+- **Pull requests:** name a public GitHub project and its pull requests appear as they are right now. New ones are checked by themselves while the page is open.
+- **Live rooms of the payout brake:** an app asks over the internet before it pays, the question appears on every device in the room within a second, and people answer together. A room gives answers only. No bank is connected, and it is deleted after three quiet days.
+
 ## Commands
 
 Check one project, or compare two versions:

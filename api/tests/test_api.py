@@ -1,3 +1,5 @@
+import io
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -134,3 +136,20 @@ def test_outside_results_hold_counts_and_no_project_names(client):
     for run in reply.values():
         assert run["total"]["doors"] == sum(p["doors"] for p in run["projects"])
         assert all(set(p) == allowed and len(p["id"]) == 1 for p in run["projects"])
+
+
+def test_two_versions_as_zips(client):
+    """The hosted site fetches both versions in the browser and sends them in one piece."""
+    def pack(folder):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as box:
+            for path in sorted((ROOT / "demo" / "pull-request" / folder).rglob("*.py")):
+                box.write(path, f"p/{path.name}")
+        return out.getvalue()
+    old, new = pack("before"), pack("risky")
+    site = {"X-MoneyPath": "1"}
+    reply = client.post("/api/review/zips", params={"first": len(old), "name": "o/p#1", "title": "Quick"}, content=old + new, headers=site)
+    assert reply.status_code == 200 and reply.json()["verdict"] == "blocked" and reply.json()["name"] == "o/p#1"
+    assert client.post("/api/review/zips", params={"first": len(old), "name": "x"}, content=old, headers=site).status_code == 422
+    assert client.post("/api/review/zips", params={"first": 3, "name": "x"}, content=old + new, headers=site).status_code in (400, 422)
+    assert client.post("/api/review/zips", params={"first": 1, "name": "x"}, content=b"ab").status_code == 403

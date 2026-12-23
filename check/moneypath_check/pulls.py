@@ -37,6 +37,13 @@ def example(folder: Path, name: str) -> dict:
     return answer(review(folder / "before", folder / name), "quickpay (made up)", title, after)
 
 
+def from_zips(before: bytes, after: bytes, name: str, title: str) -> dict:
+    """Both versions were fetched by somebody else, as on the hosted site, where the browser does it."""
+    old, _ = unpack(before)
+    new, _ = unpack(after)
+    return answer(review_files(old, new), name, title[:200], new)
+
+
 def from_github(link: str, fetch: Callable[[str], bytes] = _download) -> dict:
     match = PULL.match(link.strip())
     if not match or match[2] in (".", ".."):

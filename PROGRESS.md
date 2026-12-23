@@ -6,6 +6,8 @@
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
 - A page for each of the nine options, with a playing example, its limits and a way to try it
+- Live on the hosted site: pull requests of any public GitHub project, and rooms where an app asks and people on several devices approve together
+- The GitHub check ran for real on 23 December 2026: it failed a risky pull request and marked line 68
 - The whole site can be hosted on Cloudflare's free plan: Python runs in the visitor's browser, and a small worker asks an open AI model
 - A working support agent to talk to and trick, with a real AI model or a practice agent
 - Tools of AI agents as doors to the money: found, fixed, proven, shown in pull requests
@@ -37,5 +39,5 @@
 - Very large projects are slow. One with 438 files took two and a half minutes, and a pull request needs several such scans
 - Proof tests need an app that can be imported. Apps built inside a function, or with injection libraries, get none or are skipped
 - Terraform modules and AWS load balancers are not followed
-- The GitHub Action and workflows have not run on GitHub, and the Dockerfiles have not been built
+- The Dockerfiles have not been built
 - The PayNest demos use ordinary approvals. Permits are shown separately

@@ -68,6 +68,13 @@ A pull request is written by somebody else, so nothing in it is trusted. It is r
 
 One limit remains. With `on: pull_request`, GitHub uses the workflow file from the pull request itself, so somebody who can edit that file can switch the check off. Protect `.github/` with required reviews, or make the check required for the whole organisation.
 
+### Live rooms on the hosted site
+
+- The link opens the room, and whoever has it can approve. The names are what people typed. "Two people" means two browsers, and one person can open two.
+- The app key can only ask. The secrets are long and random, the room stores only their fingerprints, and the link carries its secret behind the `#`, which is not sent to a server.
+- The room's rules are a second copy of the brake's, in JavaScript. A test runs 220 recorded steps through both.
+- A room is stored at Cloudflare until three quiet days have passed.
+
 ## What permits can and cannot do
 
 They stop a changed amount or name, a second use, forged signatures, self-approval, and large payouts with one approval, even if an unsafe route is open. They do not help if:

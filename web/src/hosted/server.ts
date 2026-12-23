@@ -1,4 +1,6 @@
 /** The hosted site has no server. Requests go to Python in the background, or to an answer that was made ready with the site. */
+import { askGithub, pullOf, type Pull } from "../lib/github";
+
 export const HOSTED = import.meta.env.VITE_HOSTED === "1";
 /** Answers that never change. They let the first page open before Python has loaded. */
 export const READY = ["/results", "/outside", "/demo?system=compose", "/demo?system=cloud"];
@@ -46,9 +48,29 @@ async function github(init: RequestInit): Promise<Response> {
   return python(`/check/zip?name=${encodeURIComponent(name)}.zip`, { method: "POST", headers: { "Content-Type": "application/zip", "X-MoneyPath": "1" }, body: await got.blob() });
 }
 
+const REPOSITORY = "https://github.com/";
+/** The two versions of a pull request. GitHub answers questions from this page itself. The ZIPs come through the Cloudflare worker. */
+async function pull(init: RequestInit): Promise<Response> {
+  const sorry = (detail: string, status = 422) => Response.json({ detail }, { status });
+  const at = pullOf(String((JSON.parse(init.body as string) as { link?: string }).link ?? ""));
+  if (!at) return sorry("Give the link of a pull request, such as https://github.com/owner/project/pull/12");
+  try {
+    const change = await askGithub<Pull>(`${at.repo}/pulls/${at.number}`);
+    const from = await askGithub<{ merge_base_commit?: { sha?: string } }>(`${at.repo}/compare/${change.base.sha}...${change.head.sha}?per_page=1`);
+    const zips = await Promise.all([from.merge_base_commit?.sha ?? change.base.sha, change.head.sha].map(async (sha) => {
+      const got = await fetch(`/api/github?link=${encodeURIComponent(REPOSITORY + at.repo)}&at=${sha}`, { headers: { "X-MoneyPath": "1" } });
+      if (!got.ok) throw new Error(((await got.json().catch(() => ({}))) as { detail?: string }).detail ?? "GitHub did not send the files.");
+      return got.blob();
+    }));
+    const about = new URLSearchParams({ first: String(zips[0]!.size), name: `${at.repo}#${at.number}`, title: change.title.slice(0, 200) });
+    return await python(`/review/zips?${about}`, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-MoneyPath": "1" }, body: new Blob(zips) });
+  } catch (e) { return sorry((e as Error).message, 502); }
+}
+
 export async function send(path: string, init: RequestInit): Promise<Response> {
   if (path.startsWith("/ai")) return fetch(`/api${path}`, init);
   if (path === "/check/github") return github(init);
+  if (path === "/review/github") return pull(init);
   if (!init.method && READY.includes(path)) {
     const got = await fetch(fileOf(path));
     if (got.ok) return got;

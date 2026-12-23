@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
@@ -225,6 +225,19 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     @app.post("/api/review/github", dependencies=own)
     def review_pull(body: LinkIn) -> dict:
         return pulls.from_github(body.link)
+
+    @app.post("/api/review/zips", dependencies=own)
+    async def review_zips(request: Request, first: Annotated[int, Query(gt=0, le=MAX_UPLOAD)], name: Annotated[str, Query(max_length=200)],
+                          title: Annotated[str, Query(max_length=400)] = "") -> dict:
+        """The body is the old version, `first` bytes long, and then the new one."""
+        data = bytearray()
+        async for piece in request.stream():
+            data += piece
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "These two versions are larger than 60 MB")
+        if len(data) <= first:
+            raise HTTPException(422, "The new version is missing")
+        return await run_in_threadpool(pulls.from_zips, bytes(data[:first]), bytes(data[first:]), name, title)
 
     @app.get("/api/review/example/{name}")
     def review_example(name: Literal["risky", "harmless", "someone-else"]) -> dict:

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { HOSTED } from "../hosted/server";
 import { call } from "../lib/api";
 import type { Guard, PullReview } from "../lib/types";
 import { RISK } from "../lib/risks";
+import { LivePulls } from "./LivePulls";
 import { Button, Patch, Problem } from "./ui";
 
 const WORKFLOW = `name: Jagrith
@@ -28,7 +28,7 @@ function Copy({ text, label }: { text: string; label: string }) {
   return <span className="flex items-center gap-3"><Button look="line" onClick={copy}>{label}</Button><span role="status">{said}</span></span>;
 }
 
-function Review({ r }: { r: PullReview }) {
+export function Review({ r }: { r: PullReview }) {
   const [word, look] = LOOK[r.verdict];
   return (
     <article className="glass overflow-hidden" aria-label="The comment on the pull request">
@@ -94,6 +94,9 @@ export function PullRequest() {
   const example = (name: string) => work("Comparing…", () => call(`/review/example/${name}`));
   const send = (e: FormEvent) => { e.preventDefault(); void work("Downloading both versions…", () => call("/review/github", { link })); };
   return (
+    <>
+    <LivePulls />
+    <h2 className="display mt-20 mb-8 text-[clamp(1.9rem,4vw,3rem)]">Or look at one change</h2>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[24rem_minmax(0,1fr)]">
       <div className="grid content-start gap-10">
         <section className="glass p-5 md:p-7">
@@ -105,13 +108,13 @@ export function PullRequest() {
             <Button look="line" disabled={!!busy} onClick={() => example("harmless")}>A change that is fine</Button>
           </div>
         </section>
-        {!HOSTED && <form onSubmit={send} className="glass p-5 md:p-7">
+        <form onSubmit={send} className="glass p-5 md:p-7">
           <h2 className="heading text-2xl">A public pull request</h2>
           <p className="mt-2 mb-4 text-quiet">Reads both versions from GitHub. It writes nothing there.</p>
           <label className="mb-1 block font-semibold" htmlFor="pull">Pull request link</label>
           <input id="pull" className="min-h-11 w-full rounded-xl border border-quiet/60 bg-white px-4" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://github.com/owner/project/pull/12" spellCheck={false} />
           <Button type="submit" className="mt-3 w-full" disabled={!!busy || !link.trim()}>Check this pull request</Button>
-        </form>}
+        </form>
         <section className="glass p-5 md:p-7">
           <h2 className="heading text-2xl">Do this on every pull request</h2>
           <p className="mt-2 mb-3">Save this in your repository as <span className="code font-semibold">.github/workflows/moneypath.yml</span>. No setup file is needed.</p>
@@ -124,8 +127,9 @@ export function PullRequest() {
         {error && <Problem message={error} />}
         {busy && <p role="status" className="heading py-10 text-xl">{busy}</p>}
         {review && <Review r={review} />}
-        {!review && !busy && !error && <p className="border-t border-line pt-4 text-lg text-quiet">{HOSTED ? "Choose an example." : "Choose an example, or paste a link."} The comment that people would see appears here.</p>}
+        {!review && !busy && !error && <p className="border-t border-line pt-4 text-lg text-quiet">Choose an example, or paste a link. The comment that people would see appears here.</p>}
       </div>
     </div>
+    </>
   );
 }
