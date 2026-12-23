@@ -1,0 +1,92 @@
+{
+  "engine_fingerprint": "b4bab18247338ee2",
+  "expected_sha256": "799d2c7d09ce4e10eacd952f1c25bf7024e4f011b3cb9653097d3058365ed578",
+  "total": {
+    "projects": 5,
+    "results_right": 4,
+    "doors": 8,
+    "found": 7,
+    "false_alarms": 8,
+    "login_right": 4,
+    "login_unsure": 2,
+    "login_wrong": 1,
+    "said_login_but_none": 0
+  },
+  "projects": [
+    {
+      "id": "J",
+      "kind": "Wallet split into six services, with MongoDB",
+      "expected": "UNSAFE",
+      "result": "UNSAFE",
+      "doors": 2,
+      "found": 2,
+      "false_alarms": 2,
+      "login_right": 2,
+      "login_unsure": 0,
+      "login_wrong": 0,
+      "said_login_but_none": 0,
+      "could_not_check": 0,
+      "ms": 703
+    },
+    {
+      "id": "K",
+      "kind": "Banking API with tokens, and its libraries stored inside",
+      "expected": "UNSAFE",
+      "result": "UNSAFE",
+      "doors": 2,
+      "found": 2,
+      "false_alarms": 0,
+      "login_right": 0,
+      "login_unsure": 2,
+      "login_wrong": 0,
+      "said_login_but_none": 0,
+      "could_not_check": 0,
+      "ms": 426
+    },
+    {
+      "id": "L",
+      "kind": "Layered wallet API with roles and webhooks",
+      "expected": "UNSAFE",
+      "result": "UNSAFE",
+      "doors": 2,
+      "found": 2,
+      "false_alarms": 0,
+      "login_right": 2,
+      "login_unsure": 0,
+      "login_wrong": 0,
+      "said_login_but_none": 0,
+      "could_not_check": 1,
+      "ms": 3034
+    },
+    {
+      "id": "M",
+      "kind": "Payments API with refunds and a ledger",
+      "expected": "UNSAFE",
+      "result": "UNSAFE",
+      "doors": 1,
+      "found": 1,
+      "false_alarms": 6,
+      "login_right": 0,
+      "login_unsure": 0,
+      "login_wrong": 1,
+      "said_login_but_none": 0,
+      "could_not_check": 0,
+      "ms": 1684
+    },
+    {
+      "id": "N",
+      "kind": "Small bank with Spanish names",
+      "expected": "UNSAFE",
+      "result": "ERROR",
+      "doors": 1,
+      "found": 0,
+      "false_alarms": 0,
+      "login_right": 0,
+      "login_unsure": 0,
+      "login_wrong": 0,
+      "said_login_but_none": 0,
+      "could_not_check": 1,
+      "ms": 123
+    }
+  ]
+}
