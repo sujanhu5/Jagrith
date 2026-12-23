@@ -90,6 +90,7 @@ class Flow:
         self._stack: list[str] = []
         self._work = 0
         self._method = ""
+        self._followed: dict[int, list[Sink]] = {}  # endpoints live as long as this object
         self._claimed: list[str] = []  # every guard the policy names, in the order the code calls them
         self.unserved: list[Endpoint] = []  # written on a router that no app includes
         self.has_app = False
@@ -312,6 +313,11 @@ class Flow:
 
     # -- following one endpoint -------------------------------------------
     def follow(self, endpoint: Endpoint) -> list[Sink]:
+        if id(endpoint) not in self._followed:
+            self._followed[id(endpoint)] = self._follow(endpoint)
+        return self._followed[id(endpoint)]
+
+    def _follow(self, endpoint: Endpoint) -> list[Sink]:
         self.sinks, self._stack, self._work, self._claimed = [], [], 0, []
         self._method = endpoint.method if endpoint.method.lower() in METHODS else ""
         frame = self.reader.frame(endpoint.func)

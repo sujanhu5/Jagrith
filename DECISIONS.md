@@ -27,3 +27,9 @@ Each entry: what was chosen, and why.
 23. **Permits use Ed25519 from the `cryptography` package**, so the payout service can check approvals but not create them. A permit is used up before sending: paying nobody is safer than paying twice.
 24. **The same secret name and key in two Kubernetes namespaces is one credential.** Found by round 2. Treating copies as different hid open doors.
 25. **Case R009 was left as a miss** rather than tuned away.
+26. **Outside projects are kept out of Git and unnamed.** Some have no licence, and publishing weak spots in strangers' code would be unfair. Only counts are saved.
+27. **A second, unseen set was run after the fixes.** Scoring 26 of 26 on the six projects used for fixing proves little.
+28. **No route to any payout is UNKNOWN, not SAFE.** It usually means MoneyPath did not understand how the code is put together. A payout on a router that is never included stays SAFE.
+29. **A guard on an object known only by its declared class is unconfirmed**, because another class could be handed in. The same goes for a named guard inside the payout function, since money may move before it.
+30. **One unreadable Terraform file no longer stops the scan.** The rest is checked, and the answer can no longer be SAFE.
+31. **The wrong login from the second set was left as a miss**, so that the first result stays meaningful.

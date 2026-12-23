@@ -87,7 +87,7 @@ function Body({ data }: { data: Data }) {
       <Reveal className="mt-20">
         <h2 className="heading text-3xl">What these numbers cannot tell you</h2>
         <ul className="mt-6 max-w-[72ch]">
-          {["How MoneyPath would do on a real company's code. Every case is a small, made-up project.",
+          {["How MoneyPath would do on a real company's code. Every case here is a small, made-up project. The Outside code page tells how it did on projects written by others.",
             "Whether an approval matches a payout when the values pass through a database or a complex expression. MoneyPath then says the link is not proven.",
             "Anything about money that leaves through code the policy file does not name.",
             "Anything about secrets, permissions or networks that are set up outside the project files."].map((t) => <li key={t} className="border-t border-line py-4">{t}</li>)}

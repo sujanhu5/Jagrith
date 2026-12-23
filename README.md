@@ -113,6 +113,22 @@ You can also list `payout_hosts` (outside addresses that move money) and `servic
 
 **All cases are synthetic and written by the same builder as the engine.** They do not predict results on real code. Every mistake is listed in [benchmark/results/RESULTS.md](benchmark/results/RESULTS.md) and on the Results page.
 
+### On other people's code
+
+MoneyPath then read nine public projects from GitHub that move money. It never ran them. A "way to the money" is a web address open to the internet that can reach a payout function.
+
+| | First try, 6 projects | After fixes, same 6 | 3 new projects, first try |
+| --- | --- | --- | --- |
+| Ways to the money found | **2 of 26** | 26 of 26 | **7 of 7** |
+| Login read correctly, of those found | 1 of 2 | 24 of 26 | 6 of 7 |
+| Unsafe projects called SAFE | 1 | 0 | 0 |
+
+**The first try went badly**, and showed what made-up cases had hidden: handlers that move money themselves, logins in type aliases, routers added in loops, injected services. The middle column flatters the engine, because it was fixed using those projects. The last column is the fair one, but it is small. Expected answers were sealed in Git by fingerprint before each first scan. Most of the projects are small learning projects, so this is not proof for a real company's system.
+
+![The first try beside the later one](docs/screenshots/outside-code.png)
+
+Project names are left out, because it would be unfair to list strangers' weak spots in public.
+
 Version 1 is kept as it was: `git switch v1-saved`.
 
 | Live demo | Payout brake |
@@ -124,7 +140,7 @@ Version 1 is kept as it was: `git switch v1-saved`.
 - It reads plain Kubernetes files, Docker Compose, a small part of Terraform, and FastAPI. Render Helm and Kustomize to plain files first. Other web frameworks give UNKNOWN.
 - It can prove what an approval is about only when values come straight from the request. Otherwise it says "not proven" and passes, unless you use `--strict-approvals`.
 - It only knows the payout functions and hosts named in `moneypath.yaml`.
-- Login checks written as middleware or decorators are not confirmed, so safe projects can be blocked.
+- Login checks written as middleware or decorators, and logins that are optional in one place and required in another, are not confirmed, so safe projects can be blocked.
 - It cannot see settings changed by hand on a live machine.
 - The demo website has no login. It listens on this computer only. Do not put it on a network.
 

@@ -130,6 +130,8 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
     flows: dict[str, Flow] = {}
     live: dict[str, dict[str, tuple[int, tuple[Loc, ...]]]] = {}
     seen_payouts: set[str] = set()
+    read: dict[tuple, Code] = {}
+    followed: dict[tuple, tuple[Flow, list[Endpoint]]] = {}
 
     for name, service in services.items():
         folder = policy.code.get(name.removesuffix(" (kubernetes)"), service.code)
@@ -142,7 +144,10 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
             endpoints[name] = []
             continue
         service.code = folder
-        code = codes[name] = Code(project, service)
+        # Several services often run the same code with the same settings, so read it once.
+        same = (folder, tuple(sorted(service.env.items())), tuple(sorted(service.secrets.items())),
+                bool(service.env_incomplete))
+        code = codes[name] = read.get(same) or read.setdefault(same, Code(project, service))
         live[name] = {}
         for payout in policy.payouts:
             defined, mentioned = _mentions(code, payout.function)
@@ -154,8 +159,11 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
                 live[name][payout.function] = max(old, (level, evidence), key=lambda x: x[0])
                 if level and mentioned and not defined:
                     seen_payouts.add(payout.function)
-        flows[name] = Flow(code, policy, live[name])
-        endpoints[name] = flows[name].endpoints()
+        known = (same, tuple(sorted(live[name].items())))
+        if known not in followed:
+            flow = Flow(code, policy, live[name])
+            followed[known] = flow, flow.endpoints()
+        flows[name], endpoints[name] = followed[known]
 
     for payout in policy.payouts:
         if payout.function not in seen_payouts:

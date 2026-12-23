@@ -42,6 +42,8 @@ Simple explanations of every main part, then 20 likely questions.
 
 **What did testing on new cases teach you?** The first run caught 8 of 12. Three misses had one cause: Kubernetes secrets are copied between namespaces, and I treated the copies as different keys. I fixed it and still report 8.
 
+**What happened on code you did not write?** The first try found 2 of 26 ways to the money and called one unsafe project SAFE. My made-up cases all shared my own coding habits. I fixed the causes, froze the tool and tried three new projects: 7 of 7 ways found, 6 of 7 logins read correctly. The tool also no longer says SAFE when it finds no route to the money at all, because that usually means it did not understand the code.
+
 ## 20 questions and answers
 
 1. **What does MoneyPath do, in one sentence?**
@@ -87,7 +89,7 @@ Simple explanations of every main part, then 20 likely questions.
     For example, `note or recipient`: the engine sees that the link is not proven and warns, but does not block unless strict mode is on. It also misses payout code that the policy file does not name.
 
 15. **Is the benchmark fair?**
-    Partly. Labels came first and 54 cases were kept away from development. But I wrote both the cases and the engine, and all are small and made up. It does not predict results on real code.
+    Partly. Labels came first and 54 cases were kept away from development. But I wrote both the cases and the engine, and all are small and made up. It does not predict results on real code. That is why I also tried nine projects written by others.
 
 16. **Why store money as whole paise?**
     Computers store many decimals only approximately, so 0.1 + 0.2 is not exactly 0.3. Whole numbers do not lose money.
@@ -102,4 +104,4 @@ Simple explanations of every main part, then 20 likely questions.
     It uses the tool from the base branch, reads the pull request as text, has no secrets and can only read. Actions are pinned to exact versions.
 
 20. **What would you do next?**
-    Confirm middleware logins, read Helm charts, keep approver keys in hardware, and test on real open-source projects with labels written by someone else.
+    Confirm middleware logins, read Helm charts, keep approver keys in hardware, and test on more outside projects with labels written by someone else.

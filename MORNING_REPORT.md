@@ -1,33 +1,41 @@
-# Report: version 2
+# Report: ready to show
 
-Run it from this folder, then open <http://127.0.0.1:8787>:
+Start it from this folder, then open <http://127.0.0.1:8787>:
 
 ```powershell
 .\.venv\Scripts\python -m moneypath_api.app
 ```
 
-## Check these first
+It works without internet.
 
-1. **Live demo, Kubernetes.** Scan "Point the partner sandbox at live payouts" alone, then "Let the partner team connect to payouts" alone. Both are SAFE. Scan them together: UNSAFE.
-2. **Live demo, "Send the money to a different field".** The approval runs but is about somebody else.
-3. **Permits.** Seven ways to cheat, all refused with real signatures.
-4. **Results.** The first runs are the numbers to trust.
+## Say this in one breath
 
-## Honest numbers
+"MoneyPath checks each code or settings change and asks: can money now leave without the required approval? If yes, it blocks the change and shows the exact route."
 
-- Version 2, first run on 24 new cases: 8 of 12 unsafe changes caught, 0 of 12 safe changes wrongly blocked. A simple checker: 4 and 2.
-- After fixing one bug those cases revealed: 11 of 12. No longer a clean test.
-- All cases are made up and written by the same builder as the engine.
+## Show these, in this order (about five minutes)
+
+1. **Home.** One harmless-looking line opens a route to real payouts.
+2. **Live demo, Kubernetes.** Scan "Point the partner sandbox at live payouts" alone: SAFE. Scan "Let the partner team connect to payouts" alone: SAFE. Scan both: UNSAFE. This is the best moment.
+3. **Permits.** Click "Raise the amount after approval". The signature refuses it.
+4. **Outside code.** First try on other people's code: 2 of 26. After fixing, on three new projects: 7 of 7.
+
+The full script is in docs/DEMO_SCRIPT.md, and likely questions are in docs/INTERVIEW_GUIDE.md.
+
+## Do not claim
+
+- That it has run at a real company. It has not.
+- That 7 of 7 means it is finished. It is three small projects.
+- That it would have stopped any real company's incident.
+- The names of the outside projects, or their weak spots.
 
 ## What is still not real
 
-- It has not been tried on a real company's code or a real cluster.
 - The GitHub workflow has not run on GitHub. The Dockerfiles have not been built.
-- The PayNest companies do not use permits yet. The permit page shows them on their own.
 - The website has no login. It is for this computer only.
 - Approver keys are made fresh for each demo. A real system needs a safe place for them.
 
 ## Where things are
 
 - Version 1: `git switch v1-saved`. Version 2: `git switch v2`. Nothing was pushed.
+- The nine outside projects are in `external/`, which Git ignores. Delete that folder any time. The app does not need it.
 - No licence was added. That is your choice.

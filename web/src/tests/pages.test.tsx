@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { brake, cheat, cloud, demo, fixed, payout, permits, results, scan, together } from "./data";
+import { brake, cheat, cloud, demo, fixed, outside, payout, permits, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
 function api(answers: Record<string, Answer>) {
@@ -131,6 +131,19 @@ describe("payout brake", () => {
     api({ "/api/brake": { ...brake, payouts: [] } });
     open("/payout-brake");
     expect(await screen.findByText(/No payouts yet/)).toBeVisible();
+  });
+});
+
+describe("outside code", () => {
+  it("shows the bad first try beside the later one", async () => {
+    api({ "/api/outside": outside });
+    open("/outside-code");
+    expect(await screen.findByText("ways to the money found on the first try")).toBeVisible();
+    const { found, doors } = outside.first.total;
+    expect(screen.getByRole("row", { name: new RegExp(`Ways to the money found ${found} of ${doors}`) })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "First try" }));
+    expect(screen.getByText("SAFE, should be UNSAFE")).toBeVisible();
+    expect(screen.getByText("Could not run, should be UNSAFE")).toBeVisible();
   });
 });
 

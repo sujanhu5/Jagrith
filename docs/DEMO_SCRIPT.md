@@ -15,8 +15,10 @@ Then scan **Send the money to a different field** alone. "The approval check sti
 
 **2:40 to 3:30, permits.** Open Permits. Click **Raise the amount after approval**, **Edit the permit itself** and **Use the same approval twice**. "An approval is signed for one exact payout. Change anything, or use it again, and it is refused. These are real signatures, made just now." Mention the payout brake for stolen logins if there is time.
 
-**3:30 to 4:30, honest results.** Open Results.
+**3:30 to 4:40, honest results.** Open Results.
 "Labels were written before the engine ran on the cases. On 24 new Kubernetes cases, the first run caught 8 of 12 unsafe changes and blocked nothing by mistake. A simple checker caught 4. Three of my misses were one bug, which I fixed, but I still show the first number. All of it is synthetic and written by me."
 
-**4:30 to 5:00, close.** Show `.github/workflows/moneypath.yml`.
+Then open **Outside code**. "Then I tried it on projects other people wrote. The first try found 2 of 26 ways to the money, and called one unsafe project safe. I fixed the causes, froze the tool, and tried three projects it had never seen: 7 of 7. It is a small test, but it is the most honest one I have."
+
+**4:40 to 5:00, close.** Show `.github/workflows/moneypath.yml`.
 "The same check runs on every pull request, using the tool from the base branch, so a change cannot edit its own judge. There is no AI in the decision. The same files always give the same answer."

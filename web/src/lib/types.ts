@@ -57,3 +57,13 @@ export interface PermitTry {
   id: string; cheat: boolean; approved: Terms & { requested_by: string }; sent: Terms; token: string; signed_by: string[];
   payments: { paid: boolean; code: string; message: string }[]; log: { id: number; seal: string }[]; log_intact: boolean;
 }
+
+export interface OutsideProject {
+  id: string; kind: string; expected: Status; result: Status | "ERROR"; doors: number; found: number; false_alarms: number;
+  login_right: number; login_unsure: number; login_wrong: number;
+}
+export interface OutsideRun {
+  engine_fingerprint: string; projects: OutsideProject[];
+  total: { projects: number; results_right: number; doors: number; found: number; false_alarms: number; login_right: number };
+}
+export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun }

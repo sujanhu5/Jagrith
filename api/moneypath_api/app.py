@@ -129,6 +129,16 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
             raise HTTPException(404, "No benchmark results yet. Run: python benchmark/run.py")
         return json.loads(path.read_text("utf-8"))
 
+    @app.get("/api/outside")
+    def outside() -> dict:
+        """Counts from projects written by other people. Their names are never stored here."""
+        files = {"first": "first_outside_run.json", "today": "outside_today.json",
+                 "unseen": "first_outside_second_run.json"}
+        folder = root / "benchmark" / "results"
+        if not all((folder / name).is_file() for name in files.values()):
+            raise HTTPException(404, "No outside results yet. See benchmark/README.md")
+        return {key: json.loads((folder / name).read_text("utf-8")) for key, name in files.items()}
+
     @app.get("/api/{rest:path}", include_in_schema=False)
     def no_such_api(rest: str) -> None:
         raise HTTPException(404, "There is no such address")

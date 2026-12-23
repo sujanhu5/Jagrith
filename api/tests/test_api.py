@@ -116,5 +116,16 @@ def test_website_does_not_serve_other_files(tmp_path):
     client = TestClient(create_app(tmp_path, tmp_path / "b.db"))
     assert client.get("/live-demo").text == "home"
     assert "secret" not in client.get("/%2e%2e/%2e%2e/secret.txt").text
+    assert client.get("/api/outside").status_code == 404
     missing = client.get("/api/results")
     assert missing.status_code == 404 and "benchmark/run.py" in missing.json()["detail"]
+
+
+def test_outside_results_hold_counts_and_no_project_names(client):
+    reply = client.get("/api/outside").json()
+    assert set(reply) == {"first", "today", "unseen"}
+    allowed = {"id", "kind", "expected", "result", "doors", "found", "false_alarms", "login_right", "login_unsure",
+               "login_wrong", "said_login_but_none", "could_not_check", "ms"}
+    for run in reply.values():
+        assert run["total"]["doors"] == sum(p["doors"] for p in run["projects"])
+        assert all(set(p) == allowed and len(p["id"]) == 1 for p in run["projects"])

@@ -66,7 +66,10 @@ function Numbers() {
                 ))}
               </dl>
               <p className="mt-4 text-quiet">{r.warning}</p>
-              <Link to="/results" className={`${buttonLook("line")} mt-6`}>See what it missed</Link>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link to="/results" className={buttonLook("line")}>See what it missed</Link>
+                <Link to="/outside-code" className={buttonLook("line")}>See it on other people's code</Link>
+              </div>
             </div>
           </div>
         );

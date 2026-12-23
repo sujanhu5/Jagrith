@@ -2,7 +2,7 @@
 
 All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.
 
-Engine 0.2.0 (fingerprint `d145623ed1678538`), Python 3.11.8.
+Engine 0.2.0 (fingerprint `cb2a778eae184135`), Python 3.11.8.
 
 ## Development set (70 cases)
 
@@ -16,8 +16,8 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 97.2% | 66.7% |
 | Recall | 100.0% | 34.3% |
-| Median time (ms) | 97.5 | 7.6 |
-| Slowest (ms) | 168.5 | 16.5 |
+| Median time (ms) | 269.9 | 28.7 |
+| Slowest (ms) | 594.2 | 70.1 |
 
 ### What MoneyPath got wrong (1)
 
@@ -82,8 +82,8 @@ v2 was built to close gaps that this set revealed, so this is no longer a clean 
 | Answered UNKNOWN | 0 | 0 |
 | Precision | 86.7% | 42.9% |
 | Recall | 86.7% | 20.0% |
-| Median time (ms) | 81.0 | 5.5 |
-| Slowest (ms) | 157.5 | 19.5 |
+| Median time (ms) | 338.3 | 26.1 |
+| Slowest (ms) | 1075.6 | 64.3 |
 
 ### What MoneyPath got wrong (4)
 
@@ -104,8 +104,8 @@ The same cases with the engine as it is today.
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 100.0% | 66.7% |
 | Recall | 91.7% | 33.3% |
-| Median time (ms) | 115.7 | 36.4 |
-| Slowest (ms) | 167.9 | 50.4 |
+| Median time (ms) | 241.9 | 80.9 |
+| Slowest (ms) | 461.9 | 104.1 |
 
 ### What MoneyPath got wrong (1)
 

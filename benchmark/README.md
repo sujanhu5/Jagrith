@@ -21,3 +21,21 @@ run on any of them. The engine could then be changed using the development set o
 after those changes were committed. Round 2 followed the same order.
 `results/first_*_run.json` keep the first, clean runs. Later engine changes fixed gaps that those runs revealed, so
 later numbers on the same cases are not clean tests.
+
+## Outside projects
+
+`outside.py` scans projects written by other people. They are kept in `external/`, which Git ignores: some have
+no licence, and their weak spots are not ours to publish. So these numbers cannot be made again from this
+repository alone. Only counts and neutral names are saved.
+
+Before each first scan, the expected answers were written by reading the code, and the SHA-256 of that file went
+into a Git commit. Setup for each project was a `moneypath.yaml`, and a short Compose file for the two that had none
+for the app. One project's own Compose file was copied to the usual name.
+
+- `first_outside_run.json` six projects, before any fix.
+- `outside_today.json` the same six with the engine as it is now. Not a clean test.
+- `first_outside_second_run.json` three other projects, first scan, engine frozen.
+
+Two of the extra addresses flagged in project A look real: a doubly encoded slash in a path value passes a forwarding
+gateway and becomes a deeper address. This was checked with toy code, not on that project. The expected answers had
+missed it and were not edited.

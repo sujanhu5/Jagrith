@@ -39,7 +39,7 @@ Codes like H005 are benchmark cases. A SAFE answer means "no unsafe route was fo
 
 ## Where it is wrong the other way
 
-It can block safe code: login checks in middleware (D054), checks inside decorators (H021), and lookups that refuse through `except KeyError` (H026).
+It can block safe code: login checks in middleware (D054), checks inside decorators (H021), a login that returns nobody and is only refused later in the handler, and lookups that refuse through `except KeyError` (H026).
 
 ## What the payout brake can and cannot do
 
