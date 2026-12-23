@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CodeView } from "../components/CodeView";
 import { PullRequest } from "../components/PullRequest";
 import { RouteGraph } from "../components/RouteGraph";
@@ -11,7 +11,7 @@ import type { Candidate, CodeCheck, Door, Guard, Loc, Report } from "../lib/type
 const CHECKS: [Guard, string, string][] = [
   ["authentication", "Login", "Uses the project's own login if MoneyPath can prove it works. Services that only your other services call are taken off the public internet instead."],
   ["amount_limit", "Amount limit", "Refuses amounts above the limit you set."],
-  ["approval", "Signed approval", "Every payment is refused until an approver signs that exact request."],
+  ["approval", "Signed approval", "Every payment needs a signed yes. With the approval desk, ordinary ones get it at once and unusual ones wait for a person."],
 ];
 const SHORT: Record<Guard, string> = { authentication: "login", amount_limit: "limit", approval: "approval" };
 const field = "min-h-11 w-full border border-quiet bg-white px-3";
@@ -228,7 +228,7 @@ function Fixes({ check, busy, onFix, onAct }: { check: CodeCheck; busy: string; 
                 <p className="mt-2 max-w-[60ch]">The old versions are kept, and you can undo this here until MoneyPath is closed. Run your own tests afterwards, because MoneyPath never runs your code.</p>
                 <div className="mt-4 flex flex-wrap gap-3"><Button look="gold" className="hover:bg-ink hover:text-white" disabled={!!busy} onClick={() => { setSure(false); onAct("apply"); }}>Yes, change my files</Button><Button look="line" onClick={() => setSure(false)}>No</Button></div>
               </div>)}
-            {check.applied && <div className="mt-5 flex flex-wrap items-center gap-4 border-4 border-go bg-white p-5"><p className="heading mr-auto text-xl">Written into your folder</p><Button look="line" disabled={!!busy} onClick={() => onAct("undo")}>{busy || "Undo"}</Button></div>}
+            {check.applied && <div className="mt-5 flex flex-wrap items-center gap-4 border-4 border-go bg-white p-5"><p className="mr-auto"><span className="heading block text-xl">Written into your folder</span>Next: <Link to="/approvals" className="underline">connect this app to the approval desk</Link>, so that payments can go through.</p><Button look="line" disabled={!!busy} onClick={() => onAct("undo")}>{busy || "Undo"}</Button></div>}
           </>}
         </div>)}
     </section>

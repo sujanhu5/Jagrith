@@ -3,7 +3,7 @@ import saved from "../../../benchmark/results/results.json";
 import outsideFirst from "../../../benchmark/results/first_outside_run.json";
 import outsideToday from "../../../benchmark/results/outside_today.json";
 import outsideUnseen from "../../../benchmark/results/first_outside_second_run.json";
-import type { BrakeState, CodeCheck, DemoStart, FixReply, OutsideReply, Payout, PermitLab, PermitTry, PullReview, Results, ScanReply, Snippet } from "../lib/types";
+import type { BrakeState, CodeCheck, DemoStart, DeskState, FixReply, OutsideReply, Payout, PermitLab, PermitTry, PullReview, Results, ScanReply, Snippet } from "../lib/types";
 
 export const demo = recorded.demo as unknown as DemoStart;
 export const scan = recorded.scan as unknown as ScanReply;
@@ -21,4 +21,6 @@ export const checkFixed = recorded.checkFixed as unknown as CodeCheck;
 export const code = recorded.code as unknown as Snippet;
 export const pull = recorded.pull as unknown as PullReview;
 export const pullFine = recorded.pullFine as unknown as PullReview;
+export const deskNew = recorded.deskNew as unknown as DeskState;
+export const desk = recorded.desk as unknown as DeskState;
 export const unsafeReport = scan.report;

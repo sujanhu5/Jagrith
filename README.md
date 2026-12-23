@@ -47,6 +47,20 @@ How it avoids harm:
 
 The new checks live in one file, `moneypath_guards.py`. **They refuse every payment until you set their keys**, and every payment then needs a signed approval. If that does not suit your product, untick *Signed approval* and add only the login and the limit. Run your own tests before you use a fix.
 
+## Approve payments
+
+Open **Approvals**. Apps that MoneyPath has fixed ask here before money moves:
+
+1. **The rules look first.** Large amounts, new names, many payments at once, and the very same payment twice are unusual. Ordinary payments get a signed yes at once.
+2. **A person decides the rest**, with their own PIN. From Rs 25,000 it takes two people.
+3. **The yes fits one exact payment** and works once. The app checks the signature itself, so a changed amount or name is refused.
+
+![Two payments waiting for a person, with the reasons](docs/screenshots/approvals.png)
+
+To connect an app, let **Check my code** add its checks, then use **Connect an app** and set the three values it shows. The app's customers change nothing: a waiting payment is refused with a number, and the same request goes through once somebody has approved it. If the desk cannot be reached, no money moves.
+
+Every step goes into a log where each line seals the one before it, so a quiet edit shows up.
+
 ## Check every pull request
 
 Save this in your repository as `.github/workflows/moneypath.yml`. No setup file is needed:
@@ -199,6 +213,7 @@ Version 1 is kept as it was: `git switch v1-saved`.
 - It only knows the payout functions and hosts named in `moneypath.yaml`.
 - Login checks written as middleware or decorators, and logins that are optional in one place and required in another, are not confirmed, so safe projects can be blocked.
 - It cannot see settings changed by hand on a live machine.
+- Approval desk: names, amounts and accounts are found by their field names. When that is unclear, a person is asked. It runs on one computer, and does not know who asked for the payment.
 - The demo website has no login. It listens on this computer only. Do not put it on a network.
 
 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) has the full list.

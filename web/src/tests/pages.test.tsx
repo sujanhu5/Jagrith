@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { brake, cheat, check, checkFixed, cloud, code, demo, fixed, outside, payout, permits, pull, pullFine, results, scan, together } from "./data";
+import { brake, cheat, check, checkFixed, cloud, code, desk, deskNew, demo, fixed, outside, payout, permits, pull, pullFine, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
 function api(answers: Record<string, Answer>) {
@@ -88,6 +88,32 @@ describe("live demo", () => {
     open("/live-demo");
     await userEvent.click(await screen.findByRole("button", { name: "Make the change and scan" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Not here");
+  });
+});
+
+describe("approvals", () => {
+  it("starts by asking for the first person", async () => {
+    const fetch = api({ "/api/desk": deskNew, "/api/desk/people": desk });
+    open("/approvals");
+    await userEvent.type(await screen.findByLabelText("Your name"), "Ravi");
+    await userEvent.type(screen.getByLabelText(/Choose a PIN/), "123456");
+    await userEvent.click(screen.getByRole("button", { name: "Start approving" }));
+    expect(await screen.findByText("Ravi can now approve payments.")).toBeVisible();
+    expect(JSON.parse(fetch.mock.calls.find((c) => c[0] === "/api/desk/people")![1]!.body as string)).toEqual({ name: "Ravi", pin: "123456" });
+  });
+  it("shows who gets how much and why, and needs a PIN", async () => {
+    const payment = desk.waiting[0]!;
+    const fetch = api({ "/api/desk": desk, [`/api/desk/payments/${payment.id}`]: { ...payment, approved_by: ["Ravi"] } });
+    open("/approvals");
+    expect(await screen.findByText("₹32,000", { selector: "p" })).toBeVisible();
+    expect(screen.getByText("to Meera Logistics")).toBeVisible();
+    expect(screen.getByText(/at or above the large payout line/)).toBeVisible();
+    const yes = screen.getByRole("button", { name: "Approve this payment" });
+    expect(yes).toBeDisabled();
+    await userEvent.type(document.getElementById(`d${payment.id}-mypin`)!, "123456");
+    await userEvent.click(yes);
+    expect(await screen.findByText(/A second person has to look at it too/)).toBeVisible();
+    expect(JSON.parse(fetch.mock.calls.find((c) => c[0].includes("/payments/"))![1]!.body as string)).toEqual({ name: "Ravi", pin: "123456", approve: true });
   });
 });
 

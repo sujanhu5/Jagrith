@@ -51,6 +51,12 @@ The page reads folders and can write to one, so it only answers this computer, a
 
 The checks it writes are simple on purpose. The login is one shared token, so it proves "somebody trusted", not who. The approval key must not be on the approver's screen of the same person who asks for the payment. Use your own login and approval system where you have one.
 
+## The approval desk
+
+It answers only on this computer. Pages need the header that other websites cannot send, and apps sign each question with their own key. PINs are stored as slow hashes, and five wrong ones lock the name for a minute.
+
+It does not protect against somebody who controls the computer it runs on, or who has an app's key. It does not know who asked for a payment, so it cannot stop a person from approving their own. The first person to open a new desk sets it up, so do that yourself.
+
 ## The pull request check
 
 A pull request is written by somebody else, so nothing in it is trusted. It is read and never run, its names cannot act as Markdown or as commands to GitHub, and the checker comes from outside the pull request.

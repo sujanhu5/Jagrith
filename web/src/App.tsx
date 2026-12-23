@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Problem } from "./components/ui";
+import { Approvals } from "./pages/Approvals";
 import { Brake } from "./pages/Brake";
 import { CheckCode } from "./pages/CheckCode";
 import { Home } from "./pages/Home";
@@ -11,8 +12,10 @@ import { Permits } from "./pages/Permits";
 import { Results } from "./pages/Results";
 
 const LiveDemo = lazy(() => import("./pages/LiveDemo"));
+/** Reached from the Approvals page, not from the menu. */
+const MORE = [{ to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Payout brake" }];
 const PAGES = [
-  { to: "/check", name: "Check my code" }, { to: "/live-demo", name: "Live demo" }, { to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Brake" },
+  { to: "/check", name: "Check my code" }, { to: "/approvals", name: "Approvals" }, { to: "/live-demo", name: "Live demo" },
   { to: "/results", name: "Results" }, { to: "/outside-code", name: "Outside code" }, { to: "/how-it-works", name: "How it works" },
 ];
 
@@ -66,7 +69,7 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
-    const page = PAGES.find((p) => p.to === pathname);
+    const page = [...PAGES, ...MORE].find((p) => p.to === pathname);
     document.title = page ? `${page.name} | MoneyPath` : "MoneyPath";
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
@@ -87,6 +90,7 @@ export function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/check" element={<CheckCode />} />
+                <Route path="/approvals" element={<Approvals />} />
                 <Route path="/live-demo" element={<LiveDemo />} />
                 <Route path="/permits" element={<Permits />} />
                 <Route path="/payout-brake" element={<Brake />} />

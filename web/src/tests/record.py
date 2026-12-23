@@ -33,6 +33,18 @@ with tempfile.TemporaryDirectory() as folder:
     door = check["doors"][0]
     code = client.get(f"/api/check/{check['id']}/code", params={"file": door["file"], "line": door["line"]}).json()
     pull, pull_fine = (client.get(f"/api/review/example/{name}").json() for name in ("risky", "harmless"))
+    client.post("/api/desk/try", json={"recipient": "Asha Traders", "amount_paise": 180_000}, headers=site)
+    client.post("/api/desk/try", json={"recipient": "Meera Logistics", "amount_paise": 3_200_000}, headers=site)
+    desk_new = client.get("/api/desk").json()
+    client.post("/api/desk/people", json={"name": "Ravi", "pin": "recorded-pin"}, headers=site)
+    desk = client.get("/api/desk").json()
+for one in (desk_new, desk):
+    for row in [*one["waiting"], *one["done"]]:
+        row["created_ms"] = 0
+    for row in one["log"]:
+        row["at"], row["seal"] = 0, "0" * 12
+    for row in one["apps"]:
+        row["id"] = "00000000"
 for one in (check, check_fixed):
     one["id"], one["scan_ms"] = "0123456789abcdef", 50
 demo["baseline"]["scan_ms"] = scan["scan_ms"] = fixed["scan_ms"] = cloud["baseline"]["scan_ms"] = \
@@ -42,5 +54,6 @@ for row in [payout, *brake["payouts"]]:
 cheat["token"], cheat["log"] = "recorded.token", []  # new keys on every run
 data = {"demo": demo, "scan": scan, "fixed": fixed, "brake": brake, "payout": payout,
         "cloud": cloud, "together": together, "permits": permits, "cheat": cheat,
-        "check": check, "checkFixed": check_fixed, "code": code, "pull": pull, "pullFine": pull_fine}
+        "check": check, "checkFixed": check_fixed, "code": code, "pull": pull, "pullFine": pull_fine,
+        "deskNew": desk_new, "desk": desk}
 (Path(__file__).parent / "recorded.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")

@@ -20,7 +20,9 @@ from moneypath_check import pulls
 from moneypath_check.workspace import MAX_UPLOAD, CheckError, Checks
 
 from . import permits
+from .desk import Desk, DeskError
 from .demo import SYSTEMS, Demo, DemoError
+from .testshop import NAME as SHOP_NAME, TestShop
 
 ROOT = Path(os.environ.get("MONEYPATH_ROOT") or Path(__file__).resolve().parents[2])
 ACCOUNT = "paynest-demo"
@@ -76,6 +78,35 @@ def from_this_site(x_moneypath: Annotated[str, Header()] = "") -> None:
         raise HTTPException(403, "This request did not come from the MoneyPath page")
 
 
+Pin = Annotated[str, Field(min_length=6, max_length=100)]
+
+
+class PersonIn(Strict):
+    name: Name
+    pin: Pin
+    by: Annotated[str, Field(max_length=80)] = ""
+    by_pin: Annotated[str, Field(max_length=100)] = ""
+
+
+class AppIn(Strict):
+    name: Name
+    unit: Literal["paise", "rupees"]
+    mode: Literal["always", "unusual"]
+    by: Name
+    by_pin: Annotated[str, Field(max_length=100)]
+
+
+class DecisionIn(Strict):
+    name: Name
+    pin: Annotated[str, Field(max_length=100)]
+    approve: StrictBool
+
+
+class TryIn(Strict):
+    recipient: Name
+    amount_paise: Annotated[StrictInt, Field(gt=0, le=MAX_PAISE)]
+
+
 class ReviewIn(Strict):
     reviewer: Name
     approve: StrictBool
@@ -86,9 +117,13 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     app = FastAPI(title="MoneyPath API", version=__version__)
     # Stops other websites from reaching this local API through a misleading host name.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+    db_path = db_path or Path(os.environ.get("MONEYPATH_DB") or root / "data" / "brake.db")
+    data = db_path.parent
     demos = {name: Demo(root / "demo", name) for name in SYSTEMS}
-    brake = brake or Brake(db_path or Path(os.environ.get("MONEYPATH_DB") or root / "data" / "brake.db"))
-    checks = checks or Checks((db_path.parent if db_path else root / "data") / "checks")
+    brake = brake or Brake(db_path)
+    checks = checks or Checks(data / "checks")
+    desk = Desk(data / "desk")
+    shop = TestShop(desk)
     if not brake.list(ACCOUNT, 1):
         brake.reset(ACCOUNT, HISTORY)
 
@@ -102,6 +137,10 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
 
     @app.exception_handler(CheckError)
     def check_error(_: Request, error: CheckError) -> JSONResponse:
+        return JSONResponse({"detail": error.message}, error.status)
+
+    @app.exception_handler(DeskError)
+    def desk_error(_: Request, error: DeskError) -> JSONResponse:
         return JSONResponse({"detail": error.message}, error.status)
 
     @app.exception_handler(BrakeError)
@@ -202,6 +241,37 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         data = checks.archive(check) if kind == "zip" else checks.whole_patch(check).encode()
         return Response(data, media_type="application/zip" if kind == "zip" else "text/x-diff",
                         headers={"Content-Disposition": f'attachment; filename="moneypath-fix.{kind}"'})
+
+    @app.post("/api/desk/ask")
+    async def desk_ask(request: Request, x_signature: Annotated[str, Header(max_length=100)] = "") -> dict:
+        """The only address here that other programs call. Each question is signed with the app's own key."""
+        data = bytearray()
+        async for piece in request.stream():
+            data += piece
+            if len(data) > 200_000:
+                raise HTTPException(413, "This payment is too large to show to a person")
+        return await run_in_threadpool(desk.ask, bytes(data), x_signature)
+
+    @app.get("/api/desk")
+    def desk_state() -> dict:
+        return {**desk.state(), "test_shop": SHOP_NAME, "test_balance_paise": shop.balance}
+
+    @app.post("/api/desk/people", dependencies=own)
+    def desk_person(body: PersonIn) -> dict:
+        desk.add_person(body.name, body.pin, body.by, body.by_pin)
+        return desk_state()
+
+    @app.post("/api/desk/apps", dependencies=own)
+    def desk_app(body: AppIn) -> dict:
+        return desk.add_service(body.name, body.unit, body.mode, body.by, body.by_pin)
+
+    @app.post("/api/desk/payments/{number}", dependencies=own)
+    def desk_decide(number: int, body: DecisionIn) -> dict:
+        return desk.decide(number, body.name, body.pin, body.approve)
+
+    @app.post("/api/desk/try", dependencies=own)
+    async def desk_try(body: TryIn) -> dict:
+        return await shop.pay(body.recipient, body.amount_paise)
 
     @app.get("/api/brake")
     def brake_state() -> dict:

@@ -96,3 +96,15 @@ export interface PullReview {
   existing: { address: string; missing: Guard[]; unconfirmed: Guard[] }[]; closed: string[]; unread: ({ message: string } & Loc)[];
   notes: string[]; changed: string[]; patch: string; fixed: boolean; ways: number; comment: string;
 }
+
+export interface DeskPayment {
+  id: number; app: string; request: string; amount_paise: number | null; who: string | null; fields: Record<string, string>;
+  state: "waiting" | "approved" | "rejected" | "sent" | "expired"; needed: number; reasons: string[]; by_rule: boolean; created_ms: number;
+  approved_by: string[]; refused_by: string[];
+}
+export interface DeskState {
+  people: string[]; apps: { id: string; name: string; unit: string; mode: "always" | "unusual" }[]; waiting: DeskPayment[]; done: DeskPayment[];
+  two_people_from_paise: number; log: ({ id: number; at: number; seal: string; what: string } & Record<string, unknown>)[]; log_intact: boolean;
+  test_shop: string; test_balance_paise: number;
+}
+export interface ShopReply { paid: boolean; message: string; balance_paise: number }

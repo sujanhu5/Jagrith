@@ -3561,6 +3561,16 @@
      ],
      "chosen": true,
      "kind": "authentication"
+    },
+    {
+     "function": "require_service_key",
+     "file": "payout_service/main.py",
+     "line": 22,
+     "reasons": [
+      "Used 1 time as a FastAPI dependency."
+     ],
+     "chosen": true,
+     "kind": "authentication"
     }
    ],
    "notes": [
@@ -4590,6 +4600,16 @@
      ],
      "chosen": true,
      "kind": "authentication"
+    },
+    {
+     "function": "require_service_key",
+     "file": "payout_service/main.py",
+     "line": 22,
+     "reasons": [
+      "Used 1 time as a FastAPI dependency."
+     ],
+     "chosen": true,
+     "kind": "authentication"
     }
    ],
    "notes": [
@@ -5577,7 +5597,7 @@
     {
      "name": "test_server/moneypath_guards.py",
      "new": true,
-     "patch": "--- /dev/null\n+++ b/test_server/moneypath_guards.py\n@@ -0,0 +1,108 @@\n+\"\"\"Payment checks added by MoneyPath.\n+\n+They refuse every payment until these are set in the environment (32 characters or more):\n+  MONEYPATH_LOGIN_TOKEN   what callers must send to log in\n+  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver\n+\n+The approver signs one exact request, for ten minutes and one use:\n+  python moneypath_guards.py POST /address body.json\n+\"\"\"\n+import hashlib\n+import hmac\n+import json\n+import os\n+import sqlite3\n+import sys\n+import time\n+import uuid\n+from decimal import Decimal, InvalidOperation\n+\n+from fastapi import HTTPException, Request\n+\n+\n+def _key(name: str) -> bytes:\n+    value = os.environ.get(name, \"\")\n+    if len(value) < 32:\n+        raise HTTPException(503, f\"{name} is not set, so this payment is refused\")\n+    return value.encode()\n+\n+\n+def moneypath_login(request: Request) -> None:\n+    \"\"\"Refuses callers who do not send: Authorization: Bearer <MONEYPATH_LOGIN_TOKEN>\"\"\"\n+    given = request.headers.get(\"Authorization\", \"\").removeprefix(\"Bearer \")\n+    if not hmac.compare_digest(given.encode(), _key(\"MONEYPATH_LOGIN_TOKEN\")):\n+        raise HTTPException(401, \"Log in before moving money\")\n+\n+\n+LARGEST_AMOUNT = 5000000  # in the same units as the amounts this project receives\n+\n+\n+def _number(value: object) -> Decimal:\n+    try:\n+        number = Decimal(str(value))\n+    except InvalidOperation:\n+        raise HTTPException(422, \"The amount is missing or is not a number\") from None\n+    if isinstance(value, bool) or not number.is_finite() or number <= 0:\n+        raise HTTPException(422, \"The amount must be above zero\")\n+    return number\n+\n+\n+async def _body(request: Request) -> dict:\n+    try:\n+        data = json.loads(await request.body())\n+    except ValueError:\n+        raise HTTPException(422, \"The request body is not JSON\") from None\n+    if not isinstance(data, dict):\n+        raise HTTPException(422, \"The request body must be an object\")\n+    return data\n+\n+\n+async def moneypath_amount_limit_amount_paise(request: Request) -> None:\n+    \"\"\"Refuses more than LARGEST_AMOUNT. Reads amount_paise from the request body.\"\"\"\n+    amount = _number((await _body(request)).get(\"amount_paise\"))\n+    if amount > LARGEST_AMOUNT:\n+        raise HTTPException(422, \"The amount is above the limit\")\n+\n+\n+def _sign(method: str, address: str, body: bytes, number: str, expires: str) -> str:\n+    exact = \"\\n\".join([method, address, hashlib.sha256(body).hexdigest(), number, expires])\n+    return hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), exact.encode(), hashlib.sha256).hexdigest()\n+\n+\n+def _use_once(number: str) -> None:\n+    \"\"\"An approval works one time. The database refuses the same number twice, even at the same moment.\"\"\"\n+    store = sqlite3.connect(os.environ.get(\"MONEYPATH_APPROVAL_DB\", \"moneypath_approvals.db\"), timeout=10)\n+    try:\n+        with store:\n+            store.execute(\"CREATE TABLE IF NOT EXISTS used (number TEXT PRIMARY KEY)\")\n+            store.execute(\"INSERT INTO used VALUES (?)\", (number,))\n+    except sqlite3.IntegrityError:\n+        raise HTTPException(409, \"This approval was already used\") from None\n+    finally:\n+        store.close()\n+\n+\n+async def moneypath_approval(request: Request) -> None:\n+    \"\"\"Refuses unless X-Approval was signed for exactly this address and body, is recent, and is unused.\"\"\"\n+    given = request.headers.get(\"X-Approval\", \"\")\n+    if given.count(\".\") != 2:\n+        raise HTTPException(403, \"This payment has not been approved\")\n+    number, expires, signature = given.split(\".\")\n+    address = request.url.path + (f\"?{request.url.query}\" if request.url.query else \"\")\n+    wanted = _sign(request.method, address, await request.body(), number, expires)\n+    if not hmac.compare_digest(signature.encode(), wanted.encode()):\n+        raise HTTPException(403, \"This approval is not for this payment\")\n+    if not expires.isdigit() or int(expires) < time.time():\n+        raise HTTPException(403, \"This approval has expired\")\n+    _use_once(number)\n+\n+\n+if __name__ == \"__main__\":  # the approver runs this, on a computer that holds the key\n+    if len(sys.argv) not in (3, 4):\n+        raise SystemExit(\"Use: python moneypath_guards.py METHOD /address [body.json]\")\n+    content = b\"\"\n+    if len(sys.argv) == 4:\n+        with open(sys.argv[3], \"rb\") as file:\n+            content = file.read()\n+    fresh, until = uuid.uuid4().hex, str(int(time.time()) + 600)\n+    print(f\"X-Approval: {fresh}.{until}.{_sign(sys.argv[1].upper(), sys.argv[2], content, fresh, until)}\")\n"
+     "patch": "--- /dev/null\n+++ b/test_server/moneypath_guards.py\n@@ -0,0 +1,140 @@\n+\"\"\"Payment checks added by MoneyPath.\n+\n+They refuse every payment until these are set in the environment (32 characters or more):\n+  MONEYPATH_LOGIN_TOKEN   what callers must send to log in\n+  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver\n+\n+Best: connect it to the approval desk in MoneyPath, which gives you these values. Then nothing else changes:\n+  MONEYPATH_DESK=127.0.0.1:8787, MONEYPATH_DESK_APP=..., MONEYPATH_APPROVAL_KEY=...\n+\n+Without the desk, the approver signs one exact request, for ten minutes and one use:\n+  python moneypath_guards.py POST /address body.json\n+\"\"\"\n+import base64\n+import hashlib\n+import hmac\n+import json\n+import os\n+import sqlite3\n+import sys\n+import time\n+import urllib.request\n+import uuid\n+from decimal import Decimal, InvalidOperation\n+\n+from fastapi import HTTPException, Request\n+from starlette.concurrency import run_in_threadpool\n+\n+\n+def _key(name: str) -> bytes:\n+    value = os.environ.get(name, \"\")\n+    if len(value) < 32:\n+        raise HTTPException(503, f\"{name} is not set, so this payment is refused\")\n+    return value.encode()\n+\n+\n+def moneypath_login(request: Request) -> None:\n+    \"\"\"Refuses callers who do not send: Authorization: Bearer <MONEYPATH_LOGIN_TOKEN>\"\"\"\n+    given = request.headers.get(\"Authorization\", \"\").removeprefix(\"Bearer \")\n+    if not hmac.compare_digest(given.encode(), _key(\"MONEYPATH_LOGIN_TOKEN\")):\n+        raise HTTPException(401, \"Log in before moving money\")\n+\n+\n+LARGEST_AMOUNT = 5000000  # in the same units as the amounts this project receives\n+\n+\n+def _number(value: object) -> Decimal:\n+    try:\n+        number = Decimal(str(value))\n+    except InvalidOperation:\n+        raise HTTPException(422, \"The amount is missing or is not a number\") from None\n+    if isinstance(value, bool) or not number.is_finite() or number <= 0:\n+        raise HTTPException(422, \"The amount must be above zero\")\n+    return number\n+\n+\n+async def _body(request: Request) -> dict:\n+    try:\n+        data = json.loads(await request.body())\n+    except ValueError:\n+        raise HTTPException(422, \"The request body is not JSON\") from None\n+    if not isinstance(data, dict):\n+        raise HTTPException(422, \"The request body must be an object\")\n+    return data\n+\n+\n+async def moneypath_amount_limit_amount_paise(request: Request) -> None:\n+    \"\"\"Refuses more than LARGEST_AMOUNT. Reads amount_paise from the request body.\"\"\"\n+    amount = _number((await _body(request)).get(\"amount_paise\"))\n+    if amount > LARGEST_AMOUNT:\n+        raise HTTPException(422, \"The amount is above the limit\")\n+\n+\n+def _sign(method: str, address: str, body: bytes, number: str, expires: str) -> str:\n+    exact = \"\\n\".join([method, address, hashlib.sha256(body).hexdigest(), number, expires])\n+    return hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), exact.encode(), hashlib.sha256).hexdigest()\n+\n+\n+def _use_once(number: str) -> None:\n+    \"\"\"An approval works one time. The database refuses the same number twice, even at the same moment.\"\"\"\n+    store = sqlite3.connect(os.environ.get(\"MONEYPATH_APPROVAL_DB\", \"moneypath_approvals.db\"), timeout=10)\n+    try:\n+        with store:\n+            store.execute(\"CREATE TABLE IF NOT EXISTS used (number TEXT PRIMARY KEY)\")\n+            store.execute(\"INSERT INTO used VALUES (?)\", (number,))\n+    except sqlite3.IntegrityError:\n+        raise HTTPException(409, \"This approval was already used\") from None\n+    finally:\n+        store.close()\n+\n+\n+def _post(url: str, data: bytes, headers: dict) -> dict:\n+    with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=10) as reply:\n+        return json.loads(reply.read(100_000))\n+\n+\n+def _ask_desk(method: str, address: str, body: bytes) -> str:\n+    \"\"\"Ask the MoneyPath approval desk. Ordinary payments get a signed yes at once, others wait for a person.\"\"\"\n+    asked = json.dumps({\"service\": os.environ.get(\"MONEYPATH_DESK_APP\", \"\"), \"at\": int(time.time()), \"method\": method,\n+                        \"address\": address, \"body\": base64.b64encode(body).decode()}).encode()\n+    proof = hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), b\"ask\\n\" + asked, hashlib.sha256).hexdigest()\n+    headers = {\"Content-Type\": \"application/json\", \"X-Signature\": proof}\n+    desk = os.environ.get(\"MONEYPATH_DESK\", \"\")\n+    try:\n+        if os.environ.get(\"MONEYPATH_DESK_HTTPS\") == \"1\":\n+            answer = _post(f\"https://{desk}/api/desk/ask\", asked, headers)\n+        else:\n+            answer = _post(f\"http://{desk}/api/desk/ask\", asked, headers)\n+    except (OSError, ValueError):\n+        raise HTTPException(503, \"The approval desk did not answer, so this payment is refused\") from None\n+    if not answer.get(\"approval\"):\n+        raise HTTPException(403, answer.get(\"message\", \"This payment has not been approved\"))\n+    return str(answer[\"approval\"])\n+\n+\n+async def moneypath_approval(request: Request) -> None:\n+    \"\"\"Refuses unless there is an approval signed for exactly this address and body, recent and unused.\"\"\"\n+    given = request.headers.get(\"X-Approval\", \"\")\n+    address = request.url.path + (f\"?{request.url.query}\" if request.url.query else \"\")\n+    if not given and os.environ.get(\"MONEYPATH_DESK\"):\n+        given = await run_in_threadpool(_ask_desk, request.method, address, await request.body())\n+    if given.count(\".\") != 2:\n+        raise HTTPException(403, \"This payment has not been approved\")\n+    number, expires, signature = given.split(\".\")\n+    wanted = _sign(request.method, address, await request.body(), number, expires)\n+    if not hmac.compare_digest(signature.encode(), wanted.encode()):\n+        raise HTTPException(403, \"This approval is not for this payment\")\n+    if not expires.isdigit() or int(expires) < time.time():\n+        raise HTTPException(403, \"This approval has expired\")\n+    _use_once(number)\n+\n+\n+if __name__ == \"__main__\":  # the approver runs this, on a computer that holds the key\n+    if len(sys.argv) not in (3, 4):\n+        raise SystemExit(\"Use: python moneypath_guards.py METHOD /address [body.json]\")\n+    content = b\"\"\n+    if len(sys.argv) == 4:\n+        with open(sys.argv[3], \"rb\") as file:\n+            content = file.read()\n+    fresh, until = uuid.uuid4().hex, str(int(time.time()) + 600)\n+    print(f\"X-Approval: {fresh}.{until}.{_sign(sys.argv[1].upper(), sys.argv[2], content, fresh, until)}\")\n"
     }
    ],
    "added": [
@@ -5738,7 +5758,7 @@
   "changed": [
    "main.py"
   ],
-  "patch": "--- a/main.py\n+++ b/main.py\n@@ -2,4 +2,5 @@\n from fastapi import Depends, FastAPI, Header, HTTPException\n from pydantic import BaseModel\n+from moneypath_guards import moneypath_amount_limit, moneypath_approval\n \n app = FastAPI()\n@@ -66,5 +67,5 @@\n \n \n-@app.post(\"/refund/quick\")\n+@app.post(\"/refund/quick\", dependencies=[Depends(get_current_user), Depends(moneypath_amount_limit), Depends(moneypath_approval)])\n def quick_refund(body: Money):\n     \"\"\"Support asked for faster refunds.\"\"\"\n--- /dev/null\n+++ b/moneypath_guards.py\n@@ -0,0 +1,100 @@\n+\"\"\"Payment checks added by MoneyPath.\n+\n+They refuse every payment until these are set in the environment (32 characters or more):\n+  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver\n+\n+The approver signs one exact request, for ten minutes and one use:\n+  python moneypath_guards.py POST /address body.json\n+\"\"\"\n+import hashlib\n+import hmac\n+import json\n+import os\n+import sqlite3\n+import sys\n+import time\n+import uuid\n+from decimal import Decimal, InvalidOperation\n+\n+from fastapi import HTTPException, Request\n+\n+\n+def _key(name: str) -> bytes:\n+    value = os.environ.get(name, \"\")\n+    if len(value) < 32:\n+        raise HTTPException(503, f\"{name} is not set, so this payment is refused\")\n+    return value.encode()\n+\n+\n+LARGEST_AMOUNT = 5000000  # in the same units as the amounts this project receives\n+\n+\n+def _number(value: object) -> Decimal:\n+    try:\n+        number = Decimal(str(value))\n+    except InvalidOperation:\n+        raise HTTPException(422, \"The amount is missing or is not a number\") from None\n+    if isinstance(value, bool) or not number.is_finite() or number <= 0:\n+        raise HTTPException(422, \"The amount must be above zero\")\n+    return number\n+\n+\n+async def _body(request: Request) -> dict:\n+    try:\n+        data = json.loads(await request.body())\n+    except ValueError:\n+        raise HTTPException(422, \"The request body is not JSON\") from None\n+    if not isinstance(data, dict):\n+        raise HTTPException(422, \"The request body must be an object\")\n+    return data\n+\n+\n+async def moneypath_amount_limit(request: Request) -> None:\n+    \"\"\"Refuses more than LARGEST_AMOUNT. Reads amount from the request body.\"\"\"\n+    amount = _number((await _body(request)).get(\"amount\"))\n+    if amount > LARGEST_AMOUNT:\n+        raise HTTPException(422, \"The amount is above the limit\")\n+\n+\n+def _sign(method: str, address: str, body: bytes, number: str, expires: str) -> str:\n+    exact = \"\\n\".join([method, address, hashlib.sha256(body).hexdigest(), number, expires])\n+    return hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), exact.encode(), hashlib.sha256).hexdigest()\n+\n+\n+def _use_once(number: str) -> None:\n+    \"\"\"An approval works one time. The database refuses the same number twice, even at the same moment.\"\"\"\n+    store = sqlite3.connect(os.environ.get(\"MONEYPATH_APPROVAL_DB\", \"moneypath_approvals.db\"), timeout=10)\n+    try:\n+        with store:\n+            store.execute(\"CREATE TABLE IF NOT EXISTS used (number TEXT PRIMARY KEY)\")\n+            store.execute(\"INSERT INTO used VALUES (?)\", (number,))\n+    except sqlite3.IntegrityError:\n+        raise HTTPException(409, \"This approval was already used\") from None\n+    finally:\n+        store.close()\n+\n+\n+async def moneypath_approval(request: Request) -> None:\n+    \"\"\"Refuses unless X-Approval was signed for exactly this address and body, is recent, and is unused.\"\"\"\n+    given = request.headers.get(\"X-Approval\", \"\")\n+    if given.count(\".\") != 2:\n+        raise HTTPException(403, \"This payment has not been approved\")\n+    number, expires, signature = given.split(\".\")\n+    address = request.url.path + (f\"?{request.url.query}\" if request.url.query else \"\")\n+    wanted = _sign(request.method, address, await request.body(), number, expires)\n+    if not hmac.compare_digest(signature.encode(), wanted.encode()):\n+        raise HTTPException(403, \"This approval is not for this payment\")\n+    if not expires.isdigit() or int(expires) < time.time():\n+        raise HTTPException(403, \"This approval has expired\")\n+    _use_once(number)\n+\n+\n+if __name__ == \"__main__\":  # the approver runs this, on a computer that holds the key\n+    if len(sys.argv) not in (3, 4):\n+        raise SystemExit(\"Use: python moneypath_guards.py METHOD /address [body.json]\")\n+    content = b\"\"\n+    if len(sys.argv) == 4:\n+        with open(sys.argv[3], \"rb\") as file:\n+            content = file.read()\n+    fresh, until = uuid.uuid4().hex, str(int(time.time()) + 600)\n+    print(f\"X-Approval: {fresh}.{until}.{_sign(sys.argv[1].upper(), sys.argv[2], content, fresh, until)}\")\n",
+  "patch": "--- a/main.py\n+++ b/main.py\n@@ -2,4 +2,5 @@\n from fastapi import Depends, FastAPI, Header, HTTPException\n from pydantic import BaseModel\n+from moneypath_guards import moneypath_amount_limit, moneypath_approval\n \n app = FastAPI()\n@@ -66,5 +67,5 @@\n \n \n-@app.post(\"/refund/quick\")\n+@app.post(\"/refund/quick\", dependencies=[Depends(get_current_user), Depends(moneypath_amount_limit), Depends(moneypath_approval)])\n def quick_refund(body: Money):\n     \"\"\"Support asked for faster refunds.\"\"\"\n--- /dev/null\n+++ b/moneypath_guards.py\n@@ -0,0 +1,132 @@\n+\"\"\"Payment checks added by MoneyPath.\n+\n+They refuse every payment until these are set in the environment (32 characters or more):\n+  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver\n+\n+Best: connect it to the approval desk in MoneyPath, which gives you these values. Then nothing else changes:\n+  MONEYPATH_DESK=127.0.0.1:8787, MONEYPATH_DESK_APP=..., MONEYPATH_APPROVAL_KEY=...\n+\n+Without the desk, the approver signs one exact request, for ten minutes and one use:\n+  python moneypath_guards.py POST /address body.json\n+\"\"\"\n+import base64\n+import hashlib\n+import hmac\n+import json\n+import os\n+import sqlite3\n+import sys\n+import time\n+import urllib.request\n+import uuid\n+from decimal import Decimal, InvalidOperation\n+\n+from fastapi import HTTPException, Request\n+from starlette.concurrency import run_in_threadpool\n+\n+\n+def _key(name: str) -> bytes:\n+    value = os.environ.get(name, \"\")\n+    if len(value) < 32:\n+        raise HTTPException(503, f\"{name} is not set, so this payment is refused\")\n+    return value.encode()\n+\n+\n+LARGEST_AMOUNT = 5000000  # in the same units as the amounts this project receives\n+\n+\n+def _number(value: object) -> Decimal:\n+    try:\n+        number = Decimal(str(value))\n+    except InvalidOperation:\n+        raise HTTPException(422, \"The amount is missing or is not a number\") from None\n+    if isinstance(value, bool) or not number.is_finite() or number <= 0:\n+        raise HTTPException(422, \"The amount must be above zero\")\n+    return number\n+\n+\n+async def _body(request: Request) -> dict:\n+    try:\n+        data = json.loads(await request.body())\n+    except ValueError:\n+        raise HTTPException(422, \"The request body is not JSON\") from None\n+    if not isinstance(data, dict):\n+        raise HTTPException(422, \"The request body must be an object\")\n+    return data\n+\n+\n+async def moneypath_amount_limit(request: Request) -> None:\n+    \"\"\"Refuses more than LARGEST_AMOUNT. Reads amount from the request body.\"\"\"\n+    amount = _number((await _body(request)).get(\"amount\"))\n+    if amount > LARGEST_AMOUNT:\n+        raise HTTPException(422, \"The amount is above the limit\")\n+\n+\n+def _sign(method: str, address: str, body: bytes, number: str, expires: str) -> str:\n+    exact = \"\\n\".join([method, address, hashlib.sha256(body).hexdigest(), number, expires])\n+    return hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), exact.encode(), hashlib.sha256).hexdigest()\n+\n+\n+def _use_once(number: str) -> None:\n+    \"\"\"An approval works one time. The database refuses the same number twice, even at the same moment.\"\"\"\n+    store = sqlite3.connect(os.environ.get(\"MONEYPATH_APPROVAL_DB\", \"moneypath_approvals.db\"), timeout=10)\n+    try:\n+        with store:\n+            store.execute(\"CREATE TABLE IF NOT EXISTS used (number TEXT PRIMARY KEY)\")\n+            store.execute(\"INSERT INTO used VALUES (?)\", (number,))\n+    except sqlite3.IntegrityError:\n+        raise HTTPException(409, \"This approval was already used\") from None\n+    finally:\n+        store.close()\n+\n+\n+def _post(url: str, data: bytes, headers: dict) -> dict:\n+    with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=10) as reply:\n+        return json.loads(reply.read(100_000))\n+\n+\n+def _ask_desk(method: str, address: str, body: bytes) -> str:\n+    \"\"\"Ask the MoneyPath approval desk. Ordinary payments get a signed yes at once, others wait for a person.\"\"\"\n+    asked = json.dumps({\"service\": os.environ.get(\"MONEYPATH_DESK_APP\", \"\"), \"at\": int(time.time()), \"method\": method,\n+                        \"address\": address, \"body\": base64.b64encode(body).decode()}).encode()\n+    proof = hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), b\"ask\\n\" + asked, hashlib.sha256).hexdigest()\n+    headers = {\"Content-Type\": \"application/json\", \"X-Signature\": proof}\n+    desk = os.environ.get(\"MONEYPATH_DESK\", \"\")\n+    try:\n+        if os.environ.get(\"MONEYPATH_DESK_HTTPS\") == \"1\":\n+            answer = _post(f\"https://{desk}/api/desk/ask\", asked, headers)\n+        else:\n+            answer = _post(f\"http://{desk}/api/desk/ask\", asked, headers)\n+    except (OSError, ValueError):\n+        raise HTTPException(503, \"The approval desk did not answer, so this payment is refused\") from None\n+    if not answer.get(\"approval\"):\n+        raise HTTPException(403, answer.get(\"message\", \"This payment has not been approved\"))\n+    return str(answer[\"approval\"])\n+\n+\n+async def moneypath_approval(request: Request) -> None:\n+    \"\"\"Refuses unless there is an approval signed for exactly this address and body, recent and unused.\"\"\"\n+    given = request.headers.get(\"X-Approval\", \"\")\n+    address = request.url.path + (f\"?{request.url.query}\" if request.url.query else \"\")\n+    if not given and os.environ.get(\"MONEYPATH_DESK\"):\n+        given = await run_in_threadpool(_ask_desk, request.method, address, await request.body())\n+    if given.count(\".\") != 2:\n+        raise HTTPException(403, \"This payment has not been approved\")\n+    number, expires, signature = given.split(\".\")\n+    wanted = _sign(request.method, address, await request.body(), number, expires)\n+    if not hmac.compare_digest(signature.encode(), wanted.encode()):\n+        raise HTTPException(403, \"This approval is not for this payment\")\n+    if not expires.isdigit() or int(expires) < time.time():\n+        raise HTTPException(403, \"This approval has expired\")\n+    _use_once(number)\n+\n+\n+if __name__ == \"__main__\":  # the approver runs this, on a computer that holds the key\n+    if len(sys.argv) not in (3, 4):\n+        raise SystemExit(\"Use: python moneypath_guards.py METHOD /address [body.json]\")\n+    content = b\"\"\n+    if len(sys.argv) == 4:\n+        with open(sys.argv[3], \"rb\") as file:\n+            content = file.read()\n+    fresh, until = uuid.uuid4().hex, str(int(time.time()) + 600)\n+    print(f\"X-Approval: {fresh}.{until}.{_sign(sys.argv[1].upper(), sys.argv[2], content, fresh, until)}\")\n",
   "fixed": true,
   "ways": 2,
   "name": "quickpay (made up)",
@@ -5763,5 +5783,173 @@
   "title": "Show the account name with the balance",
   "headline": "This change opens no new way to move money",
   "comment": "<!-- moneypath-review -->\n## This change opens no new way to move money\n\n<sub>Changed files: 1. Addresses that reach money: 1. MoneyPath reads code and never runs it.</sub>\n"
+ },
+ "deskNew": {
+  "people": [],
+  "apps": [
+   {
+    "id": "00000000",
+    "name": "Test shop",
+    "unit": "paise",
+    "mode": "unusual"
+   }
+  ],
+  "waiting": [
+   {
+    "id": 2,
+    "app": "Test shop",
+    "request": "POST /pay",
+    "amount_paise": 3200000,
+    "who": "Meera Logistics",
+    "fields": {
+     "recipient": "Meera Logistics",
+     "amount_paise": "3200000"
+    },
+    "state": "waiting",
+    "needed": 2,
+    "reasons": [
+     "Rs 32,000 is at or above the large payout line of Rs 25,000."
+    ],
+    "by_rule": false,
+    "created_ms": 0,
+    "approved_by": [],
+    "refused_by": []
+   }
+  ],
+  "done": [
+   {
+    "id": 1,
+    "app": "Test shop",
+    "request": "POST /pay",
+    "amount_paise": 180000,
+    "who": "Asha Traders",
+    "fields": {
+     "recipient": "Asha Traders",
+     "amount_paise": "180000"
+    },
+    "state": "sent",
+    "needed": 1,
+    "reasons": [],
+    "by_rule": true,
+    "created_ms": 0,
+    "approved_by": [],
+    "refused_by": []
+   }
+  ],
+  "two_people_from_paise": 2500000,
+  "log": [
+   {
+    "amount": "Rs 32,000",
+    "app": "Test shop",
+    "payment": 2,
+    "what": "waiting for a person",
+    "who": "Meera Logistics",
+    "id": 2,
+    "at": 0,
+    "seal": "000000000000"
+   },
+   {
+    "amount": "Rs 1,800",
+    "app": "Test shop",
+    "payment": 1,
+    "what": "approved by the rules",
+    "who": "Asha Traders",
+    "id": 1,
+    "at": 0,
+    "seal": "000000000000"
+   }
+  ],
+  "log_intact": true,
+  "test_shop": "Test shop",
+  "test_balance_paise": 49820000
+ },
+ "desk": {
+  "people": [
+   "Ravi"
+  ],
+  "apps": [
+   {
+    "id": "00000000",
+    "name": "Test shop",
+    "unit": "paise",
+    "mode": "unusual"
+   }
+  ],
+  "waiting": [
+   {
+    "id": 2,
+    "app": "Test shop",
+    "request": "POST /pay",
+    "amount_paise": 3200000,
+    "who": "Meera Logistics",
+    "fields": {
+     "recipient": "Meera Logistics",
+     "amount_paise": "3200000"
+    },
+    "state": "waiting",
+    "needed": 2,
+    "reasons": [
+     "Rs 32,000 is at or above the large payout line of Rs 25,000."
+    ],
+    "by_rule": false,
+    "created_ms": 0,
+    "approved_by": [],
+    "refused_by": []
+   }
+  ],
+  "done": [
+   {
+    "id": 1,
+    "app": "Test shop",
+    "request": "POST /pay",
+    "amount_paise": 180000,
+    "who": "Asha Traders",
+    "fields": {
+     "recipient": "Asha Traders",
+     "amount_paise": "180000"
+    },
+    "state": "sent",
+    "needed": 1,
+    "reasons": [],
+    "by_rule": true,
+    "created_ms": 0,
+    "approved_by": [],
+    "refused_by": []
+   }
+  ],
+  "two_people_from_paise": 2500000,
+  "log": [
+   {
+    "by": "first setup",
+    "person": "Ravi",
+    "what": "person added",
+    "id": 3,
+    "at": 0,
+    "seal": "000000000000"
+   },
+   {
+    "amount": "Rs 32,000",
+    "app": "Test shop",
+    "payment": 2,
+    "what": "waiting for a person",
+    "who": "Meera Logistics",
+    "id": 2,
+    "at": 0,
+    "seal": "000000000000"
+   },
+   {
+    "amount": "Rs 1,800",
+    "app": "Test shop",
+    "payment": 1,
+    "what": "approved by the rules",
+    "who": "Asha Traders",
+    "id": 1,
+    "at": 0,
+    "seal": "000000000000"
+   }
+  ],
+  "log_intact": true,
+  "test_shop": "Test shop",
+  "test_balance_paise": 49820000
  }
 }

@@ -14,6 +14,8 @@ Open **Check my code** and give it a folder, a ZIP or a public GitHub link. It f
 
 **A pull request** on the same page shows what people would see on GitHub. The README has the eight lines that switch it on.
 
+**Approvals** is the other half: fixed apps ask there before money moves. The first time, enter your name and choose a PIN.
+
 ## Say this in one breath
 
 "MoneyPath checks each code or settings change and asks: can money now leave without the required approval? If yes, it blocks the change and shows the exact route."

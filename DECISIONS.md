@@ -47,3 +47,8 @@ Each entry: what was chosen, and why.
 43. **A pull request is compared with the point where its work started**, so newer work on the main branch is not blamed on it.
 44. **A change that MoneyPath can no longer read is blocked.** If it finds nothing it can read before or after, it says "not checked", never "safe".
 45. **Two engine changes came from a large real project.** A helper that returns a call to itself no longer sends the engine round for ever, and answers about the same helper with the same inputs are remembered. The full reports of all 124 benchmark cases and 12 projects were compared before and after the second change, and are identical.
+46. **The approval desk joins the brake, the permits and the fixes.** They were three separate demos. The rules decide what is unusual, people decide those, and the signed answer is checked by the file that a fix adds.
+47. **Ordinary payments are signed without a person, if the app is set to "unusual".** A person for every payment would make people click yes without reading.
+48. **The calling app changes nothing.** A waiting payment is refused with a number, and the same request works after approval. The yes is handed out once.
+49. **The desk uses a shared key for each app (HMAC), not a key pair.** It needs no extra package in somebody's project, and the engine can prove the check. The cost: whoever holds the app's key could sign for that app. The permit library shows the stronger way.
+50. **The very same payment within ten minutes waits for a person**, because it may be a double click. Found by running a repaired app.

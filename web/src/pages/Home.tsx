@@ -113,8 +113,8 @@ export function Home() {
         <div className="wrap flex flex-wrap items-end justify-between gap-8">
           <h2 className="display max-w-[16ch] text-[clamp(2rem,5vw,4rem)]">And if someone gets through anyway?</h2>
           <div className="max-w-[44ch]">
-            <p className="text-lg">Then the payment itself has to prove it was approved. A permit is a signed yes for one exact payout. Change the amount or the name, and it is worthless.</p>
-            <Link to="/permits" className={`${buttonLook("ink")} mt-5`}>Try to cheat a permit</Link>
+            <p className="text-lg">Then the payment itself has to prove it was approved. Ordinary payments get a signed yes at once, and unusual ones wait for a person. Each yes fits one exact payment.</p>
+            <Link to="/approvals" className={`${buttonLook("ink")} mt-5`}>Open the approval desk</Link>
           </div>
         </div>
       </section>

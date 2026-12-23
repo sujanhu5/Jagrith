@@ -12,6 +12,7 @@ HEAD = '''"""Payment checks added by MoneyPath.
 They refuse every payment until these are set in the environment (32 characters or more):
 {settings}
 {approve}"""
+import base64
 import hashlib
 import hmac
 import json
@@ -19,10 +20,12 @@ import os
 import sqlite3
 import sys
 import time
+import urllib.request
 import uuid
 from decimal import Decimal, InvalidOperation
 
 from fastapi import HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 
 def _key(name: str) -> bytes:
@@ -95,13 +98,39 @@ def _use_once(number: str) -> None:
         store.close()
 
 
+def _post(url: str, data: bytes, headers: dict) -> dict:
+    with urllib.request.urlopen(urllib.request.Request(url, data, headers), timeout=10) as reply:
+        return json.loads(reply.read(100_000))
+
+
+def _ask_desk(method: str, address: str, body: bytes) -> str:
+    """Ask the MoneyPath approval desk. Ordinary payments get a signed yes at once, others wait for a person."""
+    asked = json.dumps({"service": os.environ.get("MONEYPATH_DESK_APP", ""), "at": int(time.time()), "method": method,
+                        "address": address, "body": base64.b64encode(body).decode()}).encode()
+    proof = hmac.new(_key("MONEYPATH_APPROVAL_KEY"), b"ask\\n" + asked, hashlib.sha256).hexdigest()
+    headers = {"Content-Type": "application/json", "X-Signature": proof}
+    desk = os.environ.get("MONEYPATH_DESK", "")
+    try:
+        if os.environ.get("MONEYPATH_DESK_HTTPS") == "1":
+            answer = _post(f"https://{desk}/api/desk/ask", asked, headers)
+        else:
+            answer = _post(f"http://{desk}/api/desk/ask", asked, headers)
+    except (OSError, ValueError):
+        raise HTTPException(503, "The approval desk did not answer, so this payment is refused") from None
+    if not answer.get("approval"):
+        raise HTTPException(403, answer.get("message", "This payment has not been approved"))
+    return str(answer["approval"])
+
+
 async def moneypath_approval(request: Request) -> None:
-    """Refuses unless X-Approval was signed for exactly this address and body, is recent, and is unused."""
+    """Refuses unless there is an approval signed for exactly this address and body, recent and unused."""
     given = request.headers.get("X-Approval", "")
+    address = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    if not given and os.environ.get("MONEYPATH_DESK"):
+        given = await run_in_threadpool(_ask_desk, request.method, address, await request.body())
     if given.count(".") != 2:
         raise HTTPException(403, "This payment has not been approved")
     number, expires, signature = given.split(".")
-    address = request.url.path + (f"?{request.url.query}" if request.url.query else "")
     wanted = _sign(request.method, address, await request.body(), number, expires)
     if not hmac.compare_digest(signature.encode(), wanted.encode()):
         raise HTTPException(403, "This approval is not for this payment")
@@ -129,7 +158,9 @@ def write(login: bool, approval: bool, limits: dict[str, tuple[str, str]], large
         settings.append("  MONEYPATH_LOGIN_TOKEN   what callers must send to log in")
     if approval:
         settings.append("  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver")
-    how = ("\nThe approver signs one exact request, for ten minutes and one use:\n"
+    how = ("\nBest: connect it to the approval desk in MoneyPath, which gives you these values. Then nothing else changes:\n"
+           "  MONEYPATH_DESK=127.0.0.1:8787, MONEYPATH_DESK_APP=..., MONEYPATH_APPROVAL_KEY=...\n"
+           "\nWithout the desk, the approver signs one exact request, for ten minutes and one use:\n"
            "  python moneypath_guards.py POST /address body.json\n") if approval else ""
     out = HEAD.format(settings="\n".join(settings) or "  nothing: only the amount limit is used", approve=how)
     if login:
@@ -141,7 +172,8 @@ def write(login: bool, approval: bool, limits: dict[str, tuple[str, str]], large
     if approval:
         out += APPROVAL_CODE
     if not approval:  # keep the imports to what is used
-        for line in ("import hashlib\n", "import sqlite3\n", "import sys\n", "import time\n", "import uuid\n"):
+        for line in ("import base64\n", "import hashlib\n", "import sqlite3\n", "import sys\n", "import time\n",
+                     "import urllib.request\n", "import uuid\n", "from starlette.concurrency import run_in_threadpool\n"):
             out = out.replace(line, "", 1)
     if not approval and not login:
         for line in ("import hmac\n", "import os\n"):
@@ -149,5 +181,5 @@ def write(login: bool, approval: bool, limits: dict[str, tuple[str, str]], large
         start, end = out.index("\n\ndef _key"), out.index("return value.encode()\n") + len("return value.encode()\n")
         out = out[:start] + out[end:]
     if not limits:
-        out = out.replace("import json\n", "", 1).replace("from decimal import Decimal, InvalidOperation\n", "", 1)
+        out = (out if approval else out.replace("import json\n", "", 1)).replace("from decimal import Decimal, InvalidOperation\n", "", 1)
     return out

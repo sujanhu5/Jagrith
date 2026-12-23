@@ -5,11 +5,12 @@
 - Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
+- Step 2 of 5: approval desk that joins the fixes, permits and brake
 - Step 1 of 5: pull request check without a setup file, as a GitHub Action, a command and a page
 - Check my code: folder, ZIP or GitHub link, automatic finding, fixes with a new scan, apply and undo
 
 ## In progress
-- The plan of five steps. Next is step 2: an approval screen that joins the fixes, permits and brake
+- The plan of five steps. Next is step 3: a test that proves each problem
 
 ## Next step
 - More outside projects, with expected answers written by someone else
