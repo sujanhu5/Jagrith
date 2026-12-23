@@ -50,6 +50,8 @@ How it avoids harm:
 
 The new checks live in one file, `moneypath_guards.py`. **They refuse every payment until you set their keys**, and every payment then needs a signed approval. If that does not suit your product, untick *Signed approval* and add only the login and the limit. Run your own tests before you use a fix.
 
+**Tried it on your own project?** Please say what it got wrong: [a 30 minute guide](docs/TRY_IT.md).
+
 ## Approve payments
 
 Open **Approvals**. Apps that MoneyPath has fixed ask here before money moves:

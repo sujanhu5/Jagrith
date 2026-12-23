@@ -1,0 +1,78 @@
+name: I tried MoneyPath on my project
+description: Tell us what it got right and wrong. Mistakes are the most useful part.
+title: "Feedback: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read this.** Do not write code, the project's name, the address of a live system, or details of a hole that is still open.
+        The steps are in [docs/TRY_IT.md](https://github.com/sujanhu5/Moneypath/blob/main/docs/TRY_IT.md).
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Framework
+      options: [FastAPI, Flask, Both, Something else]
+    validations:
+      required: true
+  - type: dropdown
+    id: first
+    attributes:
+      label: Did you write your own list before you scanned?
+      options: ["Yes", "No"]
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: About how many Python files?
+  - type: input
+    id: real
+    attributes:
+      label: How many addresses move money, on your own list?
+    validations:
+      required: true
+  - type: input
+    id: found
+    attributes:
+      label: How many of those did MoneyPath find?
+    validations:
+      required: true
+  - type: input
+    id: extra
+    attributes:
+      label: How many did it list that cannot move money?
+    validations:
+      required: true
+  - type: dropdown
+    id: unsafe
+    attributes:
+      label: Did it call an open address SAFE?
+      description: This is the worst mistake it can make.
+      options: ["No", "Yes", "Not sure"]
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Which logins, limits or approvals did it read wrongly?
+      description: Describe the pattern in your own words, such as "the login is in a decorator from another package".
+  - type: textarea
+    id: deeper
+    attributes:
+      label: Somebody else's money, and the same money twice
+      description: How many warnings were real, how many were false, and how many real cases did it miss?
+  - type: textarea
+    id: confusing
+    attributes:
+      label: What was confusing or did not work?
+  - type: textarea
+    id: use
+    attributes:
+      label: Would you use it on your pull requests? Why, or why not?
+  - type: dropdown
+    id: publish
+    attributes:
+      label: May these numbers be added to the published results, without your name?
+      options: ["No", "Yes"]
+    validations:
+      required: true

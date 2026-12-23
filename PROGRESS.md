@@ -13,7 +13,7 @@
 - Check my code: folder, ZIP or GitHub link, automatic finding, fixes with a new scan, apply and undo
 
 ## In progress
-- The plan of five steps. Next is step 5: let other developers judge it
+- Step 5 of 5: let other developers judge it. The guide (docs/TRY_IT.md) and the feedback form are ready, and nobody has answered yet
 
 ## Next step
 - More outside projects, with expected answers written by someone else
