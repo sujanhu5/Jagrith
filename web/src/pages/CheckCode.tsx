@@ -6,6 +6,7 @@ import { RouteGraph } from "../components/RouteGraph";
 import { Button, buttonLook, PageHead, Patch, Problem, Verdict } from "../components/ui";
 import { call, sendFile } from "../lib/api";
 import { pairs } from "../lib/graph";
+import { RISK } from "../lib/risks";
 import type { Candidate, CodeCheck, Door, Guard, Loc, Report } from "../lib/types";
 
 const CHECKS: [Guard, string, string][] = [
@@ -107,6 +108,29 @@ function Doors({ check, report }: { check: CodeCheck; report: Report }) {
         </ol>
         <p className="border-t border-line pt-3 text-quiet">{route.summary}</p>
       </div>
+    </section>
+  );
+}
+
+function Deeper({ check }: { check: CodeCheck }) {
+  const [at, setAt] = useState(0);
+  const risk = check.risks[at];
+  if (!check.doors.length) return null;
+  return (
+    <section className="mt-16 border-t-4 border-gold pt-6">
+      <h2 className="heading text-3xl">Whose money, and spent only once?</h2>
+      <p className="mt-3 max-w-[70ch]">A login, a limit and an approval do not answer these two. Can a logged-in person spend from somebody else's account? Can two requests at the same moment spend the same money?</p>
+      {!risk && <p className="mt-4 max-w-[70ch] border-l-4 border-gold pl-4">Nothing was found. That is not proof: this check still misses many real cases. <Link className="underline" to="/outside-code">See how it did on other people's code</Link></p>}
+      {risk && <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[25rem_minmax(0,1fr)] lg:gap-12">
+        <ul>{check.risks.map((r, i) => (
+          <li key={r.kind + r.door + r.file + r.line}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}
+            className={`w-full border-t border-l-4 border-t-line py-3 pr-2 pl-4 text-left transition-colors ${i === at ? "border-l-gold bg-sheet" : "border-l-transparent hover:bg-sheet"}`}>
+            <span className="block font-semibold">{RISK[r.kind]}</span><span className="code block [overflow-wrap:anywhere]">{r.door}</span></button></li>))}</ul>
+        <div className="min-w-0">
+          <p className="max-w-[70ch]">{risk.text}</p><p className="mt-2 max-w-[70ch]"><strong>What to do:</strong> {risk.advice}</p>
+          <div className="mt-4"><CodeView check={check.id} at={risk} /></div>
+          <p className="mt-3 text-quiet">MoneyPath does not fix these by itself, because only you know who may use which account.</p>
+        </div></div>}
     </section>
   );
 }
@@ -324,6 +348,7 @@ export function CheckCode() {
             {check.found.problem === "no_payout" && !report && <NoAnswer check={check} />}
             {report && <div className="mt-8" aria-live="polite"><Verdict status={report.result} note={`Scanned in ${check.scan_ms} ms`} /></div>}
             {report && <Doors key={`d${round}`} check={check} report={report} />}
+            {report && <Deeper key={`r${round}`} check={check} />}
             {report && report.issues.length > 0 && (
               <details className="mt-10 border-y border-line"><summary className="flex min-h-12 items-center font-semibold">Parts MoneyPath could not read ({report.issues.length})</summary>
                 <ul className="pb-4">{report.issues.map((i) => <li key={i.message + i.file + i.line} className="border-t border-line py-2">{i.message} <span className="code text-quiet">{i.file}:{i.line}</span></li>)}</ul></details>)}

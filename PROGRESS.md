@@ -5,6 +5,7 @@
 - Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
+- Two deeper checks: spending somebody else's money, and spending the same money twice. In Check my code and in pull requests, as warnings
 - Step 4 of 5: Flask, with logins, fixes and proof tests, tried on five outside projects
 - Step 3 of 5: tests that prove each hole, before and after a fix
 - Step 2 of 5: approval desk that joins the fixes, permits and brake
@@ -18,6 +19,7 @@
 - More outside projects, with expected answers written by someone else
 
 ## Known problems
+- The two deeper checks miss a lot: calls through several services, refunds tracked by a status, and money sent out before the balance changes (1 of 6 and 11 of 18 found)
 - Misses H008, H009, R009 and false blocks H026, D054 (see benchmark/results/RESULTS.md)
 - A login that is optional in one place and required in another is read as missing (outside project I)
 - Python 3.12 f-strings with nested quotes cannot be read on Python 3.11. Those files are reported, and the answer is not SAFE

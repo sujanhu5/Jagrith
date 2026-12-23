@@ -38,6 +38,8 @@ for the app. One project's own Compose file was copied to the usual name.
 
 - `first_outside_flask_run.json` five Flask projects, first scan, engine frozen, and no setup written: the money functions had to be found too.
 - `outside_flask_today.json` the same five now. Not a clean test.
+- `first_outside_risks_run.json` whose money, and can it be spent twice: all fourteen projects, first scan, made by `outside_risks.py`. The detector's fingerprint is in the same commit as that of the expected answers. The builder had read these projects before, for the earlier tests, so they were not new to them.
+- `outside_risks_today.json` the same, after fixing causes. Not a clean test.
 
 Two of the extra addresses flagged in project A look real: a doubly encoded slash in a path value passes a forwarding
 gateway and becomes a deeper address. This was checked with toy code, not on that project. The expected answers had

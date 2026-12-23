@@ -99,6 +99,8 @@ When a change opens a new way to move money, the check fails and marks the exact
 
 It reads both versions as text and never runs them. It needs read access only, and no secrets.
 
+It also warns, without blocking, when a change lets a logged-in person spend from somebody else's account, or lets the same money be spent twice.
+
 You can try it without GitHub: open **Check my code**, then **A pull request**, and choose an example or paste a link. Or compare two folders:
 
 ```powershell
@@ -207,6 +209,16 @@ MoneyPath then read public projects from GitHub that move money. It never ran th
 ![The first try beside the later one](docs/screenshots/outside-code.png)
 
 **Flask, with no setup.** For five more projects, built with Flask, MoneyPath also had to find the money functions by itself. The first try found **7 of 8** ways to the money and called no unsafe project safe, but flagged 8 addresses too many. The miss was a project in Spanish. After fixing the causes it finds all 8 in these same projects, which is no longer a fair test.
+
+**Two harder questions.** A login, a limit and an approval do not say whose money is spent, or whether it can be spent twice. MoneyPath now looks for both, and was tried on all fourteen projects:
+
+| Mistake | First try | After fixes, same projects |
+| --- | --- | --- |
+| A logged-in person can spend from somebody else's account | **0 of 6** | 1 of 6 |
+| Two requests at once can spend the same money | **4 of 18** | 11 of 18 |
+| False alarms | 1 | 0 |
+
+It still misses most cases of the first kind, mainly calls that pass through several services. So these findings **warn and never block**, and an empty list proves nothing.
 
 Project names are left out, because it would be unfair to list strangers' weak spots in public.
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { call } from "../lib/api";
 import type { Guard, PullReview } from "../lib/types";
+import { RISK } from "../lib/risks";
 import { Button, Patch, Problem } from "./ui";
 
 const WORKFLOW = `name: MoneyPath
@@ -52,6 +53,10 @@ function Review({ r }: { r: PullReview }) {
             {d.why && <p className="mt-2 text-quiet">{d.why}</p>}
           </section>
         ))}
+        {r.risks.length > 0 && <section className="border-t-4 border-gold pt-4"><h3 className="heading text-xl">Worth a look</h3>
+          <p className="mt-1 text-quiet">These do not block the change. MoneyPath reads the code and can be wrong here.</p>
+          <ul>{r.risks.map((x) => <li key={x.kind + x.door} className="mt-4"><p><strong>{RISK[x.kind]}</strong> <span className="code [overflow-wrap:anywhere]">{x.door}</span></p>
+            <p className="mt-1">{x.text}</p><p className="mt-1">{x.advice}</p><p className="code mt-1 text-quiet">{x.file}, line {x.line}</p></li>)}</ul></section>}
         {r.unread.length > 0 && <section><h3 className="heading text-lg">MoneyPath cannot read this, so it cannot say that the change is safe</h3>
           <ul className="mt-2 list-disc pl-6">{r.unread.map((u) => <li key={u.message + u.file + u.line}>{u.message} {u.file && <span className="code text-quiet">{u.file}:{u.line}</span>}</li>)}</ul></section>}
         {edits(r.patch) && <details open><summary className="flex min-h-11 items-center font-semibold">Suggested fix. {r.fixed ? "A new scan found it closed." : "It closes only part of the problem."}</summary>
@@ -92,9 +97,10 @@ export function PullRequest() {
       <div className="grid content-start gap-10">
         <section className="border-t-4 border-ink pt-5">
           <h2 className="heading text-2xl">See an example</h2>
-          <p className="mt-2 mb-4 text-quiet">Two small changes to a made-up wallet.</p>
+          <p className="mt-2 mb-4 text-quiet">Three small changes to a made-up wallet.</p>
           <div className="grid gap-3">
             <Button disabled={!!busy} onClick={() => example("risky")}>A change that opens a hole</Button>
+            <Button look="line" disabled={!!busy} onClick={() => example("someone-else")}>A change with a hidden mistake</Button>
             <Button look="line" disabled={!!busy} onClick={() => example("harmless")}>A change that is fine</Button>
           </div>
         </section>

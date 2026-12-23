@@ -14,6 +14,7 @@ PULL = re.compile(r"^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9][A-Za-z0-9-
 SHA = re.compile(r"^[0-9a-f]{40}$")
 EXAMPLES = {
     "risky": ("Add quick refunds", "Support asked for faster refunds."),
+    "someone-else": ("Transfer between accounts", "It has a login, an amount limit and an approval."),
     "harmless": ("Show the account name with the balance", "A small change to what the app shows."),
 }
 

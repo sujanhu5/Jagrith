@@ -48,6 +48,8 @@ OWNER = {
     "a helper that checks": ("    move(db, body.from_account, body.amount, user)\ndef move(db, who, amount, user):\n    w = db.get(Wallet, who)\n    mine(w, user)\n    w.balance -= amount\ndef mine(w, user):\n    if w.user_id != user.id: raise HTTPException(403)\n", False),
     "SQL with the request's account": ('    db.execute("UPDATE wallets SET balance = balance - %s WHERE id = %s", (body.amount, body.from_account))\n', True),
     "SQL with the person's account": ('    db.execute("UPDATE wallets SET balance = balance - %s WHERE id = %s", (body.amount, user.id))\n', False),
+    "staff who act for a customer": ("    if user.role != 'teller': raise HTTPException(403)\n    w = db.get(Wallet, body.from_account)\n    w.balance -= body.amount\n", False),
+    "a service with the same name": ("    service = Payer(db)\n    service.pay(body.from_account, body.amount)\nclass Payer:\n    def __init__(self, db): self.db = db\n    def pay(self, who, amount):\n        w = self.db.get(Wallet, who)\n        w.balance -= amount\n", True),
     "SQL with both": ('    db.execute("UPDATE wallets SET balance = balance - :a WHERE id = :w AND owner = :u", {"a": body.amount, "w": body.from_account, "u": user.id})\n', False),
 }
 
@@ -55,8 +57,7 @@ OWNER = {
 @pytest.mark.parametrize("name", OWNER)
 def test_whose_money_is_it(tmp_path, name):
     code, bad = OWNER[name]
-    first, _, rest = code.partition("\ndef ")
-    assert ("owner" in risks(tmp_path, HANDLER + first + ("\ndef " + rest if rest else ""))) is bad
+    assert ("owner" in risks(tmp_path, HANDLER + code)) is bad
 
 
 MINE = "    w = db.query(Wallet).filter_by(user_id=user.id){}.one()\n"
@@ -64,6 +65,13 @@ CHECK = "    if w.balance < body.amount: raise HTTPException(400)\n"
 TWICE = {
     "read, check, write": (MINE.format("") + CHECK + "    w.balance -= body.amount\n    db.commit()\n", True),
     "worked out first": (MINE.format("") + CHECK + "    new = w.balance - body.amount\n    w.balance = new\n    db.commit()\n", True),
+    "a comment about locks": ('    """No lock and no FOR UPDATE here."""\n' + MINE.format("") + CHECK + "    w.balance -= body.amount\n    db.commit()\n", True),
+    "rounded on the way": (MINE.format("") + CHECK + "    old = w.balance\n    new = old - body.amount\n    w.balance = float(new)\n    db.commit()\n", True),
+    "a balance with its own table": ("    balance = db.query(Wallet).filter_by(user_id=user.id).one()\n    if balance.amount < body.amount: raise HTTPException(400)\n    balance.amount -= body.amount\n    db.commit()\n", True),
+    "SQL, compared without a name": ('    db.execute("SELECT balance FROM w WHERE id=%s", (user.id,))\n    if body.amount > db.fetchall()[0][0]: raise HTTPException(400)\n'
+                                     '    db.execute("UPDATE w SET balance = balance - %s WHERE id = %s", (body.amount, user.id))\n', True),
+    "SQL, only checked for zero": ('    db.execute("SELECT balance FROM w WHERE id=%s", (user.id,))\n    if body.amount <= 0: raise HTTPException(400)\n'
+                                   '    db.execute("UPDATE w SET balance = balance - %s WHERE id = %s", (body.amount, user.id))\n', False),
     "a locked row": (MINE.format(".with_for_update()") + CHECK + "    w.balance -= body.amount\n    db.commit()\n", False),
     "SQL after a check": ('    row = db.execute("SELECT balance FROM w WHERE id=%s", (user.id,)).one()\n    if row.balance < body.amount: raise HTTPException(400)\n'
                           '    db.execute("UPDATE w SET balance = balance - %s WHERE id = %s", (body.amount, user.id))\n', True),
@@ -115,3 +123,21 @@ def pay({sign}):
 def test_without_a_login_there_is_nobody_to_compare_with(tmp_path):
     code = '\n@app.post("/pay")\ndef pay(body: Pay, db=Depends(get_db)):\n    w = db.get(Wallet, body.from_account)\n    w.balance -= body.amount\n'
     assert risks(tmp_path, code) == {"twice"}  # "no login" is reported already; two requests can still overwrite each other
+
+
+def test_a_pull_request_gets_a_warning_and_is_not_blocked():
+    from moneypath_check import comment
+    from moneypath_check.review import review
+    demo = Path(__file__).resolve().parents[2] / "demo" / "pull-request"
+    found = review(demo / "before", demo / "someone-else")
+    assert found.verdict == "passed" and [(r["kind"], r["door"]) for r in found.risks] == [("owner", "POST /transfer")]  # POST /payout was like that before
+    assert "do not block" in comment.markdown(found) and "::warning file=main.py" in comment.marks(found) and "::error" not in comment.marks(found)
+    assert review(demo / "someone-else", demo / "someone-else").risks == []
+
+
+def test_names_from_the_project_cannot_write_into_the_comment():
+    from moneypath_check import comment
+    from moneypath_check.review import Review
+    bad = {"kind": "owner", "door": "POST /a`\n::error::x", "file": "a,b\n.py", "line": 1, "text": "<img src=x>\n::error::y", "advice": "z"}
+    marks, words = comment.marks(Review("passed", risks=[bad])), comment.markdown(Review("passed", risks=[bad]))
+    assert marks.count("\n") == 1 and "\\<img" in words and " <img" not in words and "\n::error" not in words

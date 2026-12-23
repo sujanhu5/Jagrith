@@ -65,3 +65,7 @@ Each entry: what was chosen, and why.
 61. **The Flask test on outside projects had no setup file**, because that is how people use the page. It measures finding the money as well as judging the addresses.
 62. **`jwt.decode(token, SECRET)` counts as a login**, because it raises unless the token was signed with the secret. Not when the check is switched off, or when the caller supplies the key.
 63. **A check that applies to some addresses only is judged for each address.** `if not request.path.startswith("/v1/"): return` protects `/v1/pay` and not `/pay`.
+64. **The two deeper checks warn and never block.** On their first outside try they found 0 of 6 and 4 of 18. A check that misses that much must not be a gate, and must not make an empty list look like proof.
+65. **They need the line that takes money off a balance.** If the way there cannot be followed, nothing is claimed.
+66. **A person with a role gets no "somebody else's money" warning**, because acting for customers may be their job. The same goes for an account whose PIN or one-time code is checked.
+67. **They live outside the engine.** SAFE, UNSAFE and UNKNOWN mean what they meant before, and the benchmark did not have to be run again.

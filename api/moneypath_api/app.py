@@ -206,7 +206,7 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         return pulls.from_github(body.link)
 
     @app.get("/api/review/example/{name}")
-    def review_example(name: Literal["risky", "harmless"]) -> dict:
+    def review_example(name: Literal["risky", "harmless", "someone-else"]) -> dict:
         return pulls.example(root / "demo" / "pull-request", name)
 
     @app.get("/api/check/{check_id}")
@@ -308,7 +308,8 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         """Counts from projects written by other people. Their names are never stored here."""
         files = {"first": "first_outside_run.json", "today": "outside_today.json",
                  "unseen": "first_outside_second_run.json", "flask": "first_outside_flask_run.json",
-                 "flask_today": "outside_flask_today.json"}
+                 "flask_today": "outside_flask_today.json",
+                 "risks": "first_outside_risks_run.json", "risks_today": "outside_risks_today.json"}
         folder = root / "benchmark" / "results"
         if not all((folder / name).is_file() for name in files.values()):
             raise HTTPException(404, "No outside results yet. See benchmark/README.md")

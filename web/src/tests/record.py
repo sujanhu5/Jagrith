@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as folder:
     check_fixed = client.post(f"/api/check/{check['id']}/fix", json={}, headers=site).json()
     door = check["doors"][0]
     code = client.get(f"/api/check/{check['id']}/code", params={"file": door["file"], "line": door["line"]}).json()
-    pull, pull_fine = (client.get(f"/api/review/example/{name}").json() for name in ("risky", "harmless"))
+    pull, pull_fine, pull_owner = (client.get(f"/api/review/example/{name}").json() for name in ("risky", "harmless", "someone-else"))
     client.post("/api/desk/try", json={"recipient": "Asha Traders", "amount_paise": 180_000}, headers=site)
     client.post("/api/desk/try", json={"recipient": "Meera Logistics", "amount_paise": 3_200_000}, headers=site)
     desk_new = client.get("/api/desk").json()
@@ -54,6 +54,6 @@ for row in [payout, *brake["payouts"]]:
 cheat["token"], cheat["log"] = "recorded.token", []  # new keys on every run
 data = {"demo": demo, "scan": scan, "fixed": fixed, "brake": brake, "payout": payout,
         "cloud": cloud, "together": together, "permits": permits, "cheat": cheat,
-        "check": check, "checkFixed": check_fixed, "code": code, "pull": pull, "pullFine": pull_fine,
+        "check": check, "checkFixed": check_fixed, "code": code, "pull": pull, "pullFine": pull_fine, "pullOwner": pull_owner,
         "deskNew": desk_new, "desk": desk}
 (Path(__file__).parent / "recorded.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")

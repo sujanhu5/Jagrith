@@ -26,7 +26,9 @@ PERSON = re.compile(r"user|account|customer|merchant|member|identity|current|pri
 LOCK = re.compile(r"with_for_update|for\s+update|select_for_update|serializable|pg_advisory|\block\b|\block_|_lock\b|\.lock\(|mutex|semaphore|"
                   r"version_id_col|compare_and_swap", re.I)
 STORE = re.compile(r"session|cursor|\bdb\b|_db\b|\bconn\b|connection|repo|collection|engine|\.query|\.objects|execute", re.I)
+ROLE = re.compile(r"role|is_admin|is_staff|is_superuser|is_employee|permission|scopes?$", re.I)
 DEEP = 7
+MOST = 3000  # functions followed for one address, so that a very large project still gets an answer
 
 
 @dataclass(frozen=True)
@@ -59,17 +61,34 @@ class Trace:
     debits: list[Debit] = field(default_factory=list)
     meets: set[frozenset[str]] = field(default_factory=set)  # labels that were compared, or looked up together
     text: list[str] = field(default_factory=list)  # source of every function on the way
-    lost: bool = False
+    lost: bool = False  # part of the way could not be followed, so nothing is claimed
     checks_balance: bool = False
+    reads_balance: bool = False  # SELECT balance ...: the number has no name afterwards
+    staff: bool = False  # the person must have a role, so acting for somebody else may be their job
 
 
 NONE: frozenset[str] = frozenset()
+
+
+def _source(node: ast.AST) -> str:
+    """The code of a function without its explanations: "no FOR UPDATE here" is not a lock."""
+    words = {id(n.value) for n in ast.walk(node) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    return "\n".join(ast.unparse(s) for s in ast.walk(node) if isinstance(s, (ast.stmt, ast.expr)) and s in getattr(node, "body", [])
+                     and id(getattr(s, "value", None)) not in words)
+
+
+def _checks_role(node: ast.AST) -> bool:
+    return any(isinstance(n, (ast.Compare, ast.If)) and any(
+        isinstance(x, ast.Attribute) and ROLE.search(x.attr) or isinstance(x, ast.Constant) and isinstance(x.value, str) and x.value in ("role", "roles")
+        for x in ast.walk(n if isinstance(n, ast.Compare) else n.test)) for n in ast.walk(node))
 
 
 class Tracer:
     def __init__(self, code: Code, logins: set[str]):
         self.code, self.logins = code, logins
         self.by_name: dict[str, list[Func]] = {}
+        self.methods: dict[str, list[Func]] = {}
+        self.classes: dict[tuple[str, str], Func] = {}
         for module in code.modules.values():
             for node in module.tree.body:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -77,11 +96,13 @@ class Tracer:
                 elif isinstance(node, ast.ClassDef):
                     for item in node.body:
                         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                            self.by_name.setdefault(item.name, []).append(Func(module, item, f"{module.file}:{node.name}.{item.name}"))
+                            func = Func(module, item, f"{module.file}:{node.name}.{item.name}")
+                            self.methods.setdefault(item.name, []).append(func)
+                            self.classes[(node.name, item.name)] = func
 
     # -- one address ------------------------------------------------------
     def door(self, func: Func, path: str) -> Trace:
-        self.trace, self._stack = Trace(), []
+        self.trace, self._stack, self._walked = Trace(), [], 0
         module, node = func.module, func.node
         env: dict[str, frozenset[str]] = {}
         needs = {name: target for name, target, _ in dependencies(node, Scope(self.code, module))}
@@ -90,7 +111,10 @@ class Tracer:
             if name in needs:
                 target = Scope(self.code, module).eval(needs[name])
                 known = getattr(target, "name", "").rsplit(".", 1)[-1]
-                env[name] = frozenset({ME}) if known in self.logins or known.startswith("moneypath_login") else NONE
+                if isinstance(target, Func):
+                    known = target.node.name
+                    self.trace.staff |= _checks_role(target.node)
+                env[name] = frozenset({ME}) if known in self.logins or known.startswith("moneypath_login") or PERSON.search(name) else NONE
             elif is_flask(module) and f"{{{name}" not in path:  # a decorator hands it over
                 env[name] = frozenset({ME}) if PERSON.search(name) else NONE
             elif name not in ("self", "cls", "request"):
@@ -105,8 +129,12 @@ class Tracer:
         key = (func.id, tuple(sorted((k, tuple(sorted(v))) for k, v in env.items())))
         if key in self._stack or len(self._stack) > DEEP:
             return frozenset().union(*env.values()) if env else NONE
+        self._walked += 1
+        if self._walked > MOST:
+            self.trace.lost = True
+            return NONE
         self._stack.append(key)
-        self.trace.text.append(ast.unparse(func.node))
+        self.trace.text.append(_source(func.node))
         try:
             step = _Step(self, func, dict(env))
             step.block(func.node.body)
@@ -114,14 +142,17 @@ class Tracer:
         finally:
             self._stack.pop()
 
-    def target(self, node: ast.Call, module: Module, local: dict[str, object]) -> Func | None:
-        found = Scope(self.code, module, dict(local)).eval(node.func)
+    def target(self, node: ast.Call, module: Module, kinds: dict[str, str]) -> Func | None:
+        """Which function does this line call? kinds: names that hold an object of a class of this project."""
+        if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id in kinds:
+            return self.classes.get((kinds[node.func.value.id], node.func.attr))
+        found = Scope(self.code, module).eval(node.func)
         if isinstance(found, Func):
             return found
         if isinstance(found, External):
             return None
         name = node.func.attr if isinstance(node.func, ast.Attribute) else ""
-        options = self.by_name.get(name, [])  # self.repo.debit(...): only when one function has that name
+        options = self.methods.get(name) or self.by_name.get(name, [])  # self.repo.debit(...): only when one function has that name
         return options[0] if len(options) == 1 and not name.startswith("__") else None
 
 
@@ -133,6 +164,15 @@ class _Step:
         self.scope = Scope(tracer.code, func.module)
         self.old: set[str] = set()  # names that hold a balance read earlier
         self.exprs: dict[str, ast.expr] = {}
+        self.kinds: dict[str, str] = {}  # service = PayService(db), or service: Injected[PayService]
+        known = {one for one, _ in tracer.classes}
+        for arg in [*func.node.args.args, *func.node.args.kwonlyargs]:
+            for part in ast.walk(arg.annotation) if arg.annotation is not None else ():
+                if isinstance(part, ast.Name) and part.id in known:
+                    self.kinds[arg.arg] = part.id
+        for part in ast.walk(func.node):
+            if isinstance(part, ast.Assign) and isinstance(part.value, ast.Call) and isinstance(part.value.func, ast.Name) and part.value.func.id in known:
+                self.kinds.update({t.id: part.value.func.id for t in part.targets if isinstance(t, ast.Name)})
 
     # -- labels -----------------------------------------------------------
     def of(self, node: ast.AST | None) -> frozenset[str]:
@@ -188,7 +228,7 @@ class _Step:
             return self._narrow(on, node.args[0].value)
         if name in ("model_dump", "dict", "copy", "strip", "lower", "upper"):
             return on
-        func = self.t.target(node, self.func.module, {})
+        func = self.t.target(node, self.func.module, self.kinds)
         if func is not None:
             names = [a.arg for a in [*func.node.args.posonlyargs, *func.node.args.args] if a.arg not in ("self", "cls")]
             env = dict(zip(names, args))
@@ -208,6 +248,8 @@ class _Step:
 
     def _sql(self, node: ast.Call, args: list[frozenset[str]], words: dict) -> None:
         text = next((a.value for n in node.args[:1] for a in ast.walk(n) if isinstance(a, ast.Constant) and isinstance(a.value, str)), "")
+        if re.match(r"\s*select\b", text, re.I) and any(BALANCE.search(w) for w in re.findall(r"\w+", text)):
+            self.t.trace.reads_balance = True
         if not re.search(r"\bupdate\b.*\bset\b", text, re.I | re.S):
             return
         change = re.search(r"set\s+.*?(\w*(?:balance|saldo|solde)\w*)\s*=\s*(.+?)(\bwhere\b|$)", text, re.I | re.S)
@@ -241,11 +283,16 @@ class _Step:
                             self._debit(node, self.of(node.args[0]), "$gt" in ast.unparse(node.args[0]), True, sets)
 
     def _lower(self, value: ast.expr) -> bool:
-        """Is this a balance with something taken off?"""
-        for _ in range(4):
-            if isinstance(value, ast.Name) and value.id in self.exprs:
-                value = self.exprs[value.id]
-        return any(isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub) for n in ast.walk(value))
+        """Is this a balance with something taken off? Follows float(new) and new = old - amount."""
+        todo, seen = [value], set()
+        while todo:
+            for n in ast.walk(todo.pop()):
+                if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Sub):
+                    return True
+                if isinstance(n, ast.Name) and n.id in self.exprs and n.id not in seen:
+                    seen.add(n.id)
+                    todo.append(self.exprs[n.id])
+        return False
 
     # -- statements -------------------------------------------------------
     def _test(self, node: ast.expr) -> None:
@@ -254,8 +301,12 @@ class _Step:
                 labels = self.of(part)
                 if len(labels) > 1:
                     self.t.trace.meets.add(labels)
-                if any(BALANCE.search(w) for w in re.findall(r"\w+", ast.unparse(part))) and any(
-                        isinstance(o, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) for o in part.ops):
+                text = ast.unparse(part)
+                if ME in labels and _checks_role(part):
+                    self.t.trace.staff = True
+                fixed = any(isinstance(x, ast.Constant) for x in (part.left, *part.comparators))  # amount > 0 says nothing about a balance
+                if any(isinstance(o, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) for o in part.ops) and (
+                        any(BALANCE.search(w) for w in re.findall(r"\w+", text)) or self.t.trace.reads_balance and AMOUNT.search(text) and not fixed):
                     self.t.trace.checks_balance = True
         self.of(node)
 
@@ -307,14 +358,16 @@ class _Step:
                 self._assign(stmt, one, labels)
         elif isinstance(target, (ast.Attribute, ast.Subscript)):
             name = target.attr if isinstance(target, ast.Attribute) else str(getattr(target.slice, "value", ""))
+            if AMOUNT.search(name) and isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and BALANCE.search(target.value.id):
+                name = target.value.id  # balance.amount -= amount
             if BALANCE.search(name) and (isinstance(stmt, ast.AugAssign) and isinstance(stmt.op, ast.Sub)
                                          or isinstance(stmt, ast.Assign) and self._lower(stmt.value)):
                 self._debit(stmt, self.of(target.value), False, STORE.search(" ".join(self.t.trace.text)) is not None, True)
 
 
 def _owner(door: dict, trace: Trace) -> Risk | None:
-    if "authentication" in door["missing"] + door["unconfirmed"]:
-        return None  # there is nobody to compare with, and that is reported already
+    if "authentication" in door["missing"] + door["unconfirmed"] or trace.staff:
+        return None  # nobody to compare with, which is reported already, or staff who act for others
     for debit in trace.debits:
         asked = frozenset(x for x in debit.labels if x.startswith("req:"))
         if not asked or ME in debit.labels:
@@ -364,5 +417,7 @@ def find(project: Project, rules: policy.Policy, doors: list[dict]) -> list[dict
         if spot is None or spot[1] is None:
             continue
         trace = tracer.door(Func(module, spot[1], f"{module.file}:{spot[1].name}:{spot[1].lineno}"), door["path"])
+        if trace.lost:
+            continue
         out += [risk for risk in (_owner(door, trace), _twice(door, trace)) if risk]
     return [r.to_dict() for r in out]

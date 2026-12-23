@@ -14,6 +14,7 @@ from .review import BLOCKED, LABEL, NOT_CHECKED, Review
 
 MARK = "<!-- moneypath-review -->"
 MOST = 20
+RISK = {"owner": "Somebody else's money", "twice": "The same money twice"}
 MAX_PATCH = 20_000
 
 
@@ -66,6 +67,10 @@ def markdown(review: Review) -> str:
         out.append("")
     if len(review.opened) > MOST:
         out += [f"And {len(review.opened) - MOST} more.", ""]
+    if review.risks:
+        out += ["### Worth a look", "", "These do not block the change. MoneyPath reads the code and can be wrong here.", ""]
+        for risk in review.risks[:MOST]:
+            out += [f"**{RISK[risk['kind']]}: {_code(risk['door'])}**", "", _cell(risk["text"]), "", f"Look at {_code(_place(risk))}. {_cell(risk['advice'])}", ""]
     if review.unread:
         out += ["This change adds something MoneyPath cannot read, so it cannot say that the change is safe:", ""]
         out += [f"- {_cell(i['message'])}" + (f" ({_code(_place(i))})" if i["file"] else "") for i in review.unread[:MOST]] + [""]
@@ -95,6 +100,8 @@ def text(review: Review) -> str:
     out = [title(review)]
     for door in review.opened:
         out += [f"  {door['address']} {says(door)}", f"    Look at {_place(door['look'])}"]
+    for risk in review.risks:
+        out += [f"  Worth a look, does not block. {RISK[risk['kind']]}: {risk['door']}", f"    {risk['text']} ({_place(risk)})"]
     out += [f"  Cannot read: {i['message']} ({_place(i)})" for i in review.unread]
     out += [f"  Closed: {a}" for a in review.closed]
     if review.existing:
@@ -115,6 +122,9 @@ def marks(review: Review, prefix: str = "") -> str:
         look = door["look"]
         out.append(f"::error file={_escape(prefix + look['file'], True)},line={int(look['line'])},title={_escape(title(review), True)}"
                    f"::{_escape(door['address'] + ' ' + says(door))}")
+    for risk in review.risks[:MOST]:
+        out.append(f"::warning file={_escape(prefix + risk['file'], True)},line={int(risk['line'])},title={_escape(RISK[risk['kind']], True)}"
+                   f"::{_escape(risk['door'] + ': ' + risk['text'])}")
     for item in review.unread[:MOST]:
         where = f"file={_escape(prefix + item['file'], True)},line={int(item['line'])}," if item["file"] else ""
         out.append(f"::error {where}title=MoneyPath cannot read this::{_escape(item['message'])}")

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { brake, cheat, check, checkFixed, cloud, code, desk, deskNew, demo, fixed, outside, payout, permits, pull, pullFine, results, scan, together } from "./data";
+import { brake, cheat, check, checkFixed, cloud, code, desk, deskNew, demo, fixed, outside, payout, permits, pull, pullFine, pullOwner, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
 function api(answers: Record<string, Answer>) {
@@ -178,6 +178,16 @@ describe("check my code", () => {
     expect(screen.getAllByText("no approval").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Download the tests" })).toHaveAttribute("href", `/api/check/${check.id}/proof.zip`);
   });
+  it("shows whose money can be spent", async () => {
+    const risk = { kind: "owner", door: door.address, file: door.file, line: door.line, text: "Anybody can name an account.", advice: "Compare them." };
+    await load({ ...check, risks: [risk] });
+    expect(await screen.findByText("Somebody else's money")).toBeVisible();
+    expect(screen.getByText("Anybody can name an account.")).toBeVisible();
+  });
+  it("never calls an empty list proof", async () => {
+    await load({ ...check, risks: [] });
+    expect(await screen.findByText(/That is not proof/)).toBeVisible();
+  });
   it("writes files only after a second yes", async () => {
     const base = `/api/check/${check.id}`;
     const mine = { ...checkFixed, can_apply: true };
@@ -213,6 +223,14 @@ describe("a pull request", () => {
     expect(await screen.findByText("Passed")).toBeVisible();
     expect(screen.queryByText("Blocked")).not.toBeInTheDocument();
   });
+  it("warns about a hidden mistake without blocking", async () => {
+    api({ "/api/review/example/someone-else": pullOwner });
+    open("/check?what=change");
+    await userEvent.click(screen.getByRole("button", { name: "A change with a hidden mistake" }));
+    expect(await screen.findByText("Passed")).toBeVisible();
+    expect(screen.getByText("Somebody else's money")).toBeVisible();
+    expect(screen.getByText(/do not block the change/)).toBeVisible();
+  });
   it("sends a link and shows GitHub's problem in plain words", async () => {
     const fetch = api({});
     open("/check");
@@ -225,6 +243,12 @@ describe("a pull request", () => {
 });
 
 describe("outside code", () => {
+  it("publishes the weak first try of the deeper checks", async () => {
+    api({ "/api/outside": outside });
+    open("/outside-code");
+    const { found, real } = outside.risks.total.owner;
+    expect(await screen.findByText(`${found} of ${real} found`)).toBeVisible();
+  });
   it("shows the bad first try beside the later one", async () => {
     api({ "/api/outside": outside });
     open("/outside-code");

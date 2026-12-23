@@ -18,6 +18,7 @@ from moneypath.project import Project
 from moneypath.report import to_dict
 from moneypath.scan import changed_lines, diff, scan
 
+from . import risks
 from .discover import Found, discover, parse
 from .workspace import GUARDS, CheckError, Checks, collect, doors_of
 
@@ -32,6 +33,7 @@ class Review:
     existing: list[dict] = field(default_factory=list)  # there before this change too
     closed: list[str] = field(default_factory=list)
     unread: list[dict] = field(default_factory=list)  # parts this change made unreadable
+    risks: list[dict] = field(default_factory=list)  # new, and only a warning: whose money, and can it be spent twice
     notes: list[str] = field(default_factory=list)
     changed: list[str] = field(default_factory=list)
     patch: str = ""
@@ -176,6 +178,9 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
         out.existing = [d for d in out.existing if d["address"] not in seen]
         still = seen | {d["address"] for d in out.existing}
         out.closed = sorted(set(closed) - still - {""})
+        old_risks = risks.find(Project(old_root), policy.load(Project(old_root)), list(doors.values())) if doors else []
+        before_now = {(r["kind"], r["door"]) for r in old_risks}
+        out.risks = [r for r in risks.find(Project(new_root), policy.load(Project(new_root)), doors_of({**report, "routes": [*fresh, *there]})) if (r["kind"], r["door"]) not in before_now]
         out.ways = len(still | {_address(r) for r in report["protected_routes"]})
         if out.opened or out.unread or fail_on == "any" and out.existing:
             out.verdict = BLOCKED

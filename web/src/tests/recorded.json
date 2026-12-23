@@ -4539,6 +4539,7 @@
    }
   ],
   "scan_ms": 50,
+  "risks": [],
   "proof": [
    {
     "name": "test_server/tests/test_moneypath.py",
@@ -5586,6 +5587,7 @@
    }
   ],
   "scan_ms": 50,
+  "risks": [],
   "proof": [
    {
     "name": "test_server/tests/test_moneypath.py",
@@ -5775,6 +5777,7 @@
   "existing": [],
   "closed": [],
   "unread": [],
+  "risks": [],
   "notes": [],
   "changed": [
    "main.py"
@@ -5793,6 +5796,7 @@
   "existing": [],
   "closed": [],
   "unread": [],
+  "risks": [],
   "notes": [],
   "changed": [
    "main.py"
@@ -5804,6 +5808,34 @@
   "title": "Show the account name with the balance",
   "headline": "This change opens no new way to move money",
   "comment": "<!-- moneypath-review -->\n## This change opens no new way to move money\n\n<sub>Changed files: 1. Addresses that reach money: 1. MoneyPath reads code and never runs it.</sub>\n"
+ },
+ "pullOwner": {
+  "verdict": "passed",
+  "opened": [],
+  "existing": [],
+  "closed": [],
+  "unread": [],
+  "risks": [
+   {
+    "kind": "owner",
+    "door": "POST /transfer",
+    "file": "main.py",
+    "line": 57,
+    "text": "The account that pays comes from the request (account), and is never compared with the person who is logged in. Anybody with a login can name somebody else's account.",
+    "advice": "Take the account from the logged-in person, or refuse when it does not belong to them."
+   }
+  ],
+  "notes": [],
+  "changed": [
+   "main.py"
+  ],
+  "patch": "",
+  "fixed": false,
+  "ways": 2,
+  "name": "quickpay (made up)",
+  "title": "Transfer between accounts",
+  "headline": "This change opens no new way to move money",
+  "comment": "<!-- moneypath-review -->\n## This change opens no new way to move money\n\n### Worth a look\n\nThese do not block the change. MoneyPath reads the code and can be wrong here.\n\n**Somebody else's money: `POST /transfer`**\n\nThe account that pays comes from the request (account), and is never compared with the person who is logged in. Anybody with a login can name somebody else's account.\n\nLook at `main.py, line 57`. Take the account from the logged-in person, or refuse when it does not belong to them.\n\n<sub>Changed files: 1. Addresses that reach money: 2. MoneyPath reads code and never runs it.</sub>\n"
  },
  "deskNew": {
   "people": [],

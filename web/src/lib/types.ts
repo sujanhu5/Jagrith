@@ -66,7 +66,9 @@ export interface OutsideRun {
   engine_fingerprint: string; projects: OutsideProject[];
   total: { projects: number; results_right: number; doors: number; found: number; false_alarms: number; login_right: number };
 }
-export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun; flask: OutsideRun; flask_today: OutsideRun }
+export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun; flask: OutsideRun; flask_today: OutsideRun; risks: RiskRun; risks_today: RiskRun }
+interface RiskCount { real: number; found: number; false_alarms: number }
+export interface RiskRun { total: { owner: RiskCount; twice: RiskCount } }
 
 export type Guard = "authentication" | "amount_limit" | "approval";
 export interface Candidate { function: string; file: string; line: number; reasons: string[]; chosen: boolean; kind: "payout" | Guard }
@@ -80,7 +82,9 @@ export interface CodeFix {
   doors: { id: string; address: string; before: Status; after: Status; missing: Guard[]; unconfirmed: Guard[]; why: string }[];
   chosen: string[]; checks: Guard[];
 }
+export interface Risk extends Loc { kind: "owner" | "twice"; door: string; text: string; advice: string }
 export interface CodeCheck {
+  risks: Risk[];
   id: string; name: string; kind: "folder" | "zip" | "github"; files_read: number; scan_ms: number; can_apply: boolean; applied: boolean;
   found: { payouts: Candidate[]; guards: Candidate[]; notes: string[]; languages: Record<string, number>; frameworks: string[]; services: string[]; problem: "" | "no_app" | "no_payout" };
   proof: { name: string; text: string; tests: number }[];
@@ -95,7 +99,7 @@ export interface OpenedDoor {
 export interface PullReview {
   name: string; title: string; headline: string; verdict: "blocked" | "passed" | "not_checked"; opened: OpenedDoor[];
   existing: { address: string; missing: Guard[]; unconfirmed: Guard[] }[]; closed: string[]; unread: ({ message: string } & Loc)[];
-  notes: string[]; changed: string[]; patch: string; fixed: boolean; ways: number; comment: string;
+  risks: Risk[]; notes: string[]; changed: string[]; patch: string; fixed: boolean; ways: number; comment: string;
 }
 
 export interface DeskPayment {

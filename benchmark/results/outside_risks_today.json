@@ -1,0 +1,200 @@
+{
+  "detector_sha256": "02f1a0b279eb1c85cf7763bc33e79ddbc0c493e07f13e131e1d09adad5ec6718",
+  "expected_sha256": "fbf043887b7c3f81af1c1bdd0e2d06427e7dcc4df7705adba8f10e3de46e3dce",
+  "total": {
+    "owner": {
+      "real": 6,
+      "found": 1,
+      "false_alarms": 0
+    },
+    "twice": {
+      "real": 18,
+      "found": 11,
+      "false_alarms": 0
+    }
+  },
+  "projects": [
+    {
+      "id": "A",
+      "owner": {
+        "real": 4,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "B",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "C",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 1,
+        "found": 1,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "D",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "E",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 2,
+        "found": 2,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "F",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 4,
+        "found": 2,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "G",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "H",
+      "owner": {
+        "real": 2,
+        "found": 1,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 4,
+        "found": 3,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "I",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 1,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "J",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "K",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 2,
+        "found": 2,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "L",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 2,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "M",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 1,
+        "found": 0,
+        "false_alarms": 0
+      }
+    },
+    {
+      "id": "N",
+      "owner": {
+        "real": 0,
+        "found": 0,
+        "false_alarms": 0
+      },
+      "twice": {
+        "real": 1,
+        "found": 1,
+        "false_alarms": 0
+      }
+    }
+  ]
+}

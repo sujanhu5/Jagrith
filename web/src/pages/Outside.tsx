@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Load, PageHead, Reveal } from "../components/ui";
 import { useApi } from "../lib/api";
+import { RISK } from "../lib/risks";
 import type { OutsideProject, OutsideReply, OutsideRun } from "../lib/types";
 
 const falseSafe = (run: OutsideRun) => run.projects.filter((p) => p.result === "SAFE" && p.expected !== "SAFE").length;
@@ -84,6 +85,19 @@ function Body({ data }: { data: OutsideReply }) {
             <p className="mt-3">The one it missed was written in Spanish: saldo, monto, transferencia. After fixing the causes it finds {data.flask_today.total.found} of {data.flask_today.total.doors}, with {data.flask_today.total.false_alarms} too many. That second number flatters it.</p>
           </div>
         </div>
+      </section>
+
+      <section className="mt-20">
+        <h2 className="heading text-3xl">Then two harder questions</h2>
+        <p className="mt-4 max-w-[70ch]">A login, a limit and an approval do not say whose money is spent, or whether two requests at once can spend it twice. MoneyPath looked for both in all fourteen projects.</p>
+        <table className="nums mt-6 w-full border-collapse text-left text-sm sm:text-base">
+          <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Mistake</th><th className="heading py-3 pl-3 sm:text-lg">First try</th><th className="heading py-3 pl-3 sm:text-lg">After the fixes</th></tr></thead>
+          <tbody>{(["owner", "twice"] as const).map((kind) => (
+            <tr key={kind} className="border-t border-line"><th scope="row" className="py-3 pr-3 font-normal">{RISK[kind]}</th>
+              {[data.risks, data.risks_today].map((run, i) => { const n = run.total[kind]; return <td key={i} className="py-3 pl-3"><span className="heading block sm:text-lg">{n.found} of {n.real} found</span><span className="text-quiet">False alarms: {n.false_alarms}</span></td>; })}</tr>))}
+          </tbody>
+        </table>
+        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. The second flatters MoneyPath, because it was fixed using these projects. It still misses calls that pass through several services, refunds that are tracked by a status, and money sent out before the balance changes. That is why these findings warn and never block, and why an empty list proves nothing.</p>
       </section>
 
       <section className="mt-20">
