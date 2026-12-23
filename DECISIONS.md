@@ -73,7 +73,12 @@ Each entry: what was chosen, and why.
 69. **No login is asked for on such a tool**, because the agent uses its own. It is asked for when other computers can call the tool server directly and the library has no login set.
 70. **The approval for a tool always comes from the desk.** A tool has no headers to carry a signed yes, and the AI must not be the one to bring it.
 71. **The checks sit right above the function, below the library's line.** Then they run whichever way the tool is called.
-72. **The example page has no real AI.** A few lines obey the ticket. That is honest, repeatable, free, and needs no key.
+72. **The example page has no real AI.** A few lines obey the ticket. That is honest, repeatable, free, and needs no key. Replaced by 76.
 73. **"customer" is not read as the person who gets the money.** It could be the one who pays. The desk asks a person instead of guessing.
 74. **A payout function that seems to hold large payments back is "not proven", not "missing".** Three careful outside projects were told that they had no checks. Such a hint can turn "no" into "not proven" and never into "yes".
 75. **Careful projects that MoneyPath cannot prove count as wrong answers in the results**, although UNKNOWN is the honest answer. Otherwise the number would look better than the tool is.
+76. **The agent page has a working agent.** It thinks, uses a tool, reads the answer and goes on. A real AI model decides if there is one, and else a practice agent made of rules, which the page never calls an AI.
+77. **The shop, its fake money and its checks live in the page.** Nobody can harm anybody but their own copy, nothing has to be stored, and it costs nothing. Real checks belong on a server, in front of the real tool, which is where MoneyPath's fix puts them.
+78. **Hosted, Python runs in the visitor's browser.** Cloudflare's free plan allows 10 ms of work for each request, and a scan needs more. This way code is not sent anywhere either.
+79. **The worker brings its own instructions and tools to the model, and takes only messages from the page.** Otherwise strangers could use the free AI of this account for anything.
+80. **Pyodide stays on 0.29.** In 314.0.8 its cryptography package crashes, and scrypt, which protects the PINs, is missing.

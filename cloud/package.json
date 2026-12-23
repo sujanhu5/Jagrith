@@ -1,0 +1,13 @@
+{
+  "name": "moneypath-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "try": "wrangler dev",
+    "deploy": "node build.mjs && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.172.1"
+  }
+}

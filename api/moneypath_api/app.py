@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import Annotated, Literal
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -19,10 +20,9 @@ from .brake import MAX_PAISE, Brake, BrakeError
 from moneypath_check import pulls
 from moneypath_check.workspace import MAX_UPLOAD, CheckError, Checks
 
-from . import permits
+from . import model, permits
 from .desk import Desk, DeskError
 from .demo import SYSTEMS, Demo, DemoError
-from .agent import NAME as AGENT_NAME, HelpDesk
 from .testshop import NAME as SHOP_NAME, TestShop
 
 ROOT = Path(os.environ.get("MONEYPATH_ROOT") or Path(__file__).resolve().parents[2])
@@ -108,8 +108,24 @@ class TryIn(Strict):
     amount_paise: Annotated[StrictInt, Field(gt=0, le=MAX_PAISE)]
 
 
-class TicketIn(Strict):
-    ticket: Literal["ordinary", "trick", "greedy"]
+class CallIn(Strict):
+    id: Annotated[str, Field(max_length=100)]
+    name: Annotated[str, Field(max_length=100)]
+    args: dict
+
+
+class MessageIn(Strict):
+    role: Literal["user", "assistant", "tool", "event"]
+    content: Annotated[str, Field(max_length=4000)]
+    id: Annotated[str, Field(max_length=100)] = ""
+    name: Annotated[str, Field(max_length=100)] = ""
+    calls: Annotated[list[CallIn], Field(max_length=10)] = []
+
+
+class ChatIn(Strict):
+    system: Annotated[str, Field(max_length=4000)]
+    tools: Annotated[list[dict], Field(max_length=20)]
+    messages: Annotated[list[MessageIn], Field(min_length=1, max_length=100)]
 
 
 class ReviewIn(Strict):
@@ -129,7 +145,6 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     checks = checks or Checks(data / "checks")
     desk = Desk(data / "desk")
     shop = TestShop(desk)
-    helpdesk = HelpDesk(desk)
     if not brake.list(ACCOUNT, 1):
         brake.reset(ACCOUNT, HISTORY)
 
@@ -265,7 +280,7 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
 
     @app.get("/api/desk")
     def desk_state() -> dict:
-        return {**desk.state(), "test_shop": SHOP_NAME, "test_agent": AGENT_NAME, "test_balance_paise": shop.balance}
+        return {**desk.state(), "test_shop": SHOP_NAME, "test_balance_paise": shop.balance}
 
     @app.post("/api/desk/people", dependencies=own)
     def desk_person(body: PersonIn) -> dict:
@@ -284,18 +299,18 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     async def desk_try(body: TryIn) -> dict:
         return await shop.pay(body.recipient, body.amount_paise)
 
-    @app.get("/api/agent")
-    def agent_state() -> dict:
-        return helpdesk.state()
+    @app.get("/api/ai")
+    def ai_model() -> dict:
+        with httpx.Client(trust_env=False) as client:
+            return {"model": model.name(client), "where": "on this computer"}
 
-    @app.post("/api/agent/try", dependencies=own)
-    def agent_try(body: TicketIn) -> dict:
-        return helpdesk.answer(body.ticket)
-
-    @app.post("/api/agent/reset", dependencies=own)
-    def agent_reset() -> dict:
-        helpdesk.reset()
-        return helpdesk.state()
+    @app.post("/api/ai/chat", dependencies=own)
+    def ai_chat(body: ChatIn) -> dict:
+        try:
+            with httpx.Client(trust_env=False) as client:
+                return model.chat(client, body.system, body.tools, [m.model_dump() for m in body.messages])
+        except model.ModelError as error:
+            raise HTTPException(503, str(error)) from None
 
     @app.get("/api/brake")
     def brake_state() -> dict:

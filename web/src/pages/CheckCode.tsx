@@ -5,6 +5,7 @@ import { PullRequest } from "../components/PullRequest";
 import { RouteGraph } from "../components/RouteGraph";
 import { Button, buttonLook, PageHead, Patch, Problem, Verdict } from "../components/ui";
 import { call, sendFile } from "../lib/api";
+import { HOSTED } from "../hosted/server";
 import { pairs } from "../lib/graph";
 import { RISK } from "../lib/risks";
 import type { Candidate, CodeCheck, Door, Guard, Loc, Report } from "../lib/types";
@@ -23,14 +24,14 @@ function Start({ busy, onFolder, onZip, onGithub }: { busy: string; onFolder: (p
   const [over, setOver] = useState(false);
   const submit = (run: () => void) => (e: FormEvent) => { e.preventDefault(); run(); };
   return (
-    <div className="grid gap-x-12 gap-y-10 lg:grid-cols-3">
-      <form onSubmit={submit(() => onFolder(path))} className="border-t-4 border-ink pt-5">
+    <div className={`grid gap-x-12 gap-y-10 ${HOSTED ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
+      {!HOSTED && <form onSubmit={submit(() => onFolder(path))} className="border-t-4 border-ink pt-5">
         <h2 className="heading text-2xl">A folder on this computer</h2>
         <p className="mt-2 mb-4 text-quiet">The fixes can be written into it, and undone.</p>
         <label className="mb-1 block font-semibold" htmlFor="path">Whole path</label>
         <input id="path" className={field} value={path} onChange={(e) => setPath(e.target.value)} placeholder="D:\work\payments" spellCheck={false} />
         <Button type="submit" className="mt-3 w-full" disabled={!!busy || !path.trim()}>Check this folder</Button>
-      </form>
+      </form>}
       <div className="border-t-4 border-ink pt-5">
         <h2 className="heading text-2xl">A ZIP file</h2>
         <p className="mt-2 mb-4 text-quiet">You download the fixed files at the end.</p>

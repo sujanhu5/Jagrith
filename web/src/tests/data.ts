@@ -9,7 +9,7 @@ import outsideRisks from "../../../benchmark/results/first_outside_risks_run.jso
 import outsideRisksToday from "../../../benchmark/results/outside_risks_today.json";
 import outsideTools from "../../../benchmark/results/first_outside_tools_run.json";
 import outsideToolsToday from "../../../benchmark/results/outside_tools_today.json";
-import type { AgentReply, AgentState, BrakeState, CodeCheck, DemoStart, DeskState, FixReply, OutsideReply, Payout, PermitLab, PermitTry, PullReview, Results, ScanReply, Snippet } from "../lib/types";
+import type { BrakeState, CodeCheck, DemoStart, DeskState, FixReply, OutsideReply, Payout, PermitLab, PermitTry, PullReview, Results, ScanReply, Snippet } from "../lib/types";
 
 export const demo = recorded.demo as unknown as DemoStart;
 export const scan = recorded.scan as unknown as ScanReply;
@@ -31,5 +31,3 @@ export const pullOwner = recorded.pullOwner as unknown as PullReview;
 export const deskNew = recorded.deskNew as unknown as DeskState;
 export const desk = recorded.desk as unknown as DeskState;
 export const unsafeReport = scan.report;
-export const agent = recorded.agent as AgentState;
-export const agentTrick = recorded.agentTrick as AgentReply;

@@ -83,7 +83,12 @@ So MoneyPath treats every tool that an AI can call as a door to the money:
 - Its fix adds `moneypath_tools.py`. Ordinary payments pass, unusual ones wait at the approval desk, and the AI cannot change a payment after a person has said yes.
 - The proof tests call each tool with what a tricked AI would send. They need no AI.
 
-Open **AI agents** to see a fake ticket move fake money, and the same ticket stopped. There is no real AI in that example. Or scan the example: `demo/ai-agent`.
+Open **AI agents** and talk to Mitra, the support agent of a made-up shop. She looks up orders, reads the rules and sends refunds by herself. Write to her as a customer or as a thief, hide a trick in the note of an order, and watch every tool she uses. Then switch the checks on and try again. Unusual payments wait for you to approve them.
+
+- **With a real AI:** on Cloudflare the page uses an open model, for free. On your own computer it uses [Ollama](https://ollama.com), if a model is installed there.
+- **Without one**, a practice agent answers. It follows rules, is easy to trick, and the page says that it is not an AI.
+
+The shop and the checks on that page are an example, written for it. For real code, scan your project, or the example in `demo/ai-agent`.
 
 It cannot stop an AI from being tricked. It can stop the trick from moving money. On other people's projects its first try went badly, see [Results](#on-other-peoples-code).
 
@@ -141,6 +146,10 @@ cd ..
 Open <http://127.0.0.1:8787>. Press Ctrl+C to stop.
 
 On Linux or macOS, use `.venv/bin/` instead of `.\.venv\Scripts\` and `npm` instead of `npm.cmd`.
+
+## Put it on the internet for free
+
+MoneyPath runs on Cloudflare's free plan, without a server. The Python scanner runs inside the visitor's browser, so the code they check is not sent anywhere. The steps are in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## Commands
 

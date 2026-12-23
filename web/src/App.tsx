@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Problem } from "./components/ui";
+import { HOSTED, watch } from "./hosted/server";
 import { Agents } from "./pages/Agents";
 import { Approvals } from "./pages/Approvals";
 import { Brake } from "./pages/Brake";
@@ -64,6 +65,13 @@ function Header() {
   );
 }
 
+/** The hosted site runs Python in the visitor's browser. That takes a few seconds the first time. */
+function Starting() {
+  const [state, setState] = useState("off");
+  useEffect(() => watch(setState), []);
+  return state === "starting" ? <p role="status" className="fixed right-4 bottom-4 z-50 max-w-[24rem] border-2 border-ink bg-gold px-4 py-3 text-ink">Starting MoneyPath in your browser. The first time takes a few seconds.</p> : null;
+}
+
 export function App() {
   const { pathname } = useLocation();
   const still = useReducedMotion();
@@ -107,9 +115,10 @@ export function App() {
           </Catch>
         </motion.div>
       </main>
+      {HOSTED && <Starting />}
       <footer className="on-ink bg-ink text-mist">
         <div className="wrap grid gap-4 border-t border-ink-line py-10 md:grid-cols-2">
-          <p className="max-w-[52ch]">MoneyPath runs on your own computer. PayNest, MiniPay, CloudPay and HelpDesk are fictional, and no real money moves.</p>
+          <p className="max-w-[52ch]">{HOSTED ? "MoneyPath runs inside your browser. Code that you check is not sent anywhere." : "MoneyPath runs on your own computer."} PayNest, MiniPay, CloudPay and Banyan Goods are fictional, and no real money moves.</p>
           <p className="max-w-[52ch] md:justify-self-end">Independent work. Not connected to or endorsed by any payment company.</p>
         </div>
       </footer>

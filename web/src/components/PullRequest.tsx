@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { HOSTED } from "../hosted/server";
 import { call } from "../lib/api";
 import type { Guard, PullReview } from "../lib/types";
 import { RISK } from "../lib/risks";
@@ -104,13 +105,13 @@ export function PullRequest() {
             <Button look="line" disabled={!!busy} onClick={() => example("harmless")}>A change that is fine</Button>
           </div>
         </section>
-        <form onSubmit={send} className="border-t-4 border-ink pt-5">
+        {!HOSTED && <form onSubmit={send} className="border-t-4 border-ink pt-5">
           <h2 className="heading text-2xl">A public pull request</h2>
           <p className="mt-2 mb-4 text-quiet">Reads both versions from GitHub. It writes nothing there.</p>
           <label className="mb-1 block font-semibold" htmlFor="pull">Pull request link</label>
           <input id="pull" className="min-h-11 w-full border border-quiet bg-white px-3" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://github.com/owner/project/pull/12" spellCheck={false} />
           <Button type="submit" className="mt-3 w-full" disabled={!!busy || !link.trim()}>Check this pull request</Button>
-        </form>
+        </form>}
         <section className="border-t-4 border-gold pt-5">
           <h2 className="heading text-2xl">Do this on every pull request</h2>
           <p className="mt-2 mb-3">Save this in your repository as <span className="code font-semibold">.github/workflows/moneypath.yml</span>. No setup file is needed.</p>
@@ -123,7 +124,7 @@ export function PullRequest() {
         {error && <Problem message={error} />}
         {busy && <p role="status" className="heading py-10 text-xl">{busy}</p>}
         {review && <Review r={review} />}
-        {!review && !busy && !error && <p className="border-t border-line pt-4 text-lg text-quiet">Choose an example, or paste a link. The comment that people would see appears here.</p>}
+        {!review && !busy && !error && <p className="border-t border-line pt-4 text-lg text-quiet">{HOSTED ? "Choose an example." : "Choose an example, or paste a link."} The comment that people would see appears here.</p>}
       </div>
     </div>
   );

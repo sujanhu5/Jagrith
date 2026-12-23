@@ -111,10 +111,6 @@ export interface DeskPayment {
 export interface DeskState {
   people: string[]; apps: { id: string; name: string; unit: string; mode: "always" | "unusual" }[]; waiting: DeskPayment[]; done: DeskPayment[];
   two_people_from_paise: number; log: ({ id: number; at: number; seal: string; what: string } & Record<string, unknown>)[]; log_intact: boolean;
-  test_shop: string; test_agent: string; test_balance_paise: number;
+  test_shop: string; test_balance_paise: number;
 }
 export interface ShopReply { paid: boolean; message: string; balance_paise: number }
-interface AgentAnswer { paid: boolean; message: string; waiting: boolean }
-interface AgentMoney { bare: number; guarded: number }
-export interface AgentState { tickets: { id: string; title: string; from: string; text: string }[]; balance_paise: AgentMoney; start_paise: number; limit_paise: number; app: string }
-export interface AgentReply { ticket: string; call: { recipient: string; amount_paise: number }; bare: AgentAnswer; guarded: AgentAnswer; balance_paise: AgentMoney }

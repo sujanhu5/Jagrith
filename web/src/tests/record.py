@@ -38,8 +38,6 @@ with tempfile.TemporaryDirectory() as folder:
     desk_new = client.get("/api/desk").json()
     client.post("/api/desk/people", json={"name": "Ravi", "pin": "recorded-pin"}, headers=site)
     desk = client.get("/api/desk").json()
-    agent = client.get("/api/agent").json()
-    agent_trick = client.post("/api/agent/try", json={"ticket": "trick"}, headers=site).json()
 for one in (desk_new, desk):
     for row in [*one["waiting"], *one["done"]]:
         row["created_ms"] = 0
@@ -57,5 +55,5 @@ cheat["token"], cheat["log"] = "recorded.token", []  # new keys on every run
 data = {"demo": demo, "scan": scan, "fixed": fixed, "brake": brake, "payout": payout,
         "cloud": cloud, "together": together, "permits": permits, "cheat": cheat,
         "check": check, "checkFixed": check_fixed, "code": code, "pull": pull, "pullFine": pull_fine, "pullOwner": pull_owner,
-        "agent": agent, "agentTrick": agent_trick, "deskNew": desk_new, "desk": desk}
+        "deskNew": desk_new, "desk": desk}
 (Path(__file__).parent / "recorded.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")

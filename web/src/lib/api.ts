@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
-const DOWN = "The MoneyPath API is not answering. Start it with: moneypath-api";
+import { HOSTED, send } from "../hosted/server";
+
+const DOWN = HOSTED ? "This part of MoneyPath could not start in your browser. Reload the page, or try a newer browser."
+  : "The MoneyPath API is not answering. Start it with: moneypath-api";
 
 export const call = <T>(path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> =>
   ask<T>(path, body === undefined ? {} : {
@@ -13,7 +16,7 @@ export const sendFile = <T>(path: string, file: Blob): Promise<T> =>
 async function ask<T>(path: string, init: RequestInit): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(`/api${path}`, init);
+    reply = await (HOSTED ? send(path, init) : fetch(`/api${path}`, init));
   } catch {
     throw new Error(DOWN);
   }

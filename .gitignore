@@ -17,3 +17,9 @@ data/
 .claude/
 .clean/
 external/
+
+cloud/site/
+cloud/.build/
+cloud/.packages/
+cloud/.wrangler/
+cloud/node_modules/
