@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import agents, binding, flask, guards
+from .holds import Holds
 from .guards import Frame, GuardReader, Verdict, dependencies, depends_on, swallows
 from .model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
 from .policy import Policy
@@ -64,6 +65,7 @@ class Endpoint:
     decorators: list[ast.expr] = field(default_factory=list)
     late: list[ast.expr] = field(default_factory=list)  # decorators above the route: they never run
     hooks: list[Func] = field(default_factory=list)  # Flask before_request functions, ready to be read
+    held: dict[str, Verdict] | None = None  # the built-in approval of an agent library, which comes before the function
 
 
 @dataclass
@@ -312,10 +314,28 @@ class Flow:
                                          Loc(module.file, node.lineno)))
             self._class_views(module, is_owner, add)
         tools, issues = agents.find(self.code)
+        self.reader.holds = Holds(self.code, self.policy.max_amount, [t.func for t in tools], self._asks_who)
         self.issues |= issues
         self.has_app |= bool(tools)
-        result += [Endpoint(agents.METHOD, t.name, t.func, t.loc, decorators=t.below, late=t.late) for t in tools]
+        result += [Endpoint(agents.METHOD, t.name, t.func, t.loc, decorators=t.below, late=t.late,
+                            held=agents.held(t, self.reader.holds)) for t in tools]
         return sorted(result, key=lambda e: (e.path, e.method, e.loc))
+
+    def _asks_who(self, func: Func) -> bool:
+        """Does this web address have a login that is confirmed? Its name alone proves nothing."""
+        scope = Scope(self.code, func.module)
+        for _, node, module in dependencies(func.node, scope):
+            target = Scope(self.code, module).eval(node)
+            if isinstance(target, Func) and self.policy.guards.get(target.name) == AUTHENTICATION and self.reader.confirm(AUTHENTICATION, target).level == YES:
+                return True
+        for node in func.node.decorator_list:
+            target = scope.eval(node.func if isinstance(node, ast.Call) else node)
+            if getattr(target, "name", "") in flask.LIBRARY_LOGINS:
+                return True
+            if isinstance(target, Func) and self.policy.guards.get(target.name) == AUTHENTICATION and (inner := flask.wrapper(target)) \
+                    and self.reader.confirm(AUTHENTICATION, inner).level == YES:
+                return True
+        return False
 
     def _hooks(self, apps: dict, key_of) -> dict:
         """{app or blueprint: its before_request functions}. None: they run for every address."""
@@ -433,6 +453,11 @@ class Flow:
         self.code.request = (endpoint.method, re.sub(r"\{[^}]*\}", HOLE, endpoint.path)) if self._method else None
         frame = self.reader.frame(endpoint.func)
         state = State(frame)
+        for kind, verdict in (endpoint.held or {}).items():  # the library asks a person before the function starts
+            if verdict.level == YES:
+                names = [a.arg for a in [*endpoint.func.node.args.args, *endpoint.func.node.args.kwonlyargs]]
+                verdict = Verdict(YES, loc=verdict.loc, about=tuple((n, n) for n in names) if kind == APPROVAL else ())
+            (state.learn if verdict.level > NO else state.note)(kind, verdict, endpoint.loc)
         for node, module in endpoint.before:
             target = depends_on(node, Scope(self.code, module))
             if target is not None:
@@ -835,6 +860,9 @@ class Flow:
         if not ends:
             return None
         merged = self._merge(ends, config)
+        if merged.levels[APPROVAL] == NO and merged.levels[AMOUNT_LIMIT] == YES > state.levels[AMOUNT_LIMIT] \
+                and self.reader.holds is not None and self.reader.holds.asks(stmt, frame):
+            merged.learn(APPROVAL, Verdict(MAYBE, "payments up to the limit go without a person"), here)
         if config and len(ends) == 2:
             merged.certain, merged.why = state.certain, state.why
         merged.notes = tuple(n if n.loc.line else Note(n.guard, n.reason, here) for n in merged.notes)

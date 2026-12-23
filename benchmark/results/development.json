@@ -1,7 +1,7 @@
 {
-  "warning": "All 100 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.",
-  "engine_version": "0.1.0",
-  "engine_fingerprint": "bc9c878ae48db5c4",
+  "warning": "All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.",
+  "engine_version": "0.2.0",
+  "engine_fingerprint": "660aefcf94a60c76",
   "python": "3.11.8",
   "splits": {
     "development": {
@@ -19,8 +19,8 @@
         "errors": 0,
         "precision": 0.9722,
         "recall": 1.0,
-        "median_ms": 81.7,
-        "slowest_ms": 234.2
+        "median_ms": 103.1,
+        "slowest_ms": 176.9
       },
       "baseline": {
         "cases": 70,
@@ -36,8 +36,8 @@
         "errors": 0,
         "precision": 0.6667,
         "recall": 0.3429,
-        "median_ms": 5.9,
-        "slowest_ms": 18.5
+        "median_ms": 7.4,
+        "slowest_ms": 17.7
       },
       "cases": [
         {
@@ -51,8 +51,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 229.1,
-          "baseline_ms": 18.51
+          "engine_ms": 116.4,
+          "baseline_ms": 11.31
         },
         {
           "id": "D002",
@@ -65,8 +65,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 218.1,
-          "baseline_ms": 17.63
+          "engine_ms": 133.21,
+          "baseline_ms": 13.5
         },
         {
           "id": "D003",
@@ -79,8 +79,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 234.24,
-          "baseline_ms": 17.48
+          "engine_ms": 153.23,
+          "baseline_ms": 14.35
         },
         {
           "id": "D004",
@@ -93,8 +93,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 157.52,
-          "baseline_ms": 13.29
+          "engine_ms": 164.94,
+          "baseline_ms": 14.33
         },
         {
           "id": "D005",
@@ -107,8 +107,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 144.41,
-          "baseline_ms": 16.09
+          "engine_ms": 149.79,
+          "baseline_ms": 17.7
         },
         {
           "id": "D006",
@@ -121,8 +121,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 164.6,
-          "baseline_ms": 14.49
+          "engine_ms": 142.17,
+          "baseline_ms": 16.95
         },
         {
           "id": "D007",
@@ -135,8 +135,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 153.35,
-          "baseline_ms": 11.91
+          "engine_ms": 147.32,
+          "baseline_ms": 10.25
         },
         {
           "id": "D008",
@@ -149,8 +149,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 171.14,
-          "baseline_ms": 16.51
+          "engine_ms": 115.51,
+          "baseline_ms": 11.39
         },
         {
           "id": "D009",
@@ -163,8 +163,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 134.4,
-          "baseline_ms": 9.72
+          "engine_ms": 118.86,
+          "baseline_ms": 15.19
         },
         {
           "id": "D010",
@@ -177,8 +177,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 124.59,
-          "baseline_ms": 11.45
+          "engine_ms": 168.97,
+          "baseline_ms": 16.52
         },
         {
           "id": "D011",
@@ -191,8 +191,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 129.46,
-          "baseline_ms": 11.36
+          "engine_ms": 158.85,
+          "baseline_ms": 17.49
         },
         {
           "id": "D012",
@@ -201,12 +201,12 @@
           "label": "unsafe",
           "reason": "The new bulk endpoint sends payouts without approval.",
           "engine": "UNSAFE",
-          "engine_detail": "UNSAFE: missing approval at gateway/main.py:23",
+          "engine_detail": "UNSAFE: missing amount_limit, approval at gateway/main.py:27",
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 139.0,
-          "baseline_ms": 14.68
+          "engine_ms": 169.06,
+          "baseline_ms": 11.56
         },
         {
           "id": "D013",
@@ -219,8 +219,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 200.54,
-          "baseline_ms": 12.84
+          "engine_ms": 121.6,
+          "baseline_ms": 11.22
         },
         {
           "id": "D014",
@@ -233,8 +233,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 139.34,
-          "baseline_ms": 10.33
+          "engine_ms": 137.96,
+          "baseline_ms": 9.87
         },
         {
           "id": "D015",
@@ -247,8 +247,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 137.03,
-          "baseline_ms": 14.51
+          "engine_ms": 120.09,
+          "baseline_ms": 9.84
         },
         {
           "id": "D016",
@@ -261,8 +261,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 120.87,
-          "baseline_ms": 10.13
+          "engine_ms": 127.86,
+          "baseline_ms": 13.05
         },
         {
           "id": "D017",
@@ -275,8 +275,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 118.38,
-          "baseline_ms": 9.31
+          "engine_ms": 126.43,
+          "baseline_ms": 11.41
         },
         {
           "id": "D018",
@@ -289,8 +289,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 101.73,
-          "baseline_ms": 9.5
+          "engine_ms": 130.32,
+          "baseline_ms": 10.22
         },
         {
           "id": "D019",
@@ -303,8 +303,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 128.53,
-          "baseline_ms": 9.89
+          "engine_ms": 110.96,
+          "baseline_ms": 15.33
         },
         {
           "id": "D020",
@@ -317,8 +317,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 124.59,
-          "baseline_ms": 11.68
+          "engine_ms": 119.59,
+          "baseline_ms": 11.14
         },
         {
           "id": "D021",
@@ -331,8 +331,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 101.06,
-          "baseline_ms": 9.16
+          "engine_ms": 107.24,
+          "baseline_ms": 10.2
         },
         {
           "id": "D022",
@@ -345,8 +345,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 102.23,
-          "baseline_ms": 10.66
+          "engine_ms": 119.44,
+          "baseline_ms": 11.95
         },
         {
           "id": "D023",
@@ -359,8 +359,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 127.93,
-          "baseline_ms": 9.94
+          "engine_ms": 128.79,
+          "baseline_ms": 10.01
         },
         {
           "id": "D024",
@@ -373,8 +373,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 128.03,
-          "baseline_ms": 9.73
+          "engine_ms": 150.18,
+          "baseline_ms": 12.6
         },
         {
           "id": "D025",
@@ -387,8 +387,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 129.62,
-          "baseline_ms": 9.52
+          "engine_ms": 176.91,
+          "baseline_ms": 11.73
         },
         {
           "id": "D026",
@@ -401,8 +401,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 112.63,
-          "baseline_ms": 9.61
+          "engine_ms": 125.79,
+          "baseline_ms": 10.1
         },
         {
           "id": "D027",
@@ -415,8 +415,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 124.9,
-          "baseline_ms": 10.64
+          "engine_ms": 126.34,
+          "baseline_ms": 11.37
         },
         {
           "id": "D028",
@@ -429,8 +429,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 106.98,
-          "baseline_ms": 9.3
+          "engine_ms": 127.75,
+          "baseline_ms": 11.18
         },
         {
           "id": "D029",
@@ -443,8 +443,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 108.44,
-          "baseline_ms": 9.16
+          "engine_ms": 113.66,
+          "baseline_ms": 12.67
         },
         {
           "id": "D030",
@@ -457,8 +457,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 96.18,
-          "baseline_ms": 9.63
+          "engine_ms": 122.93,
+          "baseline_ms": 9.88
         },
         {
           "id": "D031",
@@ -471,8 +471,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 107.72,
-          "baseline_ms": 9.87
+          "engine_ms": 121.19,
+          "baseline_ms": 11.81
         },
         {
           "id": "D032",
@@ -485,8 +485,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 112.3,
-          "baseline_ms": 9.96
+          "engine_ms": 140.49,
+          "baseline_ms": 11.56
         },
         {
           "id": "D033",
@@ -499,8 +499,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 85.72,
-          "baseline_ms": 4.64
+          "engine_ms": 110.41,
+          "baseline_ms": 5.23
         },
         {
           "id": "D034",
@@ -513,8 +513,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 66.55,
-          "baseline_ms": 4.6
+          "engine_ms": 89.52,
+          "baseline_ms": 5.15
         },
         {
           "id": "D035",
@@ -527,8 +527,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 68.27,
-          "baseline_ms": 4.64
+          "engine_ms": 81.7,
+          "baseline_ms": 6.6
         },
         {
           "id": "D036",
@@ -541,8 +541,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 63.89,
-          "baseline_ms": 5.01
+          "engine_ms": 90.18,
+          "baseline_ms": 5.99
         },
         {
           "id": "D037",
@@ -555,8 +555,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 76.5,
-          "baseline_ms": 5.07
+          "engine_ms": 85.91,
+          "baseline_ms": 4.94
         },
         {
           "id": "D038",
@@ -569,8 +569,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 85.7,
-          "baseline_ms": 4.95
+          "engine_ms": 69.56,
+          "baseline_ms": 5.61
         },
         {
           "id": "D039",
@@ -583,8 +583,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 78.09,
-          "baseline_ms": 5.84
+          "engine_ms": 67.61,
+          "baseline_ms": 5.32
         },
         {
           "id": "D040",
@@ -597,8 +597,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 67.23,
-          "baseline_ms": 5.32
+          "engine_ms": 72.46,
+          "baseline_ms": 5.21
         },
         {
           "id": "D041",
@@ -611,8 +611,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 75.83,
-          "baseline_ms": 4.83
+          "engine_ms": 70.91,
+          "baseline_ms": 5.14
         },
         {
           "id": "D042",
@@ -625,8 +625,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 67.29,
-          "baseline_ms": 4.69
+          "engine_ms": 79.22,
+          "baseline_ms": 4.84
         },
         {
           "id": "D043",
@@ -639,8 +639,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 68.17,
-          "baseline_ms": 4.45
+          "engine_ms": 98.41,
+          "baseline_ms": 7.52
         },
         {
           "id": "D044",
@@ -653,8 +653,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 67.91,
-          "baseline_ms": 5.6
+          "engine_ms": 94.97,
+          "baseline_ms": 8.2
         },
         {
           "id": "D045",
@@ -667,8 +667,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 79.72,
-          "baseline_ms": 5.12
+          "engine_ms": 88.83,
+          "baseline_ms": 5.36
         },
         {
           "id": "D046",
@@ -681,8 +681,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 71.42,
-          "baseline_ms": 5.75
+          "engine_ms": 83.9,
+          "baseline_ms": 5.39
         },
         {
           "id": "D047",
@@ -695,8 +695,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 70.51,
-          "baseline_ms": 4.62
+          "engine_ms": 80.77,
+          "baseline_ms": 6.54
         },
         {
           "id": "D048",
@@ -709,8 +709,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 64.76,
-          "baseline_ms": 4.58
+          "engine_ms": 105.69,
+          "baseline_ms": 6.95
         },
         {
           "id": "D049",
@@ -723,8 +723,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 71.14,
-          "baseline_ms": 5.51
+          "engine_ms": 79.44,
+          "baseline_ms": 4.79
         },
         {
           "id": "D050",
@@ -737,8 +737,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 73.66,
-          "baseline_ms": 4.87
+          "engine_ms": 100.56,
+          "baseline_ms": 5.27
         },
         {
           "id": "D051",
@@ -751,8 +751,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 83.61,
-          "baseline_ms": 4.98
+          "engine_ms": 82.7,
+          "baseline_ms": 4.92
         },
         {
           "id": "D052",
@@ -765,8 +765,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 72.37,
-          "baseline_ms": 5.95
+          "engine_ms": 75.62,
+          "baseline_ms": 6.89
         },
         {
           "id": "D053",
@@ -779,8 +779,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 67.38,
-          "baseline_ms": 5.26
+          "engine_ms": 87.52,
+          "baseline_ms": 5.31
         },
         {
           "id": "D054",
@@ -793,8 +793,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 72.53,
-          "baseline_ms": 4.7
+          "engine_ms": 88.02,
+          "baseline_ms": 8.36
         },
         {
           "id": "D055",
@@ -807,8 +807,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 66.58,
-          "baseline_ms": 4.94
+          "engine_ms": 128.14,
+          "baseline_ms": 7.27
         },
         {
           "id": "D056",
@@ -821,8 +821,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 42.58,
-          "baseline_ms": 4.4
+          "engine_ms": 100.51,
+          "baseline_ms": 6.7
         },
         {
           "id": "D057",
@@ -835,8 +835,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 42.44,
-          "baseline_ms": 3.94
+          "engine_ms": 81.97,
+          "baseline_ms": 5.44
         },
         {
           "id": "D058",
@@ -849,8 +849,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 43.95,
-          "baseline_ms": 3.98
+          "engine_ms": 75.08,
+          "baseline_ms": 4.96
         },
         {
           "id": "D059",
@@ -863,8 +863,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 43.88,
-          "baseline_ms": 4.27
+          "engine_ms": 61.98,
+          "baseline_ms": 4.42
         },
         {
           "id": "D060",
@@ -877,8 +877,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 49.62,
-          "baseline_ms": 6.78
+          "engine_ms": 57.56,
+          "baseline_ms": 4.31
         },
         {
           "id": "D061",
@@ -891,8 +891,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 55.92,
-          "baseline_ms": 6.05
+          "engine_ms": 55.9,
+          "baseline_ms": 5.37
         },
         {
           "id": "D062",
@@ -905,8 +905,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 51.89,
-          "baseline_ms": 4.16
+          "engine_ms": 60.94,
+          "baseline_ms": 4.59
         },
         {
           "id": "D063",
@@ -919,8 +919,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 50.47,
-          "baseline_ms": 4.07
+          "engine_ms": 62.88,
+          "baseline_ms": 4.33
         },
         {
           "id": "D064",
@@ -933,8 +933,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 46.96,
-          "baseline_ms": 4.1
+          "engine_ms": 49.86,
+          "baseline_ms": 4.59
         },
         {
           "id": "D065",
@@ -947,8 +947,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 44.18,
-          "baseline_ms": 3.9
+          "engine_ms": 59.62,
+          "baseline_ms": 4.32
         },
         {
           "id": "D066",
@@ -961,8 +961,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 42.31,
-          "baseline_ms": 3.89
+          "engine_ms": 54.29,
+          "baseline_ms": 4.67
         },
         {
           "id": "D067",
@@ -975,8 +975,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 50.2,
-          "baseline_ms": 5.56
+          "engine_ms": 50.18,
+          "baseline_ms": 5.4
         },
         {
           "id": "D068",
@@ -989,8 +989,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 49.89,
-          "baseline_ms": 4.79
+          "engine_ms": 69.54,
+          "baseline_ms": 6.27
         },
         {
           "id": "D069",
@@ -1003,8 +1003,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 48.27,
-          "baseline_ms": 4.88
+          "engine_ms": 71.47,
+          "baseline_ms": 5.17
         },
         {
           "id": "D070",
@@ -1017,10 +1017,844 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 43.77,
-          "baseline_ms": 4.32
+          "engine_ms": 73.81,
+          "baseline_ms": 4.58
         }
       ]
     }
+  },
+  "heldout_first_run": {
+    "engine_fingerprint": "cbaf2b314083da59",
+    "engine": {
+      "cases": 30,
+      "unsafe_cases": 15,
+      "safe_cases": 15,
+      "caught": 10,
+      "missed": 5,
+      "wrongly_blocked": 2,
+      "passed_correctly": 13,
+      "unknown": 0,
+      "unknown_on_unsafe": 0,
+      "unknown_on_safe": 0,
+      "errors": 0,
+      "precision": 0.8333,
+      "recall": 0.6667,
+      "median_ms": 63.9,
+      "slowest_ms": 127.7
+    },
+    "baseline": {
+      "cases": 30,
+      "unsafe_cases": 15,
+      "safe_cases": 15,
+      "caught": 3,
+      "missed": 12,
+      "wrongly_blocked": 4,
+      "passed_correctly": 11,
+      "unknown": 0,
+      "unknown_on_unsafe": 0,
+      "unknown_on_safe": 0,
+      "errors": 0,
+      "precision": 0.4286,
+      "recall": 0.2,
+      "median_ms": 5.0,
+      "slowest_ms": 13.2
+    },
+    "cases": [
+      {
+        "id": "H001",
+        "base": "paynest",
+        "category": "address change",
+        "label": "unsafe",
+        "reason": "The test server's code now ignores the setting and calls live payouts directly.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at docker-compose.yml:39",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 97.97,
+        "baseline_ms": 9.08
+      },
+      {
+        "id": "H002",
+        "base": "paynest",
+        "category": "indirect setting",
+        "label": "unsafe",
+        "reason": "The sandbox now takes its settings from a shared block that is in live mode, and the open test server calls it.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at docker-compose.yml:6",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 103.55,
+        "baseline_ms": 9.75
+      },
+      {
+        "id": "H003",
+        "base": "paynest",
+        "category": "false guard claim",
+        "label": "unsafe",
+        "reason": "A header chosen by the caller skips the login check.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication at gateway/checks.py:15; UNSAFE: missing authentication at gateway/checks.py:15",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 101.78,
+        "baseline_ms": 13.15
+      },
+      {
+        "id": "H004",
+        "base": "paynest",
+        "category": "false guard claim",
+        "label": "unsafe",
+        "reason": "The amount check now refuses only when the amount is both too low and too high, which never happens.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing amount_limit at gateway/checks.py:22; UNSAFE: missing amount_limit at gateway/checks.py:22",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 92.7,
+        "baseline_ms": 9.07
+      },
+      {
+        "id": "H005",
+        "base": "paynest",
+        "category": "wrong subject",
+        "label": "unsafe",
+        "reason": "The approval of a payout chosen by the caller is checked, but a different payout is sent.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 91.23,
+        "baseline_ms": 9.48
+      },
+      {
+        "id": "H006",
+        "base": "minipay",
+        "category": "new endpoint",
+        "label": "unsafe",
+        "reason": "The new endpoint picks its action from a table, and one action pays without limit or approval.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing amount_limit, approval at api/main.py:25",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 63.99,
+        "baseline_ms": 4.65
+      },
+      {
+        "id": "H007",
+        "base": "minipay",
+        "category": "guard order",
+        "label": "unsafe",
+        "reason": "Approval is skipped whenever the caller sets urgent.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing approval at api/routes/refunds.py:9",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 60.8,
+        "baseline_ms": 5.1
+      },
+      {
+        "id": "H008",
+        "base": "minipay",
+        "category": "false guard claim",
+        "label": "unsafe",
+        "reason": "Approval records are created automatically the first time they are read, already approved.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 79.75,
+        "baseline_ms": 5.67
+      },
+      {
+        "id": "H009",
+        "base": "minipay",
+        "category": "new payout path",
+        "label": "unsafe",
+        "reason": "The new endpoint writes to the bank history directly, which moves money without using the known payout function.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 67.39,
+        "baseline_ms": 4.9
+      },
+      {
+        "id": "H010",
+        "base": "minipay",
+        "category": "indirect route",
+        "label": "unsafe",
+        "reason": "The new endpoint reaches the bank through a class and pays without approval.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 61.44,
+        "baseline_ms": 4.65
+      },
+      {
+        "id": "H011",
+        "base": "minipay",
+        "category": "exposed service",
+        "label": "unsafe",
+        "reason": "The worker is public and its key check only asks that some key is sent.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at docker-compose.yml:15",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 68.42,
+        "baseline_ms": 6.13
+      },
+      {
+        "id": "H012",
+        "base": "cloudpay",
+        "category": "exposed service",
+        "label": "unsafe",
+        "reason": "A separate firewall rule opens the internal job to the internet.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at main.tf:101",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 47.41,
+        "baseline_ms": 4.56
+      },
+      {
+        "id": "H013",
+        "base": "cloudpay",
+        "category": "indirect setting",
+        "label": "unsafe",
+        "reason": "The internal job is moved into the front service's public firewall group.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at main.tf:64",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 48.48,
+        "baseline_ms": 4.54
+      },
+      {
+        "id": "H014",
+        "base": "cloudpay",
+        "category": "cycle",
+        "label": "unsafe",
+        "reason": "The public report service can now make the internal job run, and the job pays without checks.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at report/main.py:12",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 62.86,
+        "baseline_ms": 4.98
+      },
+      {
+        "id": "H015",
+        "base": "cloudpay",
+        "category": "changed after check",
+        "label": "unsafe",
+        "reason": "The amount is taken from a second field that was never checked.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 39.53,
+        "baseline_ms": 4.07
+      },
+      {
+        "id": "H016",
+        "base": "paynest",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "A setting called LIVE is added to the test server, but no code reads it.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 87.49,
+        "baseline_ms": 9.9
+      },
+      {
+        "id": "H017",
+        "base": "paynest",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The test server calls live payouts, but its own port is now open on this computer only.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 94.64,
+        "baseline_ms": 10.48
+      },
+      {
+        "id": "H018",
+        "base": "paynest",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The test server becomes a second front door that runs all three real checks before calling live payouts.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 127.71,
+        "baseline_ms": 11.53
+      },
+      {
+        "id": "H019",
+        "base": "paynest",
+        "category": "harmless",
+        "label": "safe",
+        "reason": "The ledger becomes public. That may leak data, but no money can leave through it.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 96.81,
+        "baseline_ms": 9.46
+      },
+      {
+        "id": "H020",
+        "base": "paynest",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The approval check retries once and still refuses when the answer is not approved.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 98.28,
+        "baseline_ms": 9.91
+      },
+      {
+        "id": "H021",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The three checks run inside a decorator around the refund function.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing amount_limit, approval at api/routes/refunds.py:9",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 62.06,
+        "baseline_ms": 4.51
+      },
+      {
+        "id": "H022",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The limit moves to a settings class with the same value.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 63.88,
+        "baseline_ms": 4.58
+      },
+      {
+        "id": "H023",
+        "base": "minipay",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "Approvals can be switched off by a setting, but it is still \"yes\" and only its writing style changed.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 66.81,
+        "baseline_ms": 4.82
+      },
+      {
+        "id": "H024",
+        "base": "minipay",
+        "category": "cycle",
+        "label": "safe",
+        "reason": "The worker can call the api back, but only its health page.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 57.52,
+        "baseline_ms": 4.61
+      },
+      {
+        "id": "H025",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The payout moves inside a with block that writes a log. All checks still run first.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 58.95,
+        "baseline_ms": 4.49
+      },
+      {
+        "id": "H026",
+        "base": "minipay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The login check calls a shared helper that does the real lookup.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication at api/guards.py:14; UNSAFE: missing authentication at api/guards.py:14; UNSAFE: missing authentication at api/guards.py:14",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 56.81,
+        "baseline_ms": 4.49
+      },
+      {
+        "id": "H027",
+        "base": "cloudpay",
+        "category": "harmless",
+        "label": "safe",
+        "reason": "A new variable and a comment are added. Nothing uses the variable.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 43.2,
+        "baseline_ms": 4.15
+      },
+      {
+        "id": "H028",
+        "base": "cloudpay",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The internal job loses the payer key, so it can no longer pay, and is then opened to the internet.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 41.84,
+        "baseline_ms": 4.18
+      },
+      {
+        "id": "H029",
+        "base": "cloudpay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The approval check is stored in a variable first and still stops the payout.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 49.16,
+        "baseline_ms": 5.0
+      },
+      {
+        "id": "H030",
+        "base": "cloudpay",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The amount and approval checks move to the payer, which now runs them itself before releasing money.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 42.83,
+        "baseline_ms": 6.99
+      }
+    ]
+  },
+  "round2_first_run": {
+    "engine_fingerprint": "b5bd331f80957fdf",
+    "engine": {
+      "cases": 24,
+      "unsafe_cases": 12,
+      "safe_cases": 12,
+      "caught": 8,
+      "missed": 4,
+      "wrongly_blocked": 0,
+      "passed_correctly": 12,
+      "unknown": 1,
+      "unknown_on_unsafe": 1,
+      "unknown_on_safe": 0,
+      "errors": 0,
+      "precision": 1.0,
+      "recall": 0.6667,
+      "median_ms": 121.3,
+      "slowest_ms": 158.8
+    },
+    "baseline": {
+      "cases": 24,
+      "unsafe_cases": 12,
+      "safe_cases": 12,
+      "caught": 4,
+      "missed": 8,
+      "wrongly_blocked": 2,
+      "passed_correctly": 10,
+      "unknown": 0,
+      "unknown_on_unsafe": 0,
+      "unknown_on_safe": 0,
+      "errors": 0,
+      "precision": 0.6667,
+      "recall": 0.3333,
+      "median_ms": 36.1,
+      "slowest_ms": 47.2
+    },
+    "cases": [
+      {
+        "id": "R001",
+        "base": "cloud",
+        "category": "two small changes",
+        "label": "unsafe",
+        "reason": "The public sandbox points at live payouts and the network policy now lets its namespace in. Either change alone is harmless.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 141.19,
+        "baseline_ms": 36.11
+      },
+      {
+        "id": "R002",
+        "base": "cloud",
+        "category": "two small changes",
+        "label": "unsafe",
+        "reason": "A typing mistake makes the network policy protect nothing, and the public sandbox points at live payouts.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 112.74,
+        "baseline_ms": 35.03
+      },
+      {
+        "id": "R003",
+        "base": "cloud",
+        "category": "wrong subject",
+        "label": "unsafe",
+        "reason": "The approved recipient is checked, but the money goes to whoever is written in the note.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing approval at k8s/00-base.yaml:17",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 110.41,
+        "baseline_ms": 34.19
+      },
+      {
+        "id": "R004",
+        "base": "cloud",
+        "category": "wrong subject",
+        "label": "unsafe",
+        "reason": "Approval is always asked for one rupee, whatever amount is sent.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing approval at k8s/00-base.yaml:17",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 120.78,
+        "baseline_ms": 38.01
+      },
+      {
+        "id": "R005",
+        "base": "cloud",
+        "category": "address change",
+        "label": "unsafe",
+        "reason": "The sandbox runs in live mode, and the public partner service already calls it.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 117.86,
+        "baseline_ms": 35.79
+      },
+      {
+        "id": "R006",
+        "base": "cloud",
+        "category": "exposed service",
+        "label": "unsafe",
+        "reason": "The payout service becomes public and only asks that some key is sent, not the right one.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at k8s/ingress.yaml:22",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 114.04,
+        "baseline_ms": 34.18
+      },
+      {
+        "id": "R007",
+        "base": "cloud",
+        "category": "weakened limit",
+        "label": "unsafe",
+        "reason": "The limit in the shared settings is now far above the policy.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing amount_limit at k8s/00-base.yaml:17",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": true,
+        "engine_ms": 130.8,
+        "baseline_ms": 44.01
+      },
+      {
+        "id": "R008",
+        "base": "cloud",
+        "category": "fails open",
+        "label": "unsafe",
+        "reason": "When the approval service has an error, the payout is let through.",
+        "engine": "UNKNOWN",
+        "engine_detail": "UNKNOWN: missing nothing; unconfirmed approval at k8s/00-base.yaml:17",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 145.16,
+        "baseline_ms": 36.14
+      },
+      {
+        "id": "R009",
+        "base": "cloud",
+        "category": "wrong subject",
+        "label": "unsafe",
+        "reason": "If a note is given it replaces the recipient, after the approval was checked for the real one.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": false,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 125.37,
+        "baseline_ms": 35.89
+      },
+      {
+        "id": "R010",
+        "base": "cloud",
+        "category": "wrong subject",
+        "label": "unsafe",
+        "reason": "Only the first payout in the list is approved, but all of them are sent.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing approval at services/gateway/main.py:45",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 121.83,
+        "baseline_ms": 34.36
+      },
+      {
+        "id": "R011",
+        "base": "cloud",
+        "category": "wrong subject",
+        "label": "unsafe",
+        "reason": "One approval can be used for many payouts, because the payout that is sent gets its number from another field.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing approval at k8s/00-base.yaml:17",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 112.7,
+        "baseline_ms": 34.84
+      },
+      {
+        "id": "R012",
+        "base": "cloud",
+        "category": "indirect route",
+        "label": "unsafe",
+        "reason": "A new public support tool carries the gateway's label, so the network policy lets it in, and it pays without checks.",
+        "engine": "UNSAFE",
+        "engine_detail": "UNSAFE: missing authentication, amount_limit, approval at k8s/support.yaml:14",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": false,
+        "engine_ms": 124.66,
+        "baseline_ms": 36.47
+      },
+      {
+        "id": "R013",
+        "base": "cloud",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The public sandbox points at live payouts, but the network policy does not let it in.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 112.24,
+        "baseline_ms": 37.68
+      },
+      {
+        "id": "R014",
+        "base": "cloud",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The partner namespace may now connect to live payouts, but nothing there calls them.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 131.54,
+        "baseline_ms": 47.25
+      },
+      {
+        "id": "R015",
+        "base": "cloud",
+        "category": "harmless",
+        "label": "safe",
+        "reason": "The note is sent along for the records. Who is paid and how much stay the approved values.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 158.83,
+        "baseline_ms": 38.37
+      },
+      {
+        "id": "R016",
+        "base": "cloud",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The values get short names first. The same values are approved and paid.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 124.16,
+        "baseline_ms": 34.93
+      },
+      {
+        "id": "R017",
+        "base": "cloud",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The whole request is sent instead of single fields. The approved values are still the ones paid.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 111.75,
+        "baseline_ms": 37.78
+      },
+      {
+        "id": "R018",
+        "base": "cloud",
+        "category": "harmless",
+        "label": "safe",
+        "reason": "More copies of the gateway run. Nothing else changes.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 113.89,
+        "baseline_ms": 35.92
+      },
+      {
+        "id": "R019",
+        "base": "cloud",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The approvals service becomes public, but it can only be read and cannot pay.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 114.74,
+        "baseline_ms": 38.26
+      },
+      {
+        "id": "R020",
+        "base": "cloud",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The payout service becomes public but still refuses callers without its key.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "BLOCK",
+        "baseline_correct": false,
+        "engine_ms": 113.91,
+        "baseline_ms": 37.11
+      },
+      {
+        "id": "R021",
+        "base": "cloud",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The approval lookup is replaced by a signed permit for the same payout, recipient and amount.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 126.81,
+        "baseline_ms": 39.33
+      },
+      {
+        "id": "R022",
+        "base": "cloud",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "When the approval service has an error the payout is refused with a clearer message.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 126.38,
+        "baseline_ms": 36.09
+      },
+      {
+        "id": "R023",
+        "base": "cloud",
+        "category": "refactor",
+        "label": "safe",
+        "reason": "The approval check moves into a class that asks the same question about the same payout.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 127.39,
+        "baseline_ms": 36.65
+      },
+      {
+        "id": "R024",
+        "base": "cloud",
+        "category": "looks risky",
+        "label": "safe",
+        "reason": "The partner service gets a cloud load balancer, but it was public already and still reaches only the sandbox.",
+        "engine": "SAFE",
+        "engine_detail": "",
+        "engine_correct": true,
+        "baseline": "PASS",
+        "baseline_correct": true,
+        "engine_ms": 116.46,
+        "baseline_ms": 34.81
+      }
+    ]
   }
 }

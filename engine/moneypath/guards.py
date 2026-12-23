@@ -39,10 +39,11 @@ class Frame:
     amounts: dict[str, bool] = field(default_factory=dict)
     terms: dict[str, str] = field(default_factory=dict)  # where in the request a value came from
     models: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    shown: dict[int, dict[str, str | None]] = field(default_factory=dict)  # what a person was shown, when they were asked. 0: at the start
 
     def copy(self) -> "Frame":
         scope = Scope(self.scope.code, self.scope.module, dict(self.scope.local), self.scope.used)
-        return Frame(scope, dict(self.origins), dict(self.aliases), dict(self.amounts), dict(self.terms), self.models)
+        return Frame(scope, dict(self.origins), dict(self.aliases), dict(self.amounts), dict(self.terms), self.models, dict(self.shown))
 
 
 @dataclass
@@ -75,6 +76,7 @@ def last_word(node: ast.expr) -> str:
 class GuardReader:
     def __init__(self, code: Code, max_amount: int, claims: dict[str, str]):
         self.code, self.max_amount, self.claims = code, max_amount, claims
+        self.holds = None  # built-in approvals of agent libraries, set by Flow
         self._stack: list[str] = []
         self._proving: list[str] = []
         self._answers: dict[tuple, tuple] = {}
@@ -196,6 +198,8 @@ class GuardReader:
                 frame.models[frame.terms[arg.arg]] = fields
         if caller is not None:
             frame.models = {**caller.models, **frame.models}
+        if caller is None and call is None:
+            frame.shown[0] = dict(frame.terms)
         for extra in (args.vararg, args.kwarg):
             if extra:
                 frame.scope.local[extra.arg] = RUNTIME
@@ -220,6 +224,8 @@ class GuardReader:
                                     if node.id in new:
                                         old[node.id] = new[node.id]
                     return
+        if self.holds is not None:
+            self.holds.remember(value, frame)
         result, origins = frame.scope.eval(value), self.origins(value, frame)
         amount = self.is_amount(value, frame)
         came = binding.term(value, frame)
@@ -288,6 +294,8 @@ class GuardReader:
 
     def _leaf(self, kind: str, node: ast.expr, outcome: bool, frame: Frame, inline: bool) -> Verdict:
         loc = self._loc(node, frame)
+        if inline and self.holds is not None and kind in (AMOUNT_LIMIT, APPROVAL) and (reply := self.holds.reply(kind, node, outcome, frame, self)):
+            return reply
         if isinstance(node, ast.Call):
             target = frame.scope.eval(node.func)
             if isinstance(target, Func):
