@@ -7,6 +7,8 @@ import outsideFlask from "../../../benchmark/results/first_outside_flask_run.jso
 import outsideFlaskToday from "../../../benchmark/results/outside_flask_today.json";
 import outsideRisks from "../../../benchmark/results/first_outside_risks_run.json";
 import outsideRisksToday from "../../../benchmark/results/outside_risks_today.json";
+import outsideTools from "../../../benchmark/results/first_outside_tools_run.json";
+import outsideToolsToday from "../../../benchmark/results/outside_tools_today.json";
 import type { AgentReply, AgentState, BrakeState, CodeCheck, DemoStart, DeskState, FixReply, OutsideReply, Payout, PermitLab, PermitTry, PullReview, Results, ScanReply, Snippet } from "../lib/types";
 
 export const demo = recorded.demo as unknown as DemoStart;
@@ -19,7 +21,7 @@ export const together = recorded.together as unknown as ScanReply;
 export const permits = recorded.permits as unknown as PermitLab;
 export const cheat = recorded.cheat as unknown as PermitTry;
 export const results = saved as unknown as Results;
-export const outside = { first: outsideFirst, today: outsideToday, unseen: outsideUnseen, flask: outsideFlask, flask_today: outsideFlaskToday, risks: outsideRisks, risks_today: outsideRisksToday } as unknown as OutsideReply;
+export const outside = { first: outsideFirst, today: outsideToday, unseen: outsideUnseen, flask: outsideFlask, flask_today: outsideFlaskToday, risks: outsideRisks, risks_today: outsideRisksToday, tools: outsideTools, tools_today: outsideToolsToday } as unknown as OutsideReply;
 export const check = recorded.check as unknown as CodeCheck;
 export const checkFixed = recorded.checkFixed as unknown as CodeCheck;
 export const code = recorded.code as unknown as Snippet;

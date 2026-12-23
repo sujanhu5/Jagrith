@@ -75,3 +75,5 @@ Each entry: what was chosen, and why.
 71. **The checks sit right above the function, below the library's line.** Then they run whichever way the tool is called.
 72. **The example page has no real AI.** A few lines obey the ticket. That is honest, repeatable, free, and needs no key.
 73. **"customer" is not read as the person who gets the money.** It could be the one who pays. The desk asks a person instead of guessing.
+74. **A payout function that seems to hold large payments back is "not proven", not "missing".** Three careful outside projects were told that they had no checks. Such a hint can turn "no" into "not proven" and never into "yes".
+75. **Careful projects that MoneyPath cannot prove count as wrong answers in the results**, although UNKNOWN is the honest answer. Otherwise the number would look better than the tool is.

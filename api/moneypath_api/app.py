@@ -328,7 +328,8 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         files = {"first": "first_outside_run.json", "today": "outside_today.json",
                  "unseen": "first_outside_second_run.json", "flask": "first_outside_flask_run.json",
                  "flask_today": "outside_flask_today.json",
-                 "risks": "first_outside_risks_run.json", "risks_today": "outside_risks_today.json"}
+                 "risks": "first_outside_risks_run.json", "risks_today": "outside_risks_today.json",
+                 "tools": "first_outside_tools_run.json", "tools_today": "outside_tools_today.json"}
         folder = root / "benchmark" / "results"
         if not all((folder / name).is_file() for name in files.values()):
             raise HTTPException(404, "No outside results yet. See benchmark/README.md")

@@ -85,7 +85,7 @@ So MoneyPath treats every tool that an AI can call as a door to the money:
 
 Open **AI agents** to see a fake ticket move fake money, and the same ticket stopped. There is no real AI in that example. Or scan the example: `demo/ai-agent`.
 
-It cannot stop an AI from being tricked. It can stop the trick from moving money. **It has not been tried on other people's AI projects yet.**
+It cannot stop an AI from being tricked. It can stop the trick from moving money. On other people's projects its first try went badly, see [Results](#on-other-peoples-code).
 
 ## Check every pull request
 
@@ -236,6 +236,18 @@ MoneyPath then read public projects from GitHub that move money. It never ran th
 | False alarms | 1 | 0 |
 
 It still misses most cases of the first kind, mainly calls that pass through several services. So these findings **warn and never block**, and an empty list proves nothing.
+
+**Tools of AI agents.** Tried on six more projects that let an AI handle refunds or transfers:
+
+| | First try | After fixes, same projects |
+| --- | --- | --- |
+| Projects given the right answer | **0 of 6** | 1 of 6 |
+| Unsafe projects called SAFE | **0** | 0 |
+| AI tools that pay, found | **3 of 7** | 4 of 7 |
+| Their checks: read right, not proven, read wrong | **0, 0, 6** | 2, 6, 0 |
+| Harmless tools flagged | 0 | 1 |
+
+Three of these projects hold large refunds back for a person, through policy code that MoneyPath cannot prove. At first it said "no checks". Now it says "not proven", which still stops a change. One project hands over 69 tools from a table, which MoneyPath cannot see, so its answer is UNKNOWN.
 
 Project names are left out, because it would be unfair to list strangers' weak spots in public.
 

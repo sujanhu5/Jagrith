@@ -17,7 +17,7 @@ from .services import Setting
 
 PARAM, OUTSIDE = "param", "outside"
 TOKEN_READERS = {"jwt.decode", "jose.jwt.decode"}  # they raise when the signature is wrong
-_AMOUNT = re.compile(r"amount|ammount|monto|importe|montant|betrag|quantia")
+AMOUNT_NAME = re.compile(r"amount|ammount|monto|importe|montant|betrag|quantia|(?<!balance)_(cents|minor|centavos|paise)$")
 # Library code that only transforms its input. It proves nothing about who is asking.
 PURE = ("re.", "json.", "base64.", "logging.", "math.", "time.", "datetime.", "typing.", "uuid.", "string.")
 QUIET = ("logging", "logger", "structlog", "fastapi", "starlette", "flask.", "quart.", "werkzeug.", "print", "warnings", "time", "datetime", "json", "re.")
@@ -243,7 +243,7 @@ class GuardReader:
     def is_amount(self, node: ast.expr, frame: Frame) -> bool:
         if isinstance(node, ast.Name) and node.id in frame.amounts:
             return frame.amounts[node.id]
-        return _AMOUNT.search(last_word(node)) is not None
+        return AMOUNT_NAME.search(last_word(node)) is not None
 
     # -- what does a test prove? ------------------------------------------
     def known(self, kind: str, test: ast.expr, outcome: bool, frame: Frame, inline: bool = False) -> Verdict:

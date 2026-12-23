@@ -2,9 +2,16 @@ import { useState } from "react";
 import { Load, PageHead, Reveal } from "../components/ui";
 import { useApi } from "../lib/api";
 import { RISK } from "../lib/risks";
-import type { OutsideProject, OutsideReply, OutsideRun } from "../lib/types";
+import type { OutsideProject, OutsideReply, OutsideRun, ToolRun } from "../lib/types";
 
 const falseSafe = (run: OutsideRun) => run.projects.filter((p) => p.result === "SAFE" && p.expected !== "SAFE").length;
+const TOOLS: [string, (run: ToolRun) => string][] = [
+  ["Projects given the right answer", ({ total: t }) => `${t.right} of ${t.projects}`],
+  ["Unsafe projects called safe", ({ total: t }) => String(t.false_safe)],
+  ["AI tools that pay, found", ({ total: t }) => `${t.found} of ${t.doors}`],
+  ["Their checks: read right, not proven, read wrong", ({ total: t }) => `${t.checks_right}, ${t.checks_unsure}, ${t.checks_wrong}`],
+  ["Harmless tools flagged", ({ total: t }) => String(t.false_alarms)],
+];
 const ROWS: [string, (r: OutsideRun) => string][] = [
   ["Ways to the money found", ({ total: t }) => `${t.found} of ${t.doors}`],
   ["Login read correctly, of those found", ({ total: t }) => `${t.login_right} of ${t.found}`],
@@ -101,6 +108,19 @@ function Body({ data }: { data: OutsideReply }) {
       </section>
 
       <section className="mt-20">
+        <h2 className="heading text-3xl">Then the tools of AI agents</h2>
+        <p className="mt-4 max-w-[70ch]">Six projects that let an AI handle refunds or transfers. The first try got none of them right. It called no unsafe project safe, but it told careful projects that they had no checks at all.</p>
+        <table className="nums mt-6 w-full border-collapse text-left text-sm sm:text-base">
+          <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Measure</th><th className="heading py-3 pl-3 sm:text-lg">First try</th><th className="heading py-3 pl-3 sm:text-lg">After the fixes</th></tr></thead>
+          <tbody>{TOOLS.map(([name, show]) => (
+            <tr key={name} className="border-t border-line"><th scope="row" className="py-3 pr-3 font-normal">{name}</th>
+              {[data.tools, data.tools_today].map((run, i) => <td key={i} className="heading py-3 pl-3 sm:text-lg">{show(run)}</td>)}</tr>))}
+          </tbody>
+        </table>
+        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. Three of these projects hold large refunds back for a person, in ways that MoneyPath cannot prove. It now says "not proven", which still stops a change, and that counts as wrong here. One project hands over 69 tools from a table. MoneyPath cannot see them, and says so.</p>
+      </section>
+
+      <section className="mt-20">
         <h2 className="heading text-3xl">Project by project</h2>
         <div role="group" aria-label="Choose a run" className="mt-6 flex flex-wrap gap-2">
           {runs.map((r) => (
@@ -137,7 +157,7 @@ export function Outside() {
   const { loaded, reload } = useApi<OutsideReply>("/outside");
   return (
     <>
-      <PageHead title="Tried on other people's code."><p>Fourteen public projects from GitHub that move money. MoneyPath read their code and never ran it. The first try went badly, and that was the useful part.</p></PageHead>
+      <PageHead title="Tried on other people's code."><p>Twenty public projects from GitHub that handle money. MoneyPath read their code and never ran it. The first try went badly, and that was the useful part.</p></PageHead>
       {loaded.state === "ready" ? <Body data={loaded.data} /> : <div className="wrap py-10"><Load loaded={loaded} reload={reload} what="the outside tests">{() => null}</Load></div>}
     </>
   );

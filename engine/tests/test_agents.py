@@ -127,3 +127,43 @@ def test_a_change_that_gives_the_ai_a_payout_is_new(tmp_path):
     result = diff(old, project(tmp_path / "new", HEAD + f"@mcp.tool()\ndef look(x): return x\n@mcp.tool()\ndef pay{ARGS}:\n    send_money(who, amount)\n"))
     route, = result.new_routes
     assert route.status == "UNSAFE" and route.steps[1].node.label == "AI agent"
+
+
+# -- first met in other people's projects ---------------------------------
+SERVICE = '''
+class Service:
+    def send_money(self, who, amount):
+        BODY
+        self.bank.push(who, amount)
+service = Service()
+@mcp.tool()
+def pay(who: str, amount: int): return service.send_money(who, amount)
+'''
+
+
+@pytest.mark.parametrize("body,limit,approval", [
+    ("if amount > self.config.max_refund: raise Denied()", "unsure", "no"),
+    ("if amount > self.policy.auto_limit: return self.hold(Status.PENDING_APPROVAL)", "unsure", "unsure"),
+    ("if judge(amount, self.policy) == 'needs_approval': return 'held'", "unsure", "unsure"),
+    ("if amount > self.balance: raise Denied()", "unsure", "no"), ("log('this needs approval, limit is 5')", "no", "no"),
+    ("if self.tries > self.max_attempts: raise Denied()", "no", "no")])
+def test_a_check_that_cannot_be_proven_is_not_called_missing_and_never_safe(tmp_path, body, limit, approval):
+    code = HEAD.replace("def send_money(who, amount): bank(who, amount)\n", "") + SERVICE.replace("BODY", body) \
+        + "def judge(amount, policy):\n    if amount > policy.limit: return 'needs_approval'\n    return 'ok'\n"
+    result = scan(project(tmp_path, code))
+    assert result.status != "SAFE"
+    route = result.routes[0]
+    say = {k: "no" if g in route.missing else "unsure" if g in route.unconfirmed else "yes" for k, g in (("limit", "amount_limit"), ("approval", "approval"))}
+    assert say == {"limit": limit, "approval": approval}
+
+
+@pytest.mark.parametrize("helper", ["def give():\n    def wrap(fn):\n        if OFF: return fn\n        return mcp.tool()(fn)\n    return wrap\n",
+                                    "def give():\n    def wrap(fn):\n        mcp.add_tool(fn=fn, name=fn.__name__)\n        return fn\n    return wrap\n"])
+def test_a_decorator_of_the_projects_own(tmp_path, helper):
+    result = scan(project(tmp_path, HEAD + helper + "@give()\ndef pay(who: str, amount: int): send_money(who, amount)\n"))
+    assert doors(result) == {"TOOL pay": "UNSAFE"} and not result.issues
+
+
+def test_tools_from_a_table_are_not_called_safe(tmp_path):
+    code = HEAD + f"@mcp.tool()\ndef pay{ARGS}:\n{PAY}\nfor one in TABLE: mcp.add_tool(fn=make(one), name=one)\n"
+    assert scan(project(tmp_path, code)).status == "UNKNOWN"

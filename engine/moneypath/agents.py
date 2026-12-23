@@ -50,6 +50,19 @@ def _is_server(node: ast.expr, code: Code, module: Module) -> bool:
     return isinstance(node, ast.Attribute)  # self.mcp, app.mcp
 
 
+def _registers(helper: Func) -> bool:
+    """def tool(): def wrap(fn): return mcp.tool()(fn): a decorator of the project's own that hands functions over."""
+    for part in ast.walk(helper.node):
+        if isinstance(part, ast.FunctionDef) and part.args.args:
+            mine = part.args.args[0].arg
+            for call in ast.walk(part):
+                if isinstance(call, ast.Call) and any(isinstance(a, ast.Name) and a.id == mine for a in [*call.args, *(k.value for k in call.keywords)]):
+                    name = call.func.func if isinstance(call.func, ast.Call) else call.func
+                    if isinstance(name, ast.Attribute) and name.attr in ("tool", "add_tool"):
+                        return True
+    return False
+
+
 def _named(call: ast.expr, func: str, scope: Scope) -> str:
     if isinstance(call, ast.Call):
         given = next((k.value for k in call.keywords if k.arg in ("name", "name_override")), None)
@@ -66,9 +79,13 @@ def find(code: Code) -> tuple[list[Tool], set[tuple[str, Loc]]]:
     uses_mcp = any(_sources(m) & {"mcp", "fastmcp"} for m in code.modules.values())
     for module in list(code.modules.values()):
         scope = Scope(code, module)
+        # Lines of a helper that hands over whatever function it is given. The tools are where the helper is used.
+        inside = {id(n) for f in module.nodes if isinstance(f, ast.FunctionDef) and _registers(Func(module, f, "")) for n in ast.walk(f)}
 
         def hands_over(node: ast.expr) -> bool:
             call = node.func if isinstance(node, ast.Call) else node
+            if uses_mcp and isinstance(call, ast.Name) and isinstance(helper := scope.eval(call), Func) and _registers(helper):
+                return True
             if uses_mcp and isinstance(call, ast.Attribute) and call.attr in ("tool", "call_tool"):
                 return _is_server(call.value, code, module)
             found = scope.eval(call)
@@ -84,13 +101,15 @@ def find(code: Code) -> tuple[list[Tool], set[tuple[str, Loc]]]:
                                       node.decorator_list[:at]))
                 continue
             # mcp.add_tool(pay), mcp.tool(pay) and mcp.tool()(pay)
-            if not (uses_mcp and isinstance(node, ast.Call) and node.args):
+            if not (uses_mcp and isinstance(node, ast.Call)):
+                continue
+            given = node.args[0] if node.args else next((k.value for k in node.keywords if k.arg == "fn"), None)
+            if given is None or id(node) in inside:
                 continue
             inner = node.func.func if isinstance(node.func, ast.Call) else node.func
             wanted = ("tool",) if isinstance(node.func, ast.Call) else ("add_tool", "tool")
             if not (isinstance(inner, ast.Attribute) and inner.attr in wanted and _is_server(inner.value, code, module)):
                 continue
-            given = node.args[0]
             if isinstance(given, ast.Constant):
                 continue
             if isinstance(given, ast.Call) and ast.unparse(given.func).endswith("from_function") and given.args:

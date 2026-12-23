@@ -20,7 +20,7 @@
 - More outside projects, with expected answers written by someone else
 
 ## Known problems
-- The check of AI tools has not been tried on projects written by others. Its fixes were run with the real MCP package, versions 1 and 2, on the example in demo/ai-agent
+- The check of AI tools got 0 of 6 outside projects right at first, and 1 of 6 now. It cannot prove approvals that live in policy code, and cannot see tools handed over from a table. Its fixes were run with the real MCP package, versions 1 and 2, on the example in demo/ai-agent
 - Approvals built into agent libraries, such as needs_approval, are not recognised, so those tools are still reported
 - The two deeper checks miss a lot: calls through several services, refunds tracked by a status, and money sent out before the balance changes (1 of 6 and 11 of 18 found)
 - Misses H008, H009, R009 and false blocks H026, D054 (see benchmark/results/RESULTS.md)

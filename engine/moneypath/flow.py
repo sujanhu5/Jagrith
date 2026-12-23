@@ -8,7 +8,7 @@ import ast
 import re
 from dataclasses import dataclass, field
 
-from . import agents, binding, flask
+from . import agents, binding, flask, guards
 from .guards import Frame, GuardReader, Verdict, dependencies, depends_on, swallows
 from .model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
 from .policy import Policy
@@ -20,6 +20,37 @@ HTTP_CALLS = METHODS | {"request", "stream"}
 HTTP_LIBRARIES = ("httpx.", "requests.", "aiohttp.")
 MAX_WORK = 20_000
 PERMIT = "moneypath_permit.require_permit"
+
+
+_LIMIT_WORD = re.compile(r"limit|max(?!_?attempt)|ceiling|threshold|(^|_)cap(_|$)", re.I)
+_WAITS = re.compile(r"(needs?|requires?|pending|awaiting|waiting_for)_(human_)?approval", re.I)
+
+
+def _in_raise(func: ast.AST, node: ast.AST) -> bool:
+    return any(isinstance(r, ast.Raise) and any(n is node for n in ast.walk(r)) for r in ast.walk(func))
+
+
+def _hints(func: ast.AST) -> list[tuple[str, int]]:
+    """Lines that look like a limit on the amount, or like holding a payment for a person."""
+    def words(node: ast.AST) -> list[str]:
+        return [n.attr if isinstance(n, ast.Attribute) else n.id for n in ast.walk(node) if isinstance(n, (ast.Attribute, ast.Name))]
+    out = []
+    # A line that nothing follows comes after the money has moved.
+    last = max((n.lineno for n in ast.walk(func) if isinstance(n, (ast.Call, ast.Assign, ast.AugAssign)) and not _in_raise(func, n)), default=0)
+    for node in ast.walk(func):
+        if isinstance(node, ast.If) and (node.lineno < last or any(isinstance(n, ast.Return) and n.lineno > node.lineno for n in ast.walk(func))):
+            for part in ast.walk(node.test):
+                if isinstance(part, ast.Compare) and len(part.ops) == 1 and isinstance(part.ops[0], (ast.Gt, ast.GtE, ast.Lt, ast.LtE)):
+                    a, b = words(part.left), words(part.comparators[0])
+                    if any(any(guards.AMOUNT_NAME.search(w) for w in x) and any(_LIMIT_WORD.search(w) for w in y) for x, y in ((a, b), (b, a))):
+                        out.append((AMOUNT_LIMIT, part.lineno))
+            for part in ast.walk(node):
+                text = part.attr if isinstance(part, ast.Attribute) else part.value if isinstance(part, ast.Constant) else ""
+                if isinstance(text, str) and " " not in text and _WAITS.search(text):
+                    out.append((APPROVAL, part.lineno))
+        elif isinstance(node, ast.Attribute) and _WAITS.search(node.attr):
+            out.append((APPROVAL, node.lineno))
+    return out
 
 
 @dataclass
@@ -98,6 +129,7 @@ class Flow:
         self._claimed: list[str] = []  # every guard the policy names, in the order the code calls them
         self.unserved: list[Endpoint] = []  # written on a router that no app includes
         self.has_app = False
+        self._by_method: dict[str, list[Func]] | None = None
         self._find_replacements()
 
     def _find_replacements(self) -> None:
@@ -530,7 +562,9 @@ class Flow:
             done = self._merge(exits, False) if exits else None
             if before is not None:  # the web address is itself the function that moves the money
                 level, evidence = self.live[self._pays(func)]
-                self._sink("payout", self._late_checks(before, done, func, mark), func.loc, name=self._pays(func),
+                paying = self._late_checks(before, done, func, mark)
+                self._seen_inside(func, paying)
+                self._sink("payout", paying, func.loc, name=self._pays(func),
                            evidence=evidence, unsure=level == MAYBE)
             return done
         finally:
@@ -558,6 +592,48 @@ class Flow:
                 out.learn(kind, Verdict(MAYBE, "it runs inside the payout function, perhaps after the money moves"),
                           func.loc)
         return out
+
+    def _seen_inside(self, func: Func, state: State) -> None:
+        """A payout function may hold large payments back by itself, in ways that cannot be followed. Then "none" would be wrong.
+
+        This only ever turns "no check" into "not proven". It never makes a route safe.
+        """
+        wanted = [k for k in (AMOUNT_LIMIT, APPROVAL) if state.levels[k] == NO]
+        if not wanted:
+            return
+        todo, seen = [(func, 0)], set()
+        while todo:
+            one, depth = todo.pop(0)
+            if one.id in seen:
+                continue
+            seen.add(one.id)
+            for kind, line in _hints(one.node):
+                if kind in wanted:
+                    wanted.remove(kind)
+                    what = "compares the amount with a limit" if kind == AMOUNT_LIMIT else "can hold a payment for approval"
+                    state.learn(kind, Verdict(MAYBE, f"{one.name} {what}, but MoneyPath cannot prove that every payment goes through it"),
+                                Loc(one.module.file, line))
+            if depth < 3 and len(seen) < 40:
+                scope = self.reader.frame(one).scope
+                for call in ast.walk(one.node):
+                    if not (isinstance(call, ast.Call) and isinstance(call.func, (ast.Name, ast.Attribute))):
+                        continue
+                    if isinstance(target := scope.eval(call.func), Func):
+                        todo.append((target, depth + 1))
+                    elif isinstance(call.func, ast.Attribute) and not isinstance(target, External):  # service.refund(...): by its name
+                        todo += [(m, depth + 1) for m in self._methods_named(call.func.attr)]
+
+    def _methods_named(self, name: str) -> list[Func]:
+        """The methods of this project with this name, unless there are too many to say anything."""
+        if self._by_method is None:
+            self._by_method = {}
+            for module in self.code.modules.values():
+                for cls in [n for n in module.tree.body if isinstance(n, ast.ClassDef)]:
+                    for item in [n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+                        owner = Instance(cls, module, f"{module.file}:{cls.name}")
+                        self._by_method.setdefault(item.name, []).append(Func(module, item, f"{module.file}:{cls.name}.{item.name}", owner))
+        found = self._by_method.get(name, [])
+        return found if len(found) <= 3 else []
 
     def _merge(self, states: list[State], config: bool) -> State:
         out = states[0].copy()
@@ -911,6 +987,7 @@ class Flow:
             if level:
                 paying = self._late_checks(self._first_checks(func, call, state), done, func, mark)
                 self._amount_in_call(call, paying, loc)
+                self._seen_inside(func, paying)
                 paid = binding.Paid()
                 paid.add_call(func, call, state.frame)
                 ties = self._bind(paid, paying, loc)

@@ -66,7 +66,8 @@ export interface OutsideRun {
   engine_fingerprint: string; projects: OutsideProject[];
   total: { projects: number; results_right: number; doors: number; found: number; false_alarms: number; login_right: number };
 }
-export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun; flask: OutsideRun; flask_today: OutsideRun; risks: RiskRun; risks_today: RiskRun }
+export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun; flask: OutsideRun; flask_today: OutsideRun; risks: RiskRun; risks_today: RiskRun; tools: ToolRun; tools_today: ToolRun }
+export interface ToolRun { total: { projects: number; right: number; false_safe: number; doors: number; found: number; false_alarms: number; checks_right: number; checks_unsure: number; checks_wrong: number } }
 interface RiskCount { real: number; found: number; false_alarms: number }
 export interface RiskRun { total: { owner: RiskCount; twice: RiskCount } }
 

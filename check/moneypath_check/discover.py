@@ -22,12 +22,12 @@ MONEY = re.compile(r"(^|_)(pay|payout|payouts|payment|transfer|withdraw|withdraw
                    # the same words in Spanish, Portuguese, French and German
                    r"transferencia|transferir|retiro|retirar|pago|pagar|reembolso|reembolsar|saque|sacar|pagamento|virement|retrait|"
                    r"paiement|payer|rembourser|remboursement|ueberweisung|ueberweisen|auszahlung|auszahlen|zahlung)(_|$)")
-AMOUNT = re.compile(r"amount|ammount|monto|importe|montant|betrag|quantia", re.I)
+AMOUNT = re.compile(r"amount|ammount|monto|importe|montant|betrag|quantia|(?<!balance)_(cents|minor|centavos|paise)$", re.I)
 PAYS = re.compile(r"^(refund|reverse|settle|withdraw|payout|transfer|disburse|remit|pay)(_|$)")
 NOT_MONEY = re.compile(r"^_*(from|to|screen|open|serialize|serialise|dump|convert|hash|queue|dispatch|enqueue|sync|query|select|load|view|get|list|show|read|fetch|find|is|has|can|check|validate|verify|require|format|calculate|"
                        r"preview|test|notify|email|log|parse|render|build|count|search|export|simulate|handle|on|"
                        r"cancel|reject|init|initiate|ensure|assert)_|_(qr|email|alert|notification|status|history|intent|payload|schema|"
-                       r"response|request|url|link|webhook|handler|exception|error|fee|report|summary|service|provider|repository|schema|model)s?$")
+                       r"response|request|url|link|webhook|handler|exception|error|fee|row|rows|info|header|headers|code|label|config|method|schedule|report|summary|service|provider|repository|schema|model)s?$")
 # A login proves who is asking. require_user_exists or require_not_blocked do not, whatever they refuse.
 LOGIN = re.compile(r"current_(active_|verified_)?(user|admin|account|merchant|app|customer|staff|superuser|principal)|"
                    r"^_*(require|verify|check|validate|authenticate|ensure|need|get|decode)_(\w+_)?"
@@ -127,6 +127,7 @@ def _word(node: ast.AST) -> str:
 def _balance_change(func: ast.AST) -> str:
     """'out', 'in' or 'some' when this function writes a balance, else ''."""
     seen = set()
+    kept = any(isinstance(n, ast.Global) for n in ast.walk(func)) or any(re.search(r"execut|commit|save|update|write|store|put|set", c) for c in _calls(func))
     values: dict[str, list[ast.expr]] = {}
     for node in ast.walk(func):
         if isinstance(node, ast.Assign):
@@ -135,6 +136,8 @@ def _balance_change(func: ast.AST) -> str:
                     values.setdefault(target.id, []).append(node.value)
     for node in ast.walk(func):
         place = node.target.slice if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Subscript) else None
+        if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and not kept:
+            continue  # a sum worked out on the way, such as in a loan calculator
         if isinstance(node, ast.AugAssign) and BALANCE.search(str(place.value) if isinstance(place, ast.Constant) else _word(node.target)):
             seen.add("out" if isinstance(node.op, ast.Sub) else "in" if isinstance(node.op, ast.Add) else "some")
         elif isinstance(node, ast.Assign) and any(isinstance(t, ast.Attribute) and BALANCE.search(t.attr) for t in node.targets):
@@ -212,6 +215,8 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
                 reasons.append("Its name is about paying, and it handles an amount.")
             elif named and PAYS.search(name.lower()) and _calls(func):
                 reasons.append("Its name says that it pays.")
+            if named and not provider and not change and any(re.match(r"_*(simulate|dry_run|preview)", c) for c in _calls(func)):
+                continue  # a try-out: it asks another function what would happen
             reads = bool(re.match(r"_*(get|list|show|read|fetch|find|count)_", name))
             strong = bool(provider) or change == "out" or change == "some" and not reads
             passes_on = "" if strong or not reasons else _forwards(tree, func, services)

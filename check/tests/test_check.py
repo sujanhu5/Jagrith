@@ -364,3 +364,17 @@ def query_transfer(cur): cur.execute("SELECT amount FROM transfers")
 def withdraw_all(cur, ammount): cur.execute("UPDATE accounts SET balance = balance - %s", ammount)
 '''})))
     assert {c.function for c in found.payouts if c.chosen} == {"realizar_transferencia", "take", "withdraw_all"}
+
+
+def test_amounts_in_cents_and_things_that_only_try(tmp_path):
+    found = discover(Project(make(tmp_path / "p", {"main.py": '''from fastapi import FastAPI
+app = FastAPI()
+def create_refund(charge, value_cents): api(charge, value_cents)
+def bank_transfer(who, amount): return simulate_transfer(who, amount)
+def simulate_transfer(who, amount): return amount
+def _charge_row(charge): return charge["amount"]
+def loan_plan(balance, rate):
+    for month in range(9): balance -= rate
+    return balance
+'''})))
+    assert {c.function for c in found.payouts if c.chosen} == {"create_refund"}
