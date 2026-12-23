@@ -1,6 +1,6 @@
-# Interview guide
+# Questions and answers
 
-Simple explanations of every main part, then 20 likely questions.
+Every main part in simple words, and honest answers to the questions that people ask. The problem itself is in [PROBLEM.md](PROBLEM.md).
 
 ## The parts
 
@@ -26,7 +26,9 @@ Simple explanations of every main part, then 20 likely questions.
 
 **The fix.** It undoes the smallest part of the change on a copy, scans again, and only then says "verified".
 
-**The payout brake.** For stolen logins. Four fixed rules decide allow or pause. A person reviews paused payouts.
+**The payout brake.** For stolen logins. Four written rules decide allow or pause. On the hosted site a room shows paused payouts on every device at once, and people answer together.
+
+**The editor.** Nine small projects, or your own code. Every change is checked again, so you can see which single word opens the way.
 
 **Idempotency.** Each request has a unique key. If the same key comes twice, for example after a network problem, the first answer is returned and nobody is paid twice.
 
@@ -34,9 +36,15 @@ Simple explanations of every main part, then 20 likely questions.
 
 **The GitHub check.** Runs the comparison on each pull request with read-only access.
 
-## The three questions people will ask about version 2
+## What is new here
 
-**What is really new here?** Most tools ask "is there a check?". Jagrith also asks "was the check about the payment that is sent?", and it joins changes that are only dangerous together.
+**Why this problem?** Razorpay's draft IPO papers, as reported, describe ₹26 crore lost through a test environment that was connected to production, and ₹50.9 crore through one merchant's account. I wanted to know if a machine could notice that type of failure before it happens.
+
+**Would it have prevented those?** I do not know, and I do not claim it. The exact causes are not public.
+
+**Did AI build this?** An AI coding agent, Claude Code, wrote it together with me. The decisions, tests and failures are written down, and no AI takes part in the answers that Jagrith gives.
+
+**What is different from other tools?** Most tools ask "is there a check?". Jagrith also asks "was the check about the payment that is sent?", and it joins changes that are only dangerous together.
 
 **Why sign approvals?** A row in a database that says "approved" can be reused or edited by anyone who reaches it. A signature covers the exact payout, and the payout service cannot make one, because it has only public keys.
 
@@ -93,7 +101,7 @@ Simple explanations of every main part, then 20 likely questions.
     For example, `note or recipient`: the engine sees that the link is not proven and warns, but does not block unless strict mode is on. It also misses payout code that the policy file does not name.
 
 15. **Is the benchmark fair?**
-    Partly. Labels came first and 54 cases were kept away from development. But I wrote both the cases and the engine, and all are small and made up. It does not predict results on real code. That is why I also tried nine projects written by others.
+    Partly. Labels came first and 54 cases were kept away from development. But I wrote both the cases and the engine, and all are small and made up. It does not predict results on real code. That is why I also tried twenty projects written by others.
 
 16. **Why store money as whole paise?**
     Computers store many decimals only approximately, so 0.1 + 0.2 is not exactly 0.3. Whole numbers do not lose money.
@@ -108,4 +116,4 @@ Simple explanations of every main part, then 20 likely questions.
     It uses the tool from the base branch, reads the pull request as text, has no secrets and can only read. Actions are pinned to exact versions.
 
 20. **What would you do next?**
-    Confirm middleware logins, read Helm charts, keep approver keys in hardware, and test on more outside projects with labels written by someone else.
+    Have other developers judge it on their own code. Then confirm logins in middleware, read Helm charts, and improve the check for spending from somebody else's account, which still finds only 1 of 6 real cases.

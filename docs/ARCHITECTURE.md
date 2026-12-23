@@ -1,5 +1,44 @@
 # Architecture
 
+## The whole picture
+
+One engine, written once in Python, runs in three places:
+
+| Where | How it is started | What it is for |
+| --- | --- | --- |
+| Command line and local website | `moneypath`, `moneypath-review`, `moneypath-api` | Your own projects, on your own computer |
+| GitHub Action | `uses: sujanhu5/Jagrith@main` | Every pull request |
+| The visitor's browser | Python in WebAssembly, in a background thread | The hosted site. No server, and the code that you check is not sent anywhere |
+
+```mermaid
+flowchart TB
+  subgraph Core["Python, the same everywhere"]
+    ENG[engine<br/>map, prove, compare]
+    CHK[check<br/>find what pays, fix, tests, pull requests]
+    PER[permit<br/>signed approvals, sealed log]
+    APIX[api<br/>web API, approval desk, brake]
+    CHK --> ENG
+    APIX --> CHK
+    APIX --> PER
+  end
+  CLI[Command line] --> CHK
+  ACT[GitHub Action] --> CHK
+  LOC[Local website] --> APIX
+  HOS[Hosted website,<br/>inside the browser] --> APIX
+  HOS --> WRK[Cloudflare worker]
+  WRK --> ROOM[(Live rooms)]
+  WRK --> AI[AI model for the demo agent]
+  WRK --> ZIP[Public ZIP files from GitHub]
+```
+
+Three rules hold everywhere:
+
+1. **The code that is checked is never run.** It is parsed into a tree and read.
+2. **No AI takes part in the answer.** The AI on the site is the *patient*: a support agent that you can trick.
+3. **Not sure means no.** What cannot be read gives UNKNOWN, and UNKNOWN blocks.
+
+## From files to an answer
+
 ```mermaid
 flowchart LR
   subgraph Files
@@ -44,7 +83,8 @@ flowchart LR
 | `pycode.py` | Reads Python with `ast` and works out constants and settings. Never runs the code. |
 | `guards.py` | Decides whether a function really is a guard. |
 | `binding.py` | Compares what a guard was asked about with what is paid. |
-| `flow.py` | Finds endpoints and follows each one to payouts and outgoing calls. |
+| `flow.py`, `flask.py` | Finds endpoints and follows each one to payouts and outgoing calls. |
+| `agents.py`, `holds.py` | Finds the tools of AI agents, and checks who really says yes to a built-in approval. |
 | `builder.py` | Joins everything into one graph. |
 | `search.py` | Finds routes, and which of them a change created. |
 | `scan.py` | `scan` and `diff`. |
@@ -87,7 +127,19 @@ For `diff`, an edge is new if the older version had no such edge with equal or w
 - **Compose**: `build`, `image`, `environment`, `env_file`, `.env`, `ports`, `networks`, `secrets`, override file, YAML anchors, Dockerfile `ENV`. `include` and `extends` give UNKNOWN.
 - **Terraform**: `variable`, `locals`, `terraform.tfvars`, `aws_instance` (a `Service` tag gives the name), `aws_lambda_function`, `aws_lambda_function_url`, `aws_security_group`, `aws_security_group_rule`, `aws_vpc_security_group_ingress_rule`. Modules, load balancers and API gateways give UNKNOWN. Other resource types are listed as a note.
 - **Python**: FastAPI apps, routers, prefixes, dependencies, helpers, classes, `httpx`, `requests`, `aiohttp`.
+- **AI tools**: MCP servers, OpenAI Agents, LangChain and LangGraph, Pydantic AI, Google ADK, Agno, CrewAI. A tool is an entry like a web address, and the route starts with text that a stranger wrote.
 - **Flask**: apps, factories, blueprints, class views, decorators, `before_request`, session logins. Checks that refuse by answering are rewritten, only for reading, as functions that raise, so the same rules judge both frameworks.
+
+## Finding, fixing, proving (`check/moneypath_check/`)
+
+| File | Job |
+| --- | --- |
+| `discover.py` | Finds what pays and what checks, without a setup file. It goes by what the code does: takes money off a balance, calls a payment provider, sends an amount and a receiver to another computer, refuses without a session. These are proposals. The engine still has to confirm each check. |
+| `workspace.py` | Takes a folder, ZIP, GitHub link or typed code, and keeps a copy to work on. |
+| `repair.py`, `guards_file.py`, `tool_guards.py` | Write the missing checks in front of a function, never inside it, and scan again. |
+| `proof.py`, `tool_proof.py` | Write tests that attack each address, for you to run. |
+| `review.py`, `pulls.py`, `comment.py` | Compare two versions, and say what a change opened. An address counts together with its file, so the same address in another service hides nothing. |
+| `risks.py` | The two warnings: somebody else's money, and money spent twice. |
 
 ## Permits (`permit/moneypath_permit/`)
 
@@ -101,7 +153,15 @@ The PayNest demo companies use ordinary approvals. Permits are shown on their ow
 
 ## Website (`web/`)
 
-React, TypeScript, Vite, Tailwind CSS, Framer Motion and React Flow. Every number comes from the API, which reads `benchmark/results/results.json`. The home page picture is drawn from a live scan. With reduced motion, it shows the finished picture and buttons to step through it.
+React, TypeScript, Vite, Tailwind CSS, Framer Motion and React Flow. Every number comes from the API, which reads `benchmark/results/results.json`. The home page picture is drawn from a real scan. The editor on the check page sends the text to the engine after each change, and shows only the answer to the newest text.
+
+## The hosted site (`cloud/`, `web/src/hosted/`)
+
+The build packs the Python files into one file whose name holds its fingerprint, so that a new page never meets an old program. In the browser a background thread starts Python and answers the same requests that the local API would. Answers that never change come ready-made with the site.
+
+`worker.js` does only what a browser cannot: ask the AI model, pass on public ZIP files, and lead to the live rooms. It takes requests only from the site itself, and limits each visitor.
+
+**Live rooms** (`room.js`). Each room is an object of its own with a small SQLite database, and handles one message at a time, so two requests in the same moment cannot slip past the totals together. Programs ask with one web request and a key that can never approve. People answer over a WebSocket, and every screen gets the new state. The rules are a second copy of `brake.py`, in JavaScript. A test plays 220 recorded steps through both and compares every answer. A room deletes itself after three quiet days.
 
 ## GitHub check (`.github/workflows/moneypath.yml`)
 

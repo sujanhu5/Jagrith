@@ -1,33 +1,21 @@
-# Progress
+# Where the project stands
 
-## Done
-- Version 1, saved as tag `v1-demo` and branch `v1-saved`
-- Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
-- Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
+Online since 23 December 2026: <https://jagrith.sujanhu96.workers.dev>
 
-- A page for each of the nine options, with a playing example, its limits and a way to try it
-- An editor in Check a project: nine small projects with changes to try, or your own code, checked again after every change
-- Logins, limits, approvals and payouts are also recognised by what the code does, not only by their names
-- Live on the hosted site: pull requests of any public GitHub project, and rooms where an app asks and people on several devices approve together
-- The GitHub check ran for real on 23 December 2026: it failed a risky pull request and marked line 68
-- The whole site can be hosted on Cloudflare's free plan: Python runs in the visitor's browser, and a small worker asks an open AI model
-- A working support agent to talk to and trick, with a real AI model or a practice agent
-- Tools of AI agents as doors to the money: found, fixed, proven, shown in pull requests
-- Two deeper checks: spending somebody else's money, and spending the same money twice. In Check my code and in pull requests, as warnings
-- Step 4 of 5: Flask, with logins, fixes and proof tests, tried on five outside projects
-- Step 3 of 5: tests that prove each hole, before and after a fix
-- Step 2 of 5: approval desk that joins the fixes, permits and brake
-- Step 1 of 5: pull request check without a setup file, as a GitHub Action, a command and a page
-- Check my code: folder, ZIP or GitHub link, automatic finding, fixes with a new scan, apply and undo
+## Works
+- **Check a project**: nine examples to change, your own code, a folder, ZIP or GitHub link. Routes, missing checks, fixes scanned again, proof tests, undo
+- **Pull requests**: as a GitHub Action, on the command line, and live on the site. It ran for real on GitHub: pull request 1 was blocked at line 68
+- **AI agents**: payment tools of seven agent libraries, their built-in approvals, fixes and tests. A real AI agent to trick
+- **Approvals**: the approval desk with PINs and a sealed log, signed permits, and live rooms shared by several devices
+- **Results**: 124 made-up changes, 44 small AI programs and 20 projects by other people, with every first run kept
 
-## In progress
-- Step 5 of 5: let other developers judge it. The guide (docs/TRY_IT.md) and the feedback form are ready, and nobody has answered yet
-
-## Next step
-- More outside projects, with expected answers written by someone else
+## Not done
+- No outside developer has judged it yet. The guide is [docs/TRY_IT.md](docs/TRY_IT.md)
+- More outside projects, with expected answers written by somebody else
 
 ## Known problems
-- Online at https://jagrith.sujanhu96.workers.dev since 23 December 2026. In three tries the real AI model, glm-4.7-flash, paid one honest refund and fell for neither of two tricks. That is too few to say how often it can be tricked
+- In three tries the real AI model, glm-4.7-flash, paid one honest refund and fell for neither of two tricks. That is too few to say how often it can be tricked
+- In a new browser the first check takes 7 to 15 seconds while Python starts, and a real pull request took about a minute
 - A push to GitHub does not start a new build on Cloudflare yet. `npm run deploy` in the cloud folder does
 - The check of AI tools got 0 of 6 outside projects right at first, and 2 of 6 now, with 3 harmless tools flagged. It cannot prove approvals that live in policy code. Its fixes were run with the real MCP package, versions 1 and 2, on the example in demo/ai-agent
 - The built-in approvals of agent libraries are known since 23 December 2026, but were tested only on 44 cases written by the same builder. No outside project with such an approval has been tried. The rules come from the libraries' documentation, and the libraries were not run
