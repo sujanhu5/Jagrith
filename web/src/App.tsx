@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Footer, Header } from "./components/Header";
@@ -43,7 +43,6 @@ function Starting() {
 
 export function App() {
   const { pathname, hash } = useLocation();
-  const still = useReducedMotion();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -60,12 +59,10 @@ export function App() {
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <a href="#main" className="absolute -top-20 left-4 z-50 rounded-full bg-violet px-4 py-3 font-semibold text-ink focus:top-2">Skip to content</a>
       <Header />
-      {!still && (
-        <motion.div key={`line${pathname}`} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 origin-left bg-linear-to-r from-violet to-mint"
-          initial={{ scaleX: 0 }} animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }} transition={{ duration: 0.9, times: [0, 0.65, 1] }} />
-      )}
+      <motion.div key={`line${pathname}`} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 origin-left bg-linear-to-r from-violet to-mint"
+        initial={{ scaleX: 0 }} animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }} transition={{ duration: 0.9, times: [0, 0.65, 1] }} />
       <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
-        <motion.div key={pathname} initial={still ? false : { y: 18 }} animate={{ y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
+        <motion.div key={pathname} initial={{ y: 18 }} animate={{ y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
           <Catch key={pathname}>
             <Suspense fallback={<p role="status" className="wrap py-20">Loading page…</p>}>
               <Routes>

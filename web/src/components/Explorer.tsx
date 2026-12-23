@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FEATURES } from "../lib/features";
-import { useMoving, useSeen } from "./motion";
+import { useSeen } from "./motion";
 import { PLAYS, Scene } from "./scenes";
 import { buttonLook } from "./ui";
 
 const MANY = FEATURES.length;
-/** Long enough for the scene of this option to play once, and to be read. */
-const stay = (i: number) => { const p = PLAYS[FEATURES[i]!.id]!; return Math.max(7500, p.last * p.ms + 3400); };
+/** The scene of this option plays once, its end stays readable for a moment, and the next option comes. */
+const stay = (i: number) => { const p = PLAYS[FEATURES[i]!.id]!; return p.last * p.ms + 2400; };
 /** How far a card is from the middle, the short way round: -1 is the one before, 1 is the next. */
 const away = (i: number, at: number) => { const d = (i - at + MANY) % MANY; return d > MANY / 2 ? d - MANY : d; };
 
@@ -16,14 +16,13 @@ export function Explorer() {
   const [at, setAt] = useState(0);
   const [box, seen] = useSeen<HTMLDivElement>();
   const reading = useRef(false); // somebody is inside with the keyboard: do not take the card away from them
-  const on = useMoving();
   useEffect(() => {
-    if (!on || !seen) return;
+    if (!seen) return;
     let timer: ReturnType<typeof setTimeout>;
     const wait = (ms: number) => { timer = setTimeout(() => (reading.current ? wait(1500) : setAt((n) => (n + 1) % MANY)), ms); };
     wait(stay(at));
     return () => clearTimeout(timer);
-  }, [on, seen, at]);
+  }, [seen, at]);
   const go = (i: number) => setAt((i + MANY) % MANY);
   return (
     <div ref={box} onFocus={(e) => { reading.current = (e.target as Element).matches(":focus-visible"); }} onBlur={() => { reading.current = false; }}>

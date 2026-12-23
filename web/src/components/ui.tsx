@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Loaded } from "../lib/api";
@@ -7,9 +7,8 @@ import { Rise } from "./motion";
 
 /** Slides content into place. It never starts invisible, so nothing is lost if the animation does not run. */
 export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const still = useReducedMotion();
   return (
-    <motion.div className={className} initial={still ? false : { y: 36 }} whileInView={{ y: 0 }}
+    <motion.div className={className} initial={{ y: 36 }} whileInView={{ y: 0 }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }} transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}>
       {children}
     </motion.div>

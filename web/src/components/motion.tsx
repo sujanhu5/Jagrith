@@ -1,9 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Everything on the site moves by itself, always. It stands still only for people whose device asks for less motion. */
-const quiet = typeof window === "undefined" ? undefined : window.matchMedia?.("(prefers-reduced-motion: reduce)");
-const watch = (f: () => void) => { quiet?.addEventListener("change", f); return () => quiet?.removeEventListener("change", f); };
-export const useMoving = () => useSyncExternalStore(watch, () => !quiet?.matches);
+// Everything on the site moves by itself, always, on every computer. The owner decided this: see DECISIONS.md, 87.
 
 /** Is it on the screen? Without the browser's help the answer is yes, so nothing stays hidden. */
 export function useSeen<T extends Element>(once = false) {
@@ -18,28 +15,25 @@ export function useSeen<T extends Element>(once = false) {
   return [box, seen] as const;
 }
 
-/** Counts 0, 1, 2 ... last, waits, and starts again. While it waits for its turn, and when nothing should move, it shows the end. */
+/** Counts 0, 1, 2 ... last, waits, and starts again. While it waits for its turn, it shows the end. */
 export function useSteps(last: number, ms: number, run: boolean) {
-  const on = useMoving();
-  const [step, setStep] = useState(on && run ? 0 : last);
-  useEffect(() => { setStep(on && run ? 0 : last); }, [on, run, last]);
+  const [step, setStep] = useState(run ? 0 : last);
+  useEffect(() => { setStep(run ? 0 : last); }, [run, last]);
   useEffect(() => {
-    if (!on || !run) return;
+    if (!run) return;
     const timer = setTimeout(() => setStep((s) => (s >= last ? 0 : s + 1)), step >= last ? ms * 3.6 : ms);
     return () => clearTimeout(timer);
-  }, [on, run, step, last, ms]);
+  }, [run, step, last, ms]);
   return step;
 }
 
 /** One phrase after another, in the same place. Screen readers get all of them once, as a plain sentence. */
 export function Rotating({ words, className = "" }: { words: string[]; className?: string }) {
-  const on = useMoving();
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (!on) return;
     const timer = setInterval(() => setAt((n) => (n + 1) % words.length), 2600);
     return () => clearInterval(timer);
-  }, [on, words.length]);
+  }, [words.length]);
   return (
     <>
       <span className="sr-only">{words.length > 1 ? `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}` : words[0]}</span>
@@ -55,33 +49,29 @@ export function Rotating({ words, className = "" }: { words: string[]; className
 /** A headline whose words rise into place, one after the other. */
 export function Rise({ children }: { children: string }) {
   const [box, seen] = useSeen<HTMLSpanElement>(true);
-  const on = useMoving();
   return (
     <span ref={box}>{children.split(" ").map((w, i) => (
       <span key={i}>{i > 0 && " "}<span className="-mx-[0.08em] -mb-[0.14em] inline-block overflow-hidden px-[0.08em] pb-[0.14em] align-bottom"><span className="inline-block transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
-        style={{ transform: seen || !on ? "none" : "translateY(105%)", transitionDelay: `${i * 55}ms` }}>{w}</span></span></span>))}
+        style={{ transform: seen ? "none" : "translateY(105%)", transitionDelay: `${i * 55}ms` }}>{w}</span></span></span>))}
     </span>
   );
 }
 
 /** A band of words that runs along. The second copy closes the gap and is hidden from screen readers. */
 export function Band({ items, label }: { items: string[]; label: string }) {
-  const on = useMoving();
   const row = (copy: boolean) => (
     <ul aria-hidden={copy || undefined} aria-label={copy ? undefined : label} className="flex shrink-0 items-center gap-3 pr-3">
       {items.map((i) => <li key={i} className="glass rounded-full! px-5 py-2.5 font-semibold whitespace-nowrap">{i}</li>)}
     </ul>
   );
-  return <div className={`band overflow-hidden py-6 ${on ? "" : "band-still"}`}><div className="band-row flex w-max">{row(false)}{on && row(true)}</div></div>;
+  return <div className={"band overflow-hidden py-6"}><div className="band-row flex w-max">{row(false)}{row(true)}</div></div>;
 }
 
 /** Counts up to a number when it comes into view. */
 export function Count({ to, before = "", after = "" }: { to: number; before?: string; after?: string }) {
   const [box, seen] = useSeen<HTMLSpanElement>(true);
-  const on = useMoving();
-  const [now, setNow] = useState(on ? 0 : to);
+  const [now, setNow] = useState(0);
   useEffect(() => {
-    if (!on) { setNow(to); return; }
     if (!seen) return;
     const start = performance.now();
     let frame = requestAnimationFrame(function tick(t) {
@@ -90,7 +80,7 @@ export function Count({ to, before = "", after = "" }: { to: number; before?: st
       if (part < 1) frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [seen, on, to]);
+  }, [seen, to]);
   return <span ref={box} className="nums"><span className="sr-only">{before}{to}{after}</span><span aria-hidden="true">{before}{now}{after}</span></span>;
 }
 

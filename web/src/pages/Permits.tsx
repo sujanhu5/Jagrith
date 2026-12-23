@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { Load, PageHead, Problem } from "../components/ui";
 import { call, useApi } from "../lib/api";
@@ -25,12 +25,11 @@ function Terms({ title, rows, against }: { title: string; rows: [string, string]
 }
 
 function Outcome({ data }: { data: PermitTry }) {
-  const still = useReducedMotion();
   const rows = (t: PermitTry["sent"]): [string, string][] => [["Payout", t.payout_id], ["Pay to", t.recipient], ["Amount", rupees(t.amount_paise)]];
   return (
     <div>
       {data.payments.map((p, i) => (
-        <motion.div key={i} initial={still ? false : { x: 40 }} animate={{ x: 0 }} transition={{ duration: 0.4, delay: i * 0.25, ease: [0.16, 1, 0.3, 1] }}
+        <motion.div key={i} initial={{ x: 40 }} animate={{ x: 0 }} transition={{ duration: 0.4, delay: i * 0.25, ease: [0.16, 1, 0.3, 1] }}
           className={`mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-2xl px-6 py-4 text-white ${p.paid ? "bg-go" : "bg-stop"}`}>
           <strong className="heading text-2xl">{p.paid ? "Paid" : "Refused"}</strong><span>{p.message}</span>
           {data.payments.length > 1 && <span className="ml-auto">Try {i + 1}</span>}

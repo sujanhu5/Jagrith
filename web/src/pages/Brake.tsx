@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState, type FormEvent } from "react";
 import { Button, Load, PageHead, Problem } from "../components/ui";
 import { call, useApi } from "../lib/api";
@@ -25,7 +25,6 @@ function Panel({ state, onState }: { state: BrakeState; onState: (s: BrakeState)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [news, setNews] = useState("");
-  const still = useReducedMotion();
   const lock = useRef(false);
   const paise = toPaise(amount);
   const { rules } = state;
@@ -89,7 +88,7 @@ function Panel({ state, onState }: { state: BrakeState; onState: (s: BrakeState)
         <ul>
           <AnimatePresence initial={false}>
             {state.payouts.map((p) => (
-              <motion.li key={p.id} layout={!still} initial={still ? false : { x: 28 }} animate={{ x: 0 }} transition={{ duration: 0.35 }} className="border-t border-line py-4">
+              <motion.li key={p.id} layout initial={{ x: 28 }} animate={{ x: 0 }} transition={{ duration: 0.35 }} className="border-t border-line py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                   <p><strong className="heading nums text-xl">{rupees(p.amount_paise)}</strong> to {p.recipient}</p>
                   {p.is_history ? <span className="text-quiet">Earlier history</span> : <span className={`px-2.5 py-1 text-[0.95rem] font-semibold ${LOOK[p.status]}`}>{WORD[p.status]}</span>}

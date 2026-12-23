@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Rise, Rotating, useMoving, useSeen } from "../components/motion";
+import { Rise, Rotating, useSeen } from "../components/motion";
 import { Scene } from "../components/scenes";
 import { buttonLook, Reveal } from "../components/ui";
 import { featureOf, FEATURES, type Feature } from "../lib/features";
@@ -9,12 +9,11 @@ import { featureOf, FEATURES, type Feature } from "../lib/features";
 function Steps({ f }: { f: Feature }) {
   const [at, setAt] = useState(0);
   const [box, seen] = useSeen<HTMLOListElement>();
-  const on = useMoving();
   useEffect(() => {
-    if (!on || !seen) return;
+    if (!seen) return;
     const timer = setTimeout(() => setAt((n) => (n + 1) % f.steps.length), 4200);
     return () => clearTimeout(timer);
-  }, [on, seen, at, f.steps.length]);
+  }, [seen, at, f.steps.length]);
   return (
     <ol ref={box} className="relative mt-10">
       {f.steps.map(([name, text], i) => (

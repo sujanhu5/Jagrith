@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -29,10 +29,11 @@ describe("home", () => {
     expect(screen.getByRole("heading", { name: `Unsafe changes caught, of ${unsafe_cases}` })).toBeVisible();
     expect(screen.getByText("Jagrith", { selector: "dt" }).nextSibling).toHaveTextContent(String(caught));
   });
-  it("shows the finished picture when motion is reduced, and lets people step", async () => {
+  it("plays the picture by itself, and lets people step", async () => {
     api({ "/api/demo?system=compose": demo, "/api/demo/scan": scan, "/api/results": results });
     open("/");
-    expect(await screen.findByText("Route closed")).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Show: Blocked" }));
+    expect(screen.getByText("Route closed")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show: One line changes" }));
     expect(screen.getByText(/docker-compose.yml, line 31: PAYOUT_URL: http:\/\/payout-live/)).toBeVisible();
     expect(screen.queryByText("Route closed")).not.toBeInTheDocument();
@@ -395,6 +396,24 @@ describe("the options", () => {
     api({});
     open("/features/nothing");
     expect(screen.getByRole("link", { name: "See all options" })).toHaveAttribute("href", "/features");
+  });
+  it("goes from option to option by itself, for ever, also after a click and when the computer asks for less motion", () => {
+    expect(window.matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true); // see setup.ts
+    // Everything counts as being on the screen. The stand-in in setup.ts never answers.
+    vi.stubGlobal("IntersectionObserver", class { constructor(private tell: (e: unknown[]) => void) {} observe() { this.tell([{ isIntersecting: true }]); } unobserve() {} disconnect() {} });
+    vi.useFakeTimers();
+    try {
+      api({});
+      open("/");
+      const cards = screen.getByRole("group", { name: "Options, one after another" });
+      const now = () => within(cards).getByRole("heading", { level: 3 }).textContent;
+      const wait = () => { const old = now(); for (let s = 0; s < 12 && now() === old; s++) act(() => { vi.advanceTimersByTime(1000); }); return now(); };
+      expect(now()).toBe(FEATURES[0]!.name);
+      for (let i = 1; i <= FEATURES.length; i++) expect(wait()).toBe(FEATURES[i % FEATURES.length]!.name);
+      fireEvent.click(screen.getByRole("button", { name: "Permits" }));
+      expect(now()).toBe("Permits");
+      expect(wait()).toBe("Payout brake");
+    } finally { vi.useRealTimers(); }
   });
   it("shows one card at a time, with the last and the next beside it", async () => {
     api({});

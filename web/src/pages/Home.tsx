@@ -2,7 +2,7 @@ import { useMotionValueEvent, useScroll } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Explorer } from "../components/Explorer";
 import { Hero } from "../components/Hero";
-import { Band, Count, Rise, Rotating, useMoving, useSeen } from "../components/motion";
+import { Band, Count, Rise, Rotating, useSeen } from "../components/motion";
 import { buttonLook, Load, Problem, Reveal } from "../components/ui";
 import { HOSTED } from "../hosted/server";
 import { useApi } from "../lib/api";
@@ -57,12 +57,11 @@ const PROBLEMS: { name: string; text: string; story: string[]; bad: number; fix:
 function Problems() {
   const [open, setOpen] = useState(0);
   const [box, seen] = useSeen<HTMLElement>();
-  const on = useMoving();
   useEffect(() => {
-    if (!on || !seen) return;
+    if (!seen) return;
     const timer = setTimeout(() => setOpen((n) => (n + 1) % PROBLEMS.length), 7000);
     return () => clearTimeout(timer);
-  }, [on, seen, open]);
+  }, [seen, open]);
   const now = PROBLEMS[open]!;
   return (
     <section ref={box} className="wrap py-20 md:py-28">
@@ -158,12 +157,11 @@ const READS = ["FastAPI", "Flask", "MCP servers", "OpenAI Agents", "LangChain", 
 /** The words light up as the page moves past them. */
 function Statement({ text }: { text: string }) {
   const box = useRef<HTMLParagraphElement>(null);
-  const on = useMoving();
   const { scrollYProgress } = useScroll({ target: box, offset: ["start 0.85", "end 0.45"] });
   const words = text.split(" ");
-  const [lit, setLit] = useState(on ? 0 : words.length);
+  const [lit, setLit] = useState(0);
   useMotionValueEvent(scrollYProgress, "change", (v) => setLit(Math.round(v * words.length)));
-  return <p ref={box} className="display mx-auto max-w-[24ch] text-center text-[clamp(2.1rem,5.6vw,4.75rem)]">{words.map((w, i) => <span key={i} className={`transition-colors duration-300 ${!on || i < lit ? "text-ink" : "text-[#7b7494]"}`}>{i > 0 && " "}{w}</span>)}</p>;
+  return <p ref={box} className="display mx-auto max-w-[24ch] text-center text-[clamp(2.1rem,5.6vw,4.75rem)]">{words.map((w, i) => <span key={i} className={`transition-colors duration-300 ${i < lit ? "text-ink" : "text-[#7b7494]"}`}>{i > 0 && " "}{w}</span>)}</p>;
 }
 
 export function Home() {
