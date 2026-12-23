@@ -2,7 +2,17 @@
 
 You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), Node.js 22.12 or newer, and this project. No payment card is needed for the free plan.
 
-## Put it online
+## Put it online from GitHub
+
+Cloudflare can build the site from your GitHub project, and again after every push.
+
+1. In the Cloudflare dashboard open **Workers & Pages**, create an application, and choose your GitHub project.
+2. Keep the settings: no build command, `npx wrangler deploy` as the deploy command, and `/` as the root directory. The name has to be the same as `name` in `wrangler.jsonc`, which is `jagrith`.
+3. Deploy. `wrangler.jsonc` tells Cloudflare to build the site first, which takes about a minute.
+
+A blank page means that the files were uploaded without being built. Check that the root directory is `/`.
+
+## Put it online from your computer
 
 Run these in PowerShell, one at a time, from the project folder:
 
@@ -22,7 +32,6 @@ To put a new version online, run `npm.cmd run deploy` again in the `cloud` folde
 ## Try it on your computer first
 
 ```powershell
-npm.cmd run build
 npm.cmd run try
 ```
 
@@ -48,7 +57,7 @@ Checked in December 2026. See [Workers AI pricing](https://developers.cloudflare
 
 Each visitor may ask the model 20 times a minute, so that one person cannot use it all up quickly.
 
-To use another model, change `MODEL` in `cloud/wrangler.jsonc` to one that can call functions. `@cf/ibm-granite/granite-4.0-h-micro` is about four times cheaper and less clever.
+To use another model, change `MODEL` in `wrangler.jsonc` to one that can call functions. `@cf/ibm-granite/granite-4.0-h-micro` is about four times cheaper and less clever.
 
 ## What is different from your own computer
 

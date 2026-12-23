@@ -3,12 +3,16 @@
  *  The website, Python for the browser, and the Jagrith files. Every downloaded package is compared with the
  *  fingerprint in Pyodide's own list. At the end the API is started once, which tests it and makes the ready answers.
  */
+import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), web = join(root, "web"), site = join(here, "site"), py = join(site, "py");
+// Cloudflare starts from a fresh copy of the project, without the website's packages.
+if (!existsSync(join(web, "node_modules/vite"))) execSync("npm ci --no-audit --no-fund", { cwd: web, stdio: "inherit" });
+
 const from = (name) => import(pathToFileURL(join(web, "node_modules", name)).href);
 const { build } = await from("vite/dist/node/index.js");
 

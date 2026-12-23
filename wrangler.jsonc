@@ -1,10 +1,12 @@
 {
   // Jagrith on Cloudflare's free plan. How to use it: docs/CLOUDFLARE.md
   "name": "jagrith",
-  "main": "worker.js",
+  "main": "cloud/worker.js",
+  // "wrangler deploy" builds the site first, on your computer and on Cloudflare when it is connected to GitHub.
+  "build": { "command": "node cloud/build.mjs" },
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "./site",
+    "directory": "./cloud/site",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]

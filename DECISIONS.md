@@ -86,3 +86,4 @@ Each entry: what was chosen, and why.
 82. **Glass gives way when somebody asks for less transparency or motion**, and text on it is checked for contrast.
 83. **The link box on the home page hands its link over inside the page, not in the address.** Otherwise a link from somewhere else could start a download.
 84. **The product is now called Jagrith. It was MoneyPath.** Only what people read has changed. The commands, packages, `moneypath.yaml`, the generated files and the `MONEYPATH_` settings keep their names, because projects that were already fixed depend on them.
+85. **`wrangler deploy` builds the site itself.** Cloudflare's GitHub connection first uploaded the unbuilt files, and visitors saw a blank page. With the build in `wrangler.jsonc` it needs no settings in the dashboard.

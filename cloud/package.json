@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "try": "wrangler dev",
-    "deploy": "node build.mjs && wrangler deploy"
+    "try": "wrangler dev --cwd ..",
+    "deploy": "wrangler deploy --cwd .."
   },
   "devDependencies": {
     "wrangler": "4.172.1"
