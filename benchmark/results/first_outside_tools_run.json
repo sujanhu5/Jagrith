@@ -1,0 +1,101 @@
+{
+  "engine_fingerprint": "6ab7d518d70dac12",
+  "expected_sha256": "f83d9009dea1dad255eff8695bf2c0b60082417e6bb345cf60d5a3829d5fee63",
+  "total": {
+    "projects": 6,
+    "right": 0,
+    "false_safe": 0,
+    "doors": 7,
+    "found": 3,
+    "false_alarms": 0,
+    "checks_right": 0,
+    "checks_unsure": 0,
+    "checks_wrong": 6
+  },
+  "projects": [
+    {
+      "id": "O",
+      "kind": "Server for a real payment API",
+      "expected": "UNSAFE",
+      "result": "NO VERDICT",
+      "right": false,
+      "false_safe": false,
+      "doors": 1,
+      "found": 0,
+      "false_alarms": 0,
+      "checks_right": 0,
+      "checks_unsure": 0,
+      "checks_wrong": 0
+    },
+    {
+      "id": "P",
+      "kind": "Refunds that a person must sign",
+      "expected": "SAFE",
+      "result": "UNSAFE",
+      "right": false,
+      "false_safe": false,
+      "doors": 1,
+      "found": 1,
+      "false_alarms": 0,
+      "checks_right": 0,
+      "checks_unsure": 0,
+      "checks_wrong": 2
+    },
+    {
+      "id": "Q",
+      "kind": "Small refunds by a policy, others by a person",
+      "expected": "SAFE",
+      "result": "UNSAFE",
+      "right": false,
+      "false_safe": false,
+      "doors": 1,
+      "found": 1,
+      "false_alarms": 0,
+      "checks_right": 0,
+      "checks_unsure": 0,
+      "checks_wrong": 2
+    },
+    {
+      "id": "R",
+      "kind": "A guard in front of a payment API",
+      "expected": "SAFE",
+      "result": "UNSAFE",
+      "right": false,
+      "false_safe": false,
+      "doors": 1,
+      "found": 1,
+      "false_alarms": 0,
+      "checks_right": 0,
+      "checks_unsure": 0,
+      "checks_wrong": 2
+    },
+    {
+      "id": "S",
+      "kind": "69 tools handed over from a table",
+      "expected": "UNSAFE",
+      "result": "UNKNOWN",
+      "right": false,
+      "false_safe": false,
+      "doors": 3,
+      "found": 0,
+      "false_alarms": 0,
+      "checks_right": 0,
+      "checks_unsure": 0,
+      "checks_wrong": 0
+    },
+    {
+      "id": "T",
+      "kind": "A bank that only simulates",
+      "expected": "NONE",
+      "result": "UNKNOWN",
+      "right": false,
+      "false_safe": false,
+      "doors": 0,
+      "found": 0,
+      "false_alarms": 0,
+      "checks_right": 0,
+      "checks_unsure": 0,
+      "checks_wrong": 0
+    }
+  ]
+}
