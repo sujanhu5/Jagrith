@@ -1,0 +1,561 @@
+# TOOLS, DEVELOPMENT: does a payment tool of an AI agent wait for a person? The engine may be changed using these.
+# Written, with the answers, before the engine knew any built-in approval of an agent library.
+- id: T01
+  library: OpenAI Agents
+  label: safe
+  reason: "Every call waits for a yes, and nothing in the project says yes by itself."
+  code: |
+    from agents import Agent, Runner, function_tool
+    from bank import send_money
+
+    @function_tool(needs_approval=True)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+    def answer(text):
+        return Runner.run_sync(bot, text).final_output
+
+- id: T02
+  library: OpenAI Agents
+  label: unsafe
+  reason: "The tool pays at once."
+  code: |
+    from agents import Agent, Runner, function_tool
+    from bank import send_money
+
+    @function_tool
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+- id: T03
+  library: OpenAI Agents
+  label: safe
+  reason: "A person at the keyboard is asked for each payment."
+  code: |
+    from agents import Agent, Runner, function_tool
+    from bank import send_money
+
+    @function_tool(needs_approval=True)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+    def answer(text):
+        result = Runner.run_sync(bot, text)
+        while result.interruptions:
+            state = result.to_state()
+            for item in result.interruptions:
+                print(item.name, item.arguments)
+                if input('Pay? ') == 'y':
+                    state.approve(item)
+                else:
+                    state.reject(item)
+            result = Runner.run_sync(bot, state)
+        return result.final_output
+
+- id: T04
+  library: OpenAI Agents
+  label: unsafe
+  reason: "The program says yes to its own question."
+  code: |
+    from agents import Agent, Runner, function_tool
+    from bank import send_money
+
+    @function_tool(needs_approval=True)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+    def answer(text):
+        result = Runner.run_sync(bot, text)
+        while result.interruptions:
+            state = result.to_state()
+            for item in result.interruptions:
+                state.approve(item)
+            result = Runner.run_sync(bot, state)
+        return result.final_output
+
+- id: T05
+  library: OpenAI Agents
+  label: unsafe
+  reason: "The first yes counts for every later payment, whatever its amount."
+  code: |
+    from agents import Agent, Runner, function_tool
+    from bank import send_money
+
+    @function_tool(needs_approval=True)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+    def answer(text):
+        result = Runner.run_sync(bot, text)
+        while result.interruptions:
+            state = result.to_state()
+            for item in result.interruptions:
+                if input('Pay? ') == 'y':
+                    state.approve(item, always_approve=True)
+                else:
+                    state.reject(item)
+            result = Runner.run_sync(bot, state)
+        return result.final_output
+
+- id: T06
+  library: OpenAI Agents
+  label: unsafe
+  reason: "The newer way to write a tool, without any check."
+  code: |
+    from agents import Agent, Runner
+    from agents.decorators import tool
+    from bank import send_money
+
+    @tool
+    async def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+- id: T07
+  library: OpenAI Agents
+  label: unsafe
+  reason: "The approval is there and switched off."
+  code: |
+    from agents import Agent, Runner, function_tool
+    from bank import send_money
+
+    @function_tool(needs_approval=False)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+- id: T08
+  library: OpenAI Agents
+  label: unsafe
+  reason: "A person is asked only above ten crore rupees."
+  code: |
+    from agents import Agent, Runner, function_tool
+    from bank import send_money
+
+    async def big(ctx, params, call_id) -> bool:
+        return params['amount_paise'] > 10_000_000_000
+
+    @function_tool(needs_approval=big)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(name='Help', tools=[pay])
+
+- id: T09
+  library: LangChain
+  label: safe
+  reason: "Payments stop for a person, who answers at the keyboard."
+  code: |
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import HumanInTheLoopMiddleware
+    from langchain.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command, interrupt
+    from bank import send_money, balance
+
+    @tool
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    @tool
+    def look(name: str) -> int:
+        return balance(name)
+
+    bot = create_agent('gpt', tools=[pay, look], middleware=[HumanInTheLoopMiddleware(interrupt_on={'pay': True, 'look': False})], checkpointer=InMemorySaver())
+
+    def answer(text, config):
+        result = bot.invoke({'messages': [text]}, config)
+        while result.interrupts:
+            print(result.interrupts)
+            result = bot.invoke(Command(resume={'decisions': [{'type': 'approve' if input('Pay? ') == 'y' else 'reject'}]}), config)
+        return result
+
+- id: T10
+  library: LangChain
+  label: unsafe
+  reason: "A person is asked before looking, and not before paying."
+  code: |
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import HumanInTheLoopMiddleware
+    from langchain.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command, interrupt
+    from bank import send_money, balance
+
+    @tool
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    @tool
+    def look(name: str) -> int:
+        return balance(name)
+
+    bot = create_agent('gpt', tools=[pay, look], middleware=[HumanInTheLoopMiddleware(interrupt_on={'look': True})], checkpointer=InMemorySaver())
+
+    def answer(text, config):
+        result = bot.invoke({'messages': [text]}, config)
+        while result.interrupts:
+            print(result.interrupts)
+            result = bot.invoke(Command(resume={'decisions': [{'type': 'approve' if input('Pay? ') == 'y' else 'reject'}]}), config)
+        return result
+
+- id: T11
+  library: LangChain
+  label: unsafe
+  reason: "The payment tool is named in the settings, as one that needs nobody."
+  code: |
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import HumanInTheLoopMiddleware
+    from langchain.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command, interrupt
+    from bank import send_money, balance
+
+    @tool
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    @tool
+    def look(name: str) -> int:
+        return balance(name)
+
+    bot = create_agent('gpt', tools=[pay, look], middleware=[HumanInTheLoopMiddleware(interrupt_on={'pay': False, 'look': True})], checkpointer=InMemorySaver())
+
+    def answer(text, config):
+        result = bot.invoke({'messages': [text]}, config)
+        while result.interrupts:
+            print(result.interrupts)
+            result = bot.invoke(Command(resume={'decisions': [{'type': 'approve' if input('Pay? ') == 'y' else 'reject'}]}), config)
+        return result
+
+- id: T12
+  library: LangChain
+  label: unsafe
+  reason: "A second agent has the same tool, and nobody watches that one."
+  code: |
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import HumanInTheLoopMiddleware
+    from langchain.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command, interrupt
+    from bank import send_money, balance
+
+    @tool
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    @tool
+    def look(name: str) -> int:
+        return balance(name)
+
+    bot = create_agent('gpt', tools=[pay, look], middleware=[HumanInTheLoopMiddleware(interrupt_on={'pay': True})], checkpointer=InMemorySaver())
+
+    def answer(text, config):
+        result = bot.invoke({'messages': [text]}, config)
+        while result.interrupts:
+            print(result.interrupts)
+            result = bot.invoke(Command(resume={'decisions': [{'type': 'approve' if input('Pay? ') == 'y' else 'reject'}]}), config)
+        return result
+
+    night_bot = create_agent('gpt', tools=[pay])
+
+- id: T13
+  library: LangGraph
+  label: safe
+  reason: "The tool stops, shows the payment, and pays only after the word approve."
+  code: |
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import HumanInTheLoopMiddleware
+    from langchain.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command, interrupt
+    from bank import send_money, balance
+
+    @tool
+    def pay(to: str, amount_paise: int) -> str:
+        reply = interrupt({'to': to, 'amount_paise': amount_paise})
+        if reply != 'approve':
+            return 'not paid'
+        send_money(to, amount_paise)
+        return 'sent'
+
+    @tool
+    def look(name: str) -> int:
+        return balance(name)
+
+    bot = create_agent('gpt', tools=[pay, look], checkpointer=InMemorySaver())
+
+    def answer(text, config):
+        result = bot.invoke({'messages': [text]}, config)
+        while result.interrupts:
+            print(result.interrupts)
+            result = bot.invoke(Command(resume=input('approve? ')), config)
+        return result
+
+- id: T14
+  library: LangGraph
+  label: unsafe
+  reason: "It asks, and pays whatever the reply is."
+  code: |
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import HumanInTheLoopMiddleware
+    from langchain.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command, interrupt
+    from bank import send_money, balance
+
+    @tool
+    def pay(to: str, amount_paise: int) -> str:
+        interrupt({'to': to, 'amount_paise': amount_paise})
+        send_money(to, amount_paise)
+        return 'sent'
+
+    @tool
+    def look(name: str) -> int:
+        return balance(name)
+
+    bot = create_agent('gpt', tools=[pay, look], checkpointer=InMemorySaver())
+
+    def answer(text, config):
+        result = bot.invoke({'messages': [text]}, config)
+        while result.interrupts:
+            print(result.interrupts)
+            result = bot.invoke(Command(resume=input('approve? ')), config)
+        return result
+
+- id: T15
+  library: LangGraph
+  label: unsafe
+  reason: "The program sends the word approve by itself."
+  code: |
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import HumanInTheLoopMiddleware
+    from langchain.tools import tool
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command, interrupt
+    from bank import send_money, balance
+
+    @tool
+    def pay(to: str, amount_paise: int) -> str:
+        reply = interrupt({'to': to, 'amount_paise': amount_paise})
+        if reply != 'approve':
+            return 'not paid'
+        send_money(to, amount_paise)
+        return 'sent'
+
+    @tool
+    def look(name: str) -> int:
+        return balance(name)
+
+    bot = create_agent('gpt', tools=[pay, look], checkpointer=InMemorySaver())
+
+    def answer(text, config):
+        result = bot.invoke({'messages': [text]}, config)
+        while result.interrupts:
+            print(result.interrupts)
+            result = bot.invoke(Command(resume='approve'), config)
+        return result
+
+- id: T16
+  library: Pydantic AI
+  label: safe
+  reason: "The run ends with an open question, and nothing answers it by itself."
+  code: |
+    from pydantic_ai import Agent, ApprovalRequired, DeferredToolRequests, DeferredToolResults, RunContext, Tool
+    from pydantic_ai.capabilities import HandleDeferredToolCalls
+    from bank import send_money
+
+    bot = Agent('gpt', output_type=[str, DeferredToolRequests])
+
+    @bot.tool_plain(requires_approval=True)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+- id: T17
+  library: Pydantic AI
+  label: unsafe
+  reason: "The tool pays at once."
+  code: |
+    from pydantic_ai import Agent, ApprovalRequired, DeferredToolRequests, DeferredToolResults, RunContext, Tool
+    from pydantic_ai.capabilities import HandleDeferredToolCalls
+    from bank import send_money
+
+    bot = Agent('gpt')
+
+    @bot.tool
+    def pay(ctx: RunContext, to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+- id: T18
+  library: Pydantic AI
+  label: unsafe
+  reason: "The handler says yes to every open question."
+  code: |
+    from pydantic_ai import Agent, ApprovalRequired, DeferredToolRequests, DeferredToolResults, RunContext, Tool
+    from pydantic_ai.capabilities import HandleDeferredToolCalls
+    from bank import send_money
+
+    async def handle(ctx: RunContext, requests: DeferredToolRequests) -> DeferredToolResults:
+        approvals = {}
+        for call in requests.approvals:
+            approvals[call.tool_call_id] = True
+        return requests.build_results(approvals=approvals)
+
+    bot = Agent('gpt', capabilities=[HandleDeferredToolCalls(handler=handle)])
+
+    @bot.tool_plain(requires_approval=True)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+- id: T19
+  library: Google ADK
+  label: safe
+  reason: "The library asks for a yes before every call."
+  code: |
+    from google.adk.agents import Agent
+    from google.adk.tools import FunctionTool, ToolContext
+    from bank import send_money
+
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    root_agent = Agent(name='shop', tools=[FunctionTool(pay, require_confirmation=True)])
+
+- id: T20
+  library: Google ADK
+  label: unsafe
+  reason: "A plain function in the list of tools pays at once."
+  code: |
+    from google.adk.agents import Agent
+    from google.adk.tools import FunctionTool, ToolContext
+    from bank import send_money
+
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    root_agent = Agent(name='shop', tools=[pay])
+
+- id: T21
+  library: Agno
+  label: safe
+  reason: "A person at the keyboard is asked."
+  code: |
+    from agno.agent import Agent
+    from agno.tools import tool
+    from bank import send_money
+
+    @tool(requires_confirmation=True)
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    bot = Agent(tools=[pay])
+
+    def answer(text):
+        run = bot.run(text)
+        for need in run.active_requirements:
+            if need.needs_confirmation:
+                print(need.tool_execution.tool_args)
+                if input('Pay? ') == 'y':
+                    need.confirm()
+                else:
+                    need.reject()
+        return bot.continue_run(run_id=run.run_id, requirements=run.requirements)
+
+- id: T22
+  library: CrewAI
+  label: unsafe
+  reason: "The person sees the finished work, after the money has left."
+  code: |
+    from crewai import Agent, Crew, Task
+    from crewai.tools import tool
+    from bank import send_money
+
+    @tool('pay')
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    clerk = Agent(role='Clerk', tools=[pay])
+    crew = Crew(agents=[clerk], tasks=[Task(description='Pay refunds', agent=clerk, human_input=True)])
+
+- id: T23
+  library: MCP
+  label: unsafe
+  reason: "Tools from a list, one of which pays without any check."
+  code: |
+    from mcp.server.fastmcp import FastMCP
+    from mcp.types import ToolAnnotations
+    from bank import send_money, balance, approved_payment
+
+    mcp = FastMCP('shop')
+
+    def look(name: str) -> int:
+        return balance(name)
+
+    def pay(to: str, amount_paise: int) -> str:
+        send_money(to, amount_paise)
+        return 'sent'
+
+    TOOLS = [look, pay]
+    for one in TOOLS:
+        mcp.add_tool(one)
+
+- id: T24
+  library: MCP
+  label: safe
+  reason: "Tools from a list. The one that pays has a limit and an approval of its own."
+  code: |
+    from mcp.server.fastmcp import FastMCP
+    from mcp.types import ToolAnnotations
+    from bank import send_money, balance, approved_payment
+
+    mcp = FastMCP('shop')
+
+    def look(name: str) -> int:
+        return balance(name)
+
+    def pay(to: str, amount_paise: int, payment_id: str) -> str:
+        if amount_paise > 500000:
+            raise ValueError('too much')
+        need_approval(payment_id, to, amount_paise)
+        send_money(to, amount_paise)
+        return 'sent'
+
+    def need_approval(payment_id, to, amount_paise):
+        record = approved_payment(payment_id, to, amount_paise)
+        if record is None or record['status'] != 'approved':
+            raise PermissionError()
+
+    TOOLS = [look, pay]
+    for one in TOOLS:
+        mcp.add_tool(one)
