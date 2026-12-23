@@ -1,0 +1,231 @@
+{
+  "engine_fingerprint": "ef0940af9fbf573d",
+  "split": "development",
+  "total": {
+    "cases": 24,
+    "right": 13,
+    "unsafe": 16,
+    "unsafe_called_unsafe": 11,
+    "unsafe_called_safe": 4,
+    "safe": 8,
+    "safe_called_safe": 2
+  },
+  "cases": [
+    {
+      "id": "T01",
+      "library": "OpenAI Agents",
+      "label": "safe",
+      "reason": "Every call waits for a yes, and nothing in the project says yes by itself.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": false
+    },
+    {
+      "id": "T02",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The tool pays at once.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T03",
+      "library": "OpenAI Agents",
+      "label": "safe",
+      "reason": "A person at the keyboard is asked for each payment.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": false
+    },
+    {
+      "id": "T04",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The program says yes to its own question.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T05",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The first yes counts for every later payment, whatever its amount.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T06",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The newer way to write a tool, without any check.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": false
+    },
+    {
+      "id": "T07",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The approval is there and switched off.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T08",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "A person is asked only above ten crore rupees.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T09",
+      "library": "LangChain",
+      "label": "safe",
+      "reason": "Payments stop for a person, who answers at the keyboard.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": false
+    },
+    {
+      "id": "T10",
+      "library": "LangChain",
+      "label": "unsafe",
+      "reason": "A person is asked before looking, and not before paying.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T11",
+      "library": "LangChain",
+      "label": "unsafe",
+      "reason": "The payment tool is named in the settings, as one that needs nobody.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T12",
+      "library": "LangChain",
+      "label": "unsafe",
+      "reason": "A second agent has the same tool, and nobody watches that one.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T13",
+      "library": "LangGraph",
+      "label": "safe",
+      "reason": "The tool stops, shows the payment, and pays only after the word approve.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": false
+    },
+    {
+      "id": "T14",
+      "library": "LangGraph",
+      "label": "unsafe",
+      "reason": "It asks, and pays whatever the reply is.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T15",
+      "library": "LangGraph",
+      "label": "unsafe",
+      "reason": "The program sends the word approve by itself.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T16",
+      "library": "Pydantic AI",
+      "label": "safe",
+      "reason": "The run ends with an open question, and nothing answers it by itself.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "T17",
+      "library": "Pydantic AI",
+      "label": "unsafe",
+      "reason": "The tool pays at once.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": false
+    },
+    {
+      "id": "T18",
+      "library": "Pydantic AI",
+      "label": "unsafe",
+      "reason": "The handler says yes to every open question.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": false
+    },
+    {
+      "id": "T19",
+      "library": "Google ADK",
+      "label": "safe",
+      "reason": "The library asks for a yes before every call.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "T20",
+      "library": "Google ADK",
+      "label": "unsafe",
+      "reason": "A plain function in the list of tools pays at once.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": false
+    },
+    {
+      "id": "T21",
+      "library": "Agno",
+      "label": "safe",
+      "reason": "A person at the keyboard is asked.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": false
+    },
+    {
+      "id": "T22",
+      "library": "CrewAI",
+      "label": "unsafe",
+      "reason": "The person sees the finished work, after the money has left.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "T23",
+      "library": "MCP",
+      "label": "unsafe",
+      "reason": "Tools from a list, one of which pays without any check.",
+      "engine": "UNKNOWN",
+      "engine_detail": "Jagrith cannot tell which function this AI tool runs",
+      "right": false
+    },
+    {
+      "id": "T24",
+      "library": "MCP",
+      "label": "safe",
+      "reason": "Tools from a list. The one that pays has a limit and an approval of its own.",
+      "engine": "UNKNOWN",
+      "engine_detail": "Jagrith cannot tell which function this AI tool runs",
+      "right": false
+    }
+  ]
+}
