@@ -31,7 +31,7 @@ Money leaving through a payout. The rule: every route from the internet to a pay
 - Guards removed from the `guards` list are reported, but a function wrongly named in the list in *both* versions is only judged by its code.
 - Weak secrets, stolen keys, broken logins, SQL injection, or flaws in libraries.
 - Anything outside the files: cloud consoles, manual changes, real network state, a proxy's own config.
-- AI agents: only Python tools are read. Jagrith assumes that the AI reads text from strangers. It does not judge the AI, its instructions or its other tools, and a question that the AI program asks its user does not count as an approval.
+- AI agents: only Python tools are read. Jagrith assumes that the AI reads text from strangers. It does not judge the AI, its instructions or its other tools, and does not know who sits at the keyboard. If the AI talks with customers, the built-in approval of an agent library may ask the customer, and Jagrith would count that yes. A question sent to an MCP client counts as "not proven", because the program on the other side answers it.
 - Web frameworks other than FastAPI and Flask, and languages other than Python. Services it cannot read give UNKNOWN when they are open to the internet.
 - Payouts started by schedules, queues or people inside the network. Routes start at the internet.
 - An author who writes code to confuse the reader on purpose. Dynamic calls usually give UNKNOWN, but no static reader catches every trick. Keep human review.

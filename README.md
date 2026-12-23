@@ -82,7 +82,8 @@ AI agents read emails and tickets, and some may send refunds. A stranger can wri
 
 So Jagrith treats every tool that an AI can call as a door to the money:
 
-- It finds Python tools for AI agents: MCP servers (`FastMCP`, `MCPServer` and low-level ones), and functions given to OpenAI Agents, LangChain, CrewAI and a few others.
+- It finds Python tools for AI agents: MCP servers (`FastMCP`, `MCPServer` and low-level ones), and functions given to OpenAI Agents, LangChain, Pydantic AI, Google ADK, Agno, CrewAI and a few others.
+- It knows the built-in approvals of OpenAI Agents, LangChain, LangGraph, Pydantic AI, Google ADK and Agno, and then checks **who gives the answer**. A person at the keyboard counts. A program that approves its own question, another AI, or one yes for all later payments does not.
 - It shows the route from a stranger's text to the payout, and asks for an **amount limit** and an **approval of the exact payment**. It asks for a login only when other computers can call the tool server directly.
 - Its fix adds `moneypath_tools.py`. Ordinary payments pass, unusual ones wait at the approval desk, and the AI cannot change a payment after a person has said yes.
 - The proof tests call each tool with what a tricked AI would send. They need no AI.
@@ -256,13 +257,15 @@ It still misses most cases of the first kind, mainly calls that pass through sev
 
 | | First try | After fixes, same projects |
 | --- | --- | --- |
-| Projects given the right answer | **0 of 6** | 1 of 6 |
+| Projects given the right answer | **0 of 6** | 2 of 6 |
 | Unsafe projects called SAFE | **0** | 0 |
-| AI tools that pay, found | **3 of 7** | 4 of 7 |
+| AI tools that pay, found | **3 of 7** | 6 of 7 |
 | Their checks: read right, not proven, read wrong | **0, 0, 6** | 2, 6, 0 |
-| Harmless tools flagged | 0 | 1 |
+| Harmless tools flagged | 0 | 3 |
 
-Three of these projects hold large refunds back for a person, through policy code that Jagrith cannot prove. At first it said "no checks". Now it says "not proven", which still stops a change. One project hands over 69 tools from a table, which Jagrith cannot see, so its answer is UNKNOWN.
+Three of these projects hold large refunds back for a person, through policy code that Jagrith cannot prove. At first it said "no checks". Now it says "not proven", which still stops a change. One project hands over 69 tools from a table. Jagrith can follow that now. It finds two of the three that pay, and flags two harmless ones.
+
+The built-in approvals have a test set of their own, `benchmark/tools.py`: 44 small programs, more than half of them traps. The answers were written before the engine knew any of these approvals. It called 7 of the 30 unsafe ones safe before, and none now, and all 20 held-out cases were right on the first run. **The same builder wrote these cases, just before writing the rules**, so real projects will do worse. None of the six outside projects uses such an approval.
 
 Project names are left out, because it would be unfair to list strangers' weak spots in public.
 

@@ -117,7 +117,7 @@ function Body({ data }: { data: OutsideReply }) {
               {[data.tools, data.tools_today].map((run, i) => <td key={i} className="heading py-3 pl-3 sm:text-lg">{show(run)}</td>)}</tr>))}
           </tbody>
         </table></div>
-        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. Three of these projects hold large refunds back for a person, in ways that Jagrith cannot prove. It now says "not proven", which still stops a change, and that counts as wrong here. One project hands over 69 tools from a table. Jagrith cannot see them, and says so.</p>
+        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. Three of these projects hold large refunds back for a person, in ways that Jagrith cannot prove. It now says "not proven", which still stops a change, and that counts as wrong here. One project hands over 69 tools from a table. Jagrith can follow that now, and finds two of the three that pay, but it also flags two harmless ones.</p>
       </section>
 
       <section className="mt-20">

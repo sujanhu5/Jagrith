@@ -161,3 +161,20 @@ def test_somebody_elses_file_is_never_overwritten(tmp_path):
     from moneypath.model import ToolError
     with pytest.raises(ToolError, match="not written by Jagrith"):
         fixed(tmp_path, SERVER, **{"moneypath_tools.py": '"""My own file."""\n'})
+
+
+@pytest.mark.parametrize("code", [
+    "from google.adk.agents import Agent\nfrom bank import send_money\ndef look(n): return n\ndef pay(to: str, amount: int):\n    send_money(to, amount)\nroot = Agent(tools=[look, pay])\n",
+    "from pydantic_ai import Agent\nfrom bank import send_money\nbot = Agent('m')\n@bot.tool_plain\ndef pay(to: str, amount: int):\n    send_money(to, amount)\n",
+    "from fastmcp import FastMCP\nfrom bank import send_money\nmcp = FastMCP('x')\ndef look(n): return n\ndef pay(to: str, amount: int):\n    send_money(to, amount)\n"
+    "for f in [look, pay]: mcp.add_tool(f)\n"])
+def test_tools_from_lists_and_other_libraries_are_found_and_fixed(tmp_path, code):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "bank.py").write_text("import httpx\ndef send_money(to, amount): httpx.post('https://bank.example/pay', json={'to': to, 'amount': amount})\n", "utf-8")
+    (source / "main.py").write_text(code, "utf-8")
+    checks = Checks(tmp_path / "work")
+    check = checks.from_folder(str(source))
+    assert [d["address"] for d in check.doors if d["status"] == "UNSAFE"] == ["TOOL pay"]
+    checks.repair(check)
+    assert check.fix["result_after"] == "SAFE"

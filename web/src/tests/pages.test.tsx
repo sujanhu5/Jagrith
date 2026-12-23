@@ -279,7 +279,7 @@ describe("outside code", () => {
   it("publishes the bad first try of the AI tool check", async () => {
     api({ "/api/outside": outside });
     open("/outside-code");
-    expect(await screen.findByRole("row", { name: "Projects given the right answer 0 of 6 1 of 6" })).toBeVisible();
+    expect(await screen.findByRole("row", { name: "Projects given the right answer 0 of 6 2 of 6" })).toBeVisible();
   });
   it("publishes the weak first try of the deeper checks", async () => {
     api({ "/api/outside": outside });

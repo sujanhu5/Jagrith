@@ -1033,7 +1033,7 @@ class Flow:
             claimed = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call) \
                 and isinstance(stmt.value.func, ast.Name) and stmt.value.func.id in self.policy.guards
             reads = isinstance(stmt, ast.Assign) and all(
-                flask.source_of(c, state.frame.scope) or isinstance(c.func, ast.Name) and c.func.id in ("int", "float", "str", "Decimal")
+                self.reader.holds is not None and self.reader.holds.asks(c, state.frame) or flask.source_of(c, state.frame.scope) or isinstance(c.func, ast.Name) and c.func.id in ("int", "float", "str", "Decimal")
                 for c in ast.walk(stmt.value) if isinstance(c, ast.Call))
             if not (refuses or text or claimed or reads):
                 break

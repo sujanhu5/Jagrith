@@ -117,6 +117,16 @@ def test_tools_behind_one_door(tmp_path):
     assert look(tmp_path, code)[0] == "UNSAFE"
 
 
+@pytest.mark.parametrize("body,status", [
+    ("said = interrupt({'to': to, 'amount': amount})\n    if said != 'approve': return 0\n    stripe.Refund.create(to, amount)", "SAFE"),
+    ("said = interrupt({'to': to, 'amount': amount})\n    stripe.Refund.create(to, amount)", "UNSAFE"),
+    ("stripe.Refund.create(to, amount)\n    said = interrupt({'to': to, 'amount': amount})\n    if said != 'approve': return 0", "UNSAFE"),
+    ("said = interrupt({'to': to, 'amount': amount})\n    stripe.Refund.create(to, amount)\n    if said != 'approve': return 0", "UNSAFE")])
+def test_a_tool_that_moves_the_money_itself(tmp_path, body, status):
+    code = "import stripe\n" + GRAPH.replace("from bank import send_money\n", "") + f"def send_money(to: str, amount: int):\n    {body}\nbot = create_agent('m', tools=[send_money])\n"
+    assert look(tmp_path, code)[0] == status
+
+
 def test_it_says_what_is_wrong(tmp_path):
     assert "nobody is asked" in look(tmp_path, LOOP.replace("BODY", "state.approve(item)"))[1]
 

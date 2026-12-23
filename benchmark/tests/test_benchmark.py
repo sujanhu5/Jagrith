@@ -2,12 +2,15 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 
 import baseline  # noqa: E402
 import cases_io  # noqa: E402
 import run  # noqa: E402
+import tools  # noqa: E402
 import validate  # noqa: E402
 
 DEMO = HERE.parent / "demo"
@@ -47,3 +50,12 @@ def test_first_heldout_run_is_kept():
     first = RESULTS["heldout_first_run"]
     assert first["engine"]["cases"] == 30
     assert first["engine"] == run.measure(first["cases"], "engine")
+
+
+@pytest.mark.parametrize("split", ["development", "heldout"])
+def test_tool_cases_are_answered_as_saved(split):
+    saved = json.loads((HERE / "results" / f"tools_{split}_today.json").read_text("utf-8"))
+    assert saved["engine_fingerprint"] == run.engine_fingerprint()
+    rows = [tools.run_case(c) for c in tools.load(split)]
+    assert [(r["id"], r["label"], r["engine"]) for r in rows] == [(r["id"], r["label"], r["engine"]) for r in saved["cases"]]
+    assert tools.count(rows) == saved["total"] and saved["total"]["unsafe_called_safe"] == 0

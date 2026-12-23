@@ -2,7 +2,7 @@
 
 All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.
 
-Engine 0.2.0 (fingerprint `ef0940af9fbf573d`), Python 3.11.8.
+Engine 0.2.0 (fingerprint `0ff6a47f965aa226`), Python 3.11.8.
 
 ## Development set (70 cases)
 
@@ -16,8 +16,8 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 97.2% | 66.7% |
 | Recall | 100.0% | 34.3% |
-| Median time (ms) | 86.0 | 5.8 |
-| Slowest (ms) | 257.7 | 18.3 |
+| Median time (ms) | 179.0 | 16.5 |
+| Slowest (ms) | 374.5 | 49.2 |
 
 ### What Jagrith got wrong (1)
 
@@ -82,8 +82,8 @@ v2 was built to close gaps that this set revealed, so this is no longer a clean 
 | Answered UNKNOWN | 0 | 0 |
 | Precision | 92.9% | 42.9% |
 | Recall | 86.7% | 20.0% |
-| Median time (ms) | 70.5 | 4.9 |
-| Slowest (ms) | 129.6 | 13.5 |
+| Median time (ms) | 150.7 | 10.5 |
+| Slowest (ms) | 405.1 | 36.0 |
 
 ### What Jagrith got wrong (3)
 
@@ -103,8 +103,8 @@ The same cases with the engine as it is today.
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 100.0% | 66.7% |
 | Recall | 91.7% | 33.3% |
-| Median time (ms) | 110.8 | 36.1 |
-| Slowest (ms) | 149.1 | 48.8 |
+| Median time (ms) | 263.3 | 94.4 |
+| Slowest (ms) | 385.3 | 138.7 |
 
 ### What Jagrith got wrong (1)
 

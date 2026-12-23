@@ -48,7 +48,7 @@ LANGUAGES = {".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".tsx": 
              ".scala": "Scala"}
 FRAMEWORKS = {"fastapi": "FastAPI", "flask": "Flask", "django": "Django", "starlette": "Starlette", "aiohttp": "aiohttp",
               "tornado": "Tornado", "mcp": "MCP", "fastmcp": "MCP", "agents": "OpenAI Agents", "langchain": "LangChain",
-              "langchain_core": "LangChain", "crewai": "CrewAI", "sanic": "Sanic", "litestar": "Litestar"}
+              "langchain_core": "LangChain", "crewai": "CrewAI", "langgraph": "LangGraph", "pydantic_ai": "Pydantic AI", "agno": "Agno", "sanic": "Sanic", "litestar": "Litestar"}
 COMPOSE = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
 MOST = 40
 
@@ -317,8 +317,16 @@ def _has_tools(tree: ast.Module) -> bool:
             return True
         for item in getattr(node, "decorator_list", []):
             item = item.func if isinstance(item, ast.Call) else item
-            if isinstance(item, ast.Name) and imported.get(item.id) in agents.HANDERS or isinstance(item, ast.Attribute) and item.attr == "call_tool":
+            if isinstance(item, ast.Name) and imported.get(item.id) in agents.HANDERS or isinstance(item, ast.Attribute) and (
+                    item.attr == "call_tool" or item.attr in ("tool", "tool_plain") and any(v.startswith("pydantic_ai.") for v in imported.values())):
                 return True
+        if isinstance(node, ast.Call):  # Agent(tools=[pay]), FunctionTool(pay), StructuredTool.from_function(pay)
+            made = ast.unparse(node.func)
+            name = imported.get(made.split(".")[0], "") + made[len(made.split(".")[0]):]
+            if name in agents.WRAPPERS or name in agents.TAKERS and (name in agents.OWNERS or any(k.arg == "tools" for k in node.keywords)):
+                return True
+        if isinstance(node, ast.ClassDef) and any(isinstance(b, ast.Name) and imported.get(b.id) in agents.BASES for b in node.bases):
+            return True
     return False
 
 

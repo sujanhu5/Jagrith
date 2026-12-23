@@ -201,11 +201,12 @@ def find(code: Code) -> tuple[list[Tool], set[tuple[str, Loc]]]:
     uses_mcp = any(_sources(m) & {"mcp", "fastmcp"} for m in code.modules.values())
     lists: list[tuple[ast.Call, str, Module]] = []
 
-    def add(name: str, given: ast.expr | None, place: Module, loc: Loc, asks: list) -> Tool | None:
+    def add(name: str, given: ast.expr | None, place: Module, asks: list, loc: Loc | None = None) -> Tool | None:
+        """Without a line of its own, such as a tool from a list, a tool is shown where its function is written."""
         found = Scope(code, place).eval(given)
         if not isinstance(found, Func):
             return None
-        tools.append(Tool(name or found.node.name, found, loc, list(found.node.decorator_list), [], asks))
+        tools.append(Tool(name or found.node.name, found, loc or found.loc, list(found.node.decorator_list), [], asks))
         return tools[-1]
 
     for module in list(code.modules.values()):
@@ -254,7 +255,7 @@ def find(code: Code) -> tuple[list[Tool], set[tuple[str, Loc]]]:
                 given = next((words[w] for w in ("func", "function", "fn", "coroutine", "async_fn") if w in words), None) or next(
                     (a for a in node.args if isinstance(scope.eval(a), Func)), None)
                 named = words.get("name")
-                if given is not None and add(scope.eval(named) if isinstance(named, ast.Constant) else "", given, module, Loc(module.file, node.lineno), _asks(kind, node, module)):
+                if given is not None and add(scope.eval(named) if isinstance(named, ast.Constant) else "", given, module, _asks(kind, node, module), Loc(module.file, node.lineno)):
                     continue
                 issues.add(("Jagrith cannot tell which function this AI tool runs", Loc(module.file, node.lineno)))
                 continue
@@ -282,7 +283,7 @@ def find(code: Code) -> tuple[list[Tool], set[tuple[str, Loc]]]:
                 tools.append(Tool(_named(holder, found.node.name, scope), found, loc, list(found.node.decorator_list), []))
                 continue
             rows = _from_table(given, node, code, module)
-            if rows and all([add(name, one, place, loc, []) for name, one, place in rows]):
+            if rows and all([add(name, one, place, []) for name, one, place in rows]):
                 continue
             made = _value(given, code, module)[0]
             builder = scope.eval(made.func) if isinstance(made, ast.Call) else None
@@ -305,7 +306,7 @@ def find(code: Code) -> tuple[list[Tool], set[tuple[str, Loc]]]:
             for one, place in rows:
                 found = Scope(code, place).eval(one)
                 if isinstance(found, Func) and id(found.node) not in known:
-                    add("", one, place, Loc(module.file, call.lineno), _asks(kind, call, module) if kind in OWNERS else [])
+                    add("", one, place, _asks(kind, call, module) if kind in OWNERS else [])
             if not sure and not kind.startswith("lang"):
                 issues.add(("Jagrith cannot tell which tools this AI agent has", Loc(module.file, call.lineno)))
         if kind.startswith("lang") or not kind:

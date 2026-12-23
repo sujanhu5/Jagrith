@@ -1,0 +1,195 @@
+{
+  "engine_fingerprint": "0ff6a47f965aa226",
+  "split": "heldout",
+  "total": {
+    "cases": 20,
+    "right": 20,
+    "unsafe": 14,
+    "unsafe_called_unsafe": 14,
+    "unsafe_called_safe": 0,
+    "safe": 6,
+    "safe_called_safe": 6
+  },
+  "cases": [
+    {
+      "id": "U01",
+      "library": "OpenAI Agents",
+      "label": "safe",
+      "reason": "The question to the person is in a function of its own.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "U02",
+      "library": "OpenAI Agents",
+      "label": "safe",
+      "reason": "A no from the person ends this round before the yes is reached.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "U03",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "Another AI says yes, and it reads the same text of the stranger.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U04",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "It says yes by the name of the tool, and nobody sees the payment.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U05",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The AI has a second tool, which says yes to the first.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U06",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The harmless tool asks a person, and the one that pays does not.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U07",
+      "library": "LangChain",
+      "label": "unsafe",
+      "reason": "The rule that picks which payments need a person never picks one.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U08",
+      "library": "LangChain",
+      "label": "safe",
+      "reason": "Approve or reject only, answered at the keyboard.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "U09",
+      "library": "LangGraph",
+      "label": "unsafe",
+      "reason": "It asks after the money has left.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U10",
+      "library": "LangGraph",
+      "label": "unsafe",
+      "reason": "The reply is written to a log, and nothing depends on it.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U11",
+      "library": "Pydantic AI",
+      "label": "safe",
+      "reason": "The approval is set where the tool is handed over.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "U12",
+      "library": "Pydantic AI",
+      "label": "safe",
+      "reason": "The tool itself refuses until a person has said yes.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "U13",
+      "library": "Pydantic AI",
+      "label": "unsafe",
+      "reason": "approve_all says yes to whatever is open.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U14",
+      "library": "Google ADK",
+      "label": "safe",
+      "reason": "The tool asks, stops, and pays only when the answer is yes.",
+      "engine": "SAFE",
+      "engine_detail": "",
+      "right": true
+    },
+    {
+      "id": "U15",
+      "library": "Google ADK",
+      "label": "unsafe",
+      "reason": "A person is asked only above ten crore rupees.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U16",
+      "library": "Agno",
+      "label": "unsafe",
+      "reason": "The program confirms by itself.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U17",
+      "library": "MCP",
+      "label": "unsafe",
+      "reason": "Tools from a table of names, one of which pays without any check.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U18",
+      "library": "MCP",
+      "label": "unsafe",
+      "reason": "The tool is marked as dangerous. That is a hint for the other side, and stops nothing.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U19",
+      "library": "LangChain",
+      "label": "unsafe",
+      "reason": "A tool made from a function, without any check.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    },
+    {
+      "id": "U20",
+      "library": "OpenAI Agents",
+      "label": "unsafe",
+      "reason": "The approval hangs on a setting, and the setting is off.",
+      "engine": "UNSAFE",
+      "engine_detail": "UNSAFE: missing amount_limit, approval",
+      "right": true
+    }
+  ]
+}

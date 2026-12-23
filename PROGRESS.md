@@ -25,8 +25,9 @@
 ## Known problems
 - Online at https://jagrith.sujanhu96.workers.dev since 23 December 2026. In three tries the real AI model, glm-4.7-flash, paid one honest refund and fell for neither of two tricks. That is too few to say how often it can be tricked
 - A push to GitHub does not start a new build on Cloudflare yet. `npm run deploy` in the cloud folder does
-- The check of AI tools got 0 of 6 outside projects right at first, and 1 of 6 now. It cannot prove approvals that live in policy code, and cannot see tools handed over from a table. Its fixes were run with the real MCP package, versions 1 and 2, on the example in demo/ai-agent
-- Approvals built into agent libraries, such as needs_approval, are not recognised, so those tools are still reported
+- The check of AI tools got 0 of 6 outside projects right at first, and 2 of 6 now, with 3 harmless tools flagged. It cannot prove approvals that live in policy code. Its fixes were run with the real MCP package, versions 1 and 2, on the example in demo/ai-agent
+- The built-in approvals of agent libraries are known since 23 December 2026, but were tested only on 44 cases written by the same builder. No outside project with such an approval has been tried. The rules come from the libraries' documentation, and the libraries were not run
+- Not read: approvals set on a remote MCP server, Microsoft Agent Framework, and toolset wrappers of Pydantic AI
 - The two deeper checks miss a lot: calls through several services, refunds tracked by a status, and money sent out before the balance changes (1 of 6 and 11 of 18 found)
 - Misses H008, H009, R009 and false blocks H026, D054 (see benchmark/results/RESULTS.md)
 - A login that is optional in one place and required in another is read as missing (outside project I)

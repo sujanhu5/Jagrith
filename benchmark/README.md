@@ -43,6 +43,17 @@ for the app. One project's own Compose file was copied to the usual name.
 - `first_outside_tools_run.json` tools of AI agents: six new projects, first scan, made by `outside_tools.py`. No setup was given.
 - `outside_tools_today.json` the same six after fixing causes. Not a clean test.
 
+## Built-in approvals of agent libraries
+
+`tools.py` scans 44 small programs in `cases/tools_*.yaml`, 24 for development and 20 held out. Each hands a payment tool to an
+AI agent, and the question is whether a person really has to say yes first. A case is right only if the answer is exactly SAFE or UNSAFE.
+
+- `tools_*_before.json` the engine before it knew any of these approvals.
+- `first_tools_heldout_run.json` the first run on the held-out cases, with the engine committed before it.
+- `tools_*_today.json` the engine as it is now.
+
+The builder wrote these cases and then the rules, on the same day. They show that the rules do what was meant, and little about code that other people write.
+
 Two of the extra addresses flagged in project A look real: a doubly encoded slash in a path value passes a forwarding
 gateway and becomes a deeper address. This was checked with toy code, not on that project. The expected answers had
 missed it and were not edited.
