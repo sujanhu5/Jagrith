@@ -1,6 +1,8 @@
 """Records real API answers for the frontend tests: python web/src/tests/record.py"""
+import io
 import json
 import tempfile
+import zipfile
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -20,11 +22,24 @@ with tempfile.TemporaryDirectory() as folder:
     brake = client.get("/api/brake").json()
     payout = client.post("/api/brake/payouts", headers={"Idempotency-Key": "recorded-1"},
                          json={"recipient": "Asha Traders", "amount_paise": 3_200_050}).json()
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as store:
+        for path in sorted((ROOT / "demo" / "paynest-unsafe").rglob("*")):
+            if path.suffix in (".py", ".yml", ".yaml"):
+                store.write(path, f"shop/{path.relative_to(ROOT / 'demo' / 'paynest-unsafe').as_posix()}")
+    site = {"X-MoneyPath": "1"}
+    check = client.post("/api/check/zip?name=shop.zip", content=packed.getvalue(), headers=site).json()
+    check_fixed = client.post(f"/api/check/{check['id']}/fix", json={}, headers=site).json()
+    door = check["doors"][0]
+    code = client.get(f"/api/check/{check['id']}/code", params={"file": door["file"], "line": door["line"]}).json()
+for one in (check, check_fixed):
+    one["id"], one["scan_ms"] = "0123456789abcdef", 50
 demo["baseline"]["scan_ms"] = scan["scan_ms"] = fixed["scan_ms"] = cloud["baseline"]["scan_ms"] = \
     together["scan_ms"] = 50  # times differ on every run
 for row in [payout, *brake["payouts"]]:
     row["created_ms"] = 0
 cheat["token"], cheat["log"] = "recorded.token", []  # new keys on every run
 data = {"demo": demo, "scan": scan, "fixed": fixed, "brake": brake, "payout": payout,
-        "cloud": cloud, "together": together, "permits": permits, "cheat": cheat}
+        "cloud": cloud, "together": together, "permits": permits, "cheat": cheat,
+        "check": check, "checkFixed": check_fixed, "code": code}
 (Path(__file__).parent / "recorded.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")

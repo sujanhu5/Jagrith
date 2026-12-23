@@ -45,6 +45,12 @@ It can block safe code: login checks in middleware (D054), checks inside decorat
 
 It pauses large amounts, new recipients, sudden speed and unusual totals. A patient thief who stays under every limit gets through, up to the daily total. The numbers are fixed and public in this demo. Reviewer names are typed in, not proven, so a real system must connect it to real logins.
 
+## Checking other people's code
+
+The page reads folders and can write to one, so it only answers this computer, and only requests with its own header. ZIP paths that point outside are refused, sizes are limited, links are not followed, and GitHub downloads come from one fixed server. Scanned code is parsed and never run.
+
+The checks it writes are simple on purpose. The login is one shared token, so it proves "somebody trusted", not who. The approval key must not be on the approver's screen of the same person who asks for the payment. Use your own login and approval system where you have one.
+
 ## What permits can and cannot do
 
 They stop a changed amount or name, a second use, forged signatures, self-approval, and large payouts with one approval, even if an unsafe route is open. They do not help if:

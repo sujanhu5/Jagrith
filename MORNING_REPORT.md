@@ -8,6 +8,10 @@ Start it from this folder, then open <http://127.0.0.1:8787>:
 
 It works without internet.
 
+## New: check any FastAPI project
+
+Open **Check my code** and give it a folder, a ZIP or a public GitHub link. It finds the money functions by itself, shows the open addresses, and writes fixes. Try a fix on a copy of the project first.
+
 ## Say this in one breath
 
 "MoneyPath checks each code or settings change and asks: can money now leave without the required approval? If yes, it blocks the change and shows the exact route."

@@ -3502,5 +3502,2172 @@
   ],
   "log": [],
   "log_intact": true
+ },
+ "check": {
+  "id": "0123456789abcdef",
+  "name": "shop",
+  "kind": "zip",
+  "files_read": 9,
+  "found": {
+   "payouts": [
+    {
+     "function": "create_payout",
+     "file": "gateway/main.py",
+     "line": 29,
+     "reasons": [
+      "Its name is about paying, and it handles an amount."
+     ],
+     "chosen": true,
+     "kind": "payout"
+    },
+    {
+     "function": "pay",
+     "file": "payout_service/main.py",
+     "line": 40,
+     "reasons": [
+      "Its name says that it pays."
+     ],
+     "chosen": true,
+     "kind": "payout"
+    }
+   ],
+   "guards": [
+    {
+     "function": "enforce_amount_limit",
+     "file": "gateway/checks.py",
+     "line": 21,
+     "reasons": [
+      "Its name says it is a check, and it can refuse."
+     ],
+     "chosen": true,
+     "kind": "amount_limit"
+    },
+    {
+     "function": "require_approval",
+     "file": "gateway/checks.py",
+     "line": 26,
+     "reasons": [
+      "Its name says it is a check, and it can refuse."
+     ],
+     "chosen": true,
+     "kind": "approval"
+    },
+    {
+     "function": "require_merchant",
+     "file": "gateway/checks.py",
+     "line": 14,
+     "reasons": [
+      "Used 1 time as a FastAPI dependency."
+     ],
+     "chosen": true,
+     "kind": "authentication"
+    }
+   ],
+   "notes": [
+    "Used the project's own moneypath.yaml."
+   ],
+   "languages": {
+    "Python": 7
+   },
+   "frameworks": [
+    "FastAPI"
+   ],
+   "services": [
+    "approval-service",
+    "dashboard",
+    "gateway",
+    "ledger",
+    "payout-live",
+    "payout-sandbox",
+    "test-server"
+   ],
+   "problem": ""
+  },
+  "choice": {
+   "payouts": [
+    "send_money"
+   ],
+   "guards": {
+    "require_merchant": "authentication",
+    "enforce_amount_limit": "amount_limit",
+    "require_approval": "approval",
+    "require_service_key": "service_key"
+   },
+   "limit": 5000000
+  },
+  "report": {
+   "tool": "moneypath",
+   "version": "0.2.0",
+   "result": "UNSAFE",
+   "routes": [
+    {
+     "status": "UNSAFE",
+     "title": "Money can leave through test-server without authentication, amount limit or approval",
+     "summary": "Nothing on this route enforces authentication, amount limit and approval.",
+     "advice": "Close the route at docker-compose.yml:31, or make the caller log in before this point, refuse amounts above the limit before this point and check for an approval of this exact payout before this point.",
+     "missing_guards": [
+      "authentication",
+      "amount_limit",
+      "approval"
+     ],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": {
+      "file": "docker-compose.yml",
+      "line": 31
+     },
+     "approval_covers": {},
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:test-server",
+       "kind": "service",
+       "label": "test-server",
+       "text": "test-server is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 29
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:test-server POST /try-payout",
+       "kind": "endpoint",
+       "label": "POST /try-payout",
+       "text": "It answers POST /try-payout.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "test_server/main.py",
+        "line": 28
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payout-live POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payout-live. The door opens because the caller holds the key LIVE_PAYOUT_KEY.",
+       "credential": "LIVE_PAYOUT_KEY",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 31
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "action:payout-live.send_money",
+       "kind": "action",
+       "label": "send_money (money leaves)",
+       "text": "send_money runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "payout_service/main.py",
+        "line": 41
+       },
+       "guards_confirmed": []
+      }
+     ]
+    }
+   ],
+   "protected_routes": [
+    {
+     "status": "SAFE",
+     "title": "This route has every required guard",
+     "summary": "",
+     "advice": "",
+     "missing_guards": [],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:gateway",
+       "kind": "service",
+       "label": "gateway",
+       "text": "gateway is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 9
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:gateway POST /payouts",
+       "kind": "endpoint",
+       "label": "POST /payouts",
+       "text": "It answers POST /payouts.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "gateway/main.py",
+        "line": 28
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payout-live POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payout-live. The door opens because the caller holds the key LIVE_PAYOUT_KEY.",
+       "credential": "LIVE_PAYOUT_KEY",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 11
+       },
+       "guards_confirmed": [
+        "amount_limit",
+        "approval",
+        "authentication"
+       ]
+      },
+      {
+       "node": "action:payout-live.send_money",
+       "kind": "action",
+       "label": "send_money (money leaves)",
+       "text": "send_money runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "payout_service/main.py",
+        "line": 41
+       },
+       "guards_confirmed": []
+      }
+     ]
+    },
+    {
+     "status": "SAFE",
+     "title": "This route has every required guard",
+     "summary": "",
+     "advice": "",
+     "missing_guards": [],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:dashboard",
+       "kind": "service",
+       "label": "dashboard",
+       "text": "dashboard is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 21
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:dashboard POST /send",
+       "kind": "endpoint",
+       "label": "POST /send",
+       "text": "It answers POST /send.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "dashboard/main.py",
+        "line": 24
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:gateway POST /payouts",
+       "kind": "endpoint",
+       "label": "POST /payouts",
+       "text": "That code calls POST /payouts on gateway.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 23
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payout-live POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payout-live. The door opens because the caller holds the key LIVE_PAYOUT_KEY.",
+       "credential": "LIVE_PAYOUT_KEY",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 11
+       },
+       "guards_confirmed": [
+        "amount_limit",
+        "approval",
+        "authentication"
+       ]
+      },
+      {
+       "node": "action:payout-live.send_money",
+       "kind": "action",
+       "label": "send_money (money leaves)",
+       "text": "send_money runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "payout_service/main.py",
+        "line": 41
+       },
+       "guards_confirmed": []
+      }
+     ]
+    }
+   ],
+   "weak_approvals": [],
+   "issues": [],
+   "info": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "action:payout-live.send_money",
+      "kind": "action",
+      "label": "send_money (money leaves)",
+      "service": ""
+     },
+     {
+      "id": "action:payout-sandbox.send_money",
+      "kind": "action",
+      "label": "send_money (money leaves)",
+      "service": ""
+     },
+     {
+      "id": "credential:LIVE_PAYOUT_KEY",
+      "kind": "credential",
+      "label": "LIVE_PAYOUT_KEY",
+      "service": ""
+     },
+     {
+      "id": "endpoint:approval-service GET /approvals/{payout_id}",
+      "kind": "endpoint",
+      "label": "GET /approvals/{payout_id}",
+      "service": "approval-service"
+     },
+     {
+      "id": "endpoint:approval-service GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "approval-service"
+     },
+     {
+      "id": "endpoint:approval-service POST /approvals/{payout_id}",
+      "kind": "endpoint",
+      "label": "POST /approvals/{payout_id}",
+      "service": "approval-service"
+     },
+     {
+      "id": "endpoint:dashboard GET /",
+      "kind": "endpoint",
+      "label": "GET /",
+      "service": "dashboard"
+     },
+     {
+      "id": "endpoint:dashboard POST /send",
+      "kind": "endpoint",
+      "label": "POST /send",
+      "service": "dashboard"
+     },
+     {
+      "id": "endpoint:gateway GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "gateway"
+     },
+     {
+      "id": "endpoint:gateway POST /payouts",
+      "kind": "endpoint",
+      "label": "POST /payouts",
+      "service": "gateway"
+     },
+     {
+      "id": "endpoint:ledger GET /entries",
+      "kind": "endpoint",
+      "label": "GET /entries",
+      "service": "ledger"
+     },
+     {
+      "id": "endpoint:ledger GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "ledger"
+     },
+     {
+      "id": "endpoint:ledger POST /entries",
+      "kind": "endpoint",
+      "label": "POST /entries",
+      "service": "ledger"
+     },
+     {
+      "id": "endpoint:payout-live GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "payout-live"
+     },
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "kind": "endpoint",
+      "label": "POST /internal/payouts",
+      "service": "payout-live"
+     },
+     {
+      "id": "endpoint:payout-sandbox GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "payout-sandbox"
+     },
+     {
+      "id": "endpoint:payout-sandbox POST /internal/payouts",
+      "kind": "endpoint",
+      "label": "POST /internal/payouts",
+      "service": "payout-sandbox"
+     },
+     {
+      "id": "endpoint:test-server GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "test-server"
+     },
+     {
+      "id": "endpoint:test-server POST /try-payout",
+      "kind": "endpoint",
+      "label": "POST /try-payout",
+      "service": "test-server"
+     },
+     {
+      "id": "internet",
+      "kind": "internet",
+      "label": "Internet",
+      "service": ""
+     },
+     {
+      "id": "service:approval-service",
+      "kind": "service",
+      "label": "approval-service",
+      "service": "approval-service"
+     },
+     {
+      "id": "service:dashboard",
+      "kind": "service",
+      "label": "dashboard",
+      "service": "dashboard"
+     },
+     {
+      "id": "service:gateway",
+      "kind": "service",
+      "label": "gateway",
+      "service": "gateway"
+     },
+     {
+      "id": "service:ledger",
+      "kind": "service",
+      "label": "ledger",
+      "service": "ledger"
+     },
+     {
+      "id": "service:payout-live",
+      "kind": "service",
+      "label": "payout-live",
+      "service": "payout-live"
+     },
+     {
+      "id": "service:payout-sandbox",
+      "kind": "service",
+      "label": "payout-sandbox",
+      "service": "payout-sandbox"
+     },
+     {
+      "id": "service:test-server",
+      "kind": "service",
+      "label": "test-server",
+      "service": "test-server"
+     }
+    ],
+    "edges": [
+     {
+      "from": "credential:LIVE_PAYOUT_KEY",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can use",
+      "label": "unlocks",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "credential:LIVE_PAYOUT_KEY",
+      "to": "endpoint:payout-sandbox POST /internal/payouts",
+      "relation": "can use",
+      "label": "unlocks",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:dashboard POST /send",
+      "to": "endpoint:gateway POST /payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 23,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:gateway POST /payouts",
+      "to": "endpoint:approval-service GET /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 13,
+      "guards_confirmed": [
+       "amount_limit",
+       "approval",
+       "authentication"
+      ],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:gateway POST /payouts",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 11,
+      "guards_confirmed": [
+       "amount_limit",
+       "approval",
+       "authentication"
+      ],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-live POST /internal/payouts",
+      "to": "action:payout-live.send_money",
+      "relation": "can use",
+      "label": "runs the payout",
+      "file": "payout_service/main.py",
+      "line": 41,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-live POST /internal/payouts",
+      "to": "endpoint:ledger POST /entries",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 41,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-sandbox POST /internal/payouts",
+      "to": "action:payout-sandbox.send_money",
+      "relation": "can use",
+      "label": "runs the payout",
+      "file": "payout_service/main.py",
+      "line": 41,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-sandbox POST /internal/payouts",
+      "to": "endpoint:ledger POST /entries",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 49,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:test-server POST /try-payout",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 31,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:dashboard",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "docker-compose.yml",
+      "line": 21,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:gateway",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "docker-compose.yml",
+      "line": 9,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:test-server",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "docker-compose.yml",
+      "line": 29,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:approval-service",
+      "to": "endpoint:approval-service GET /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "approval_service/main.py",
+      "line": 32,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:approval-service",
+      "to": "endpoint:approval-service GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "approval_service/main.py",
+      "line": 19,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:approval-service",
+      "to": "endpoint:approval-service POST /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "approval_service/main.py",
+      "line": 24,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:dashboard",
+      "to": "endpoint:dashboard GET /",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "dashboard/main.py",
+      "line": 19,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:dashboard",
+      "to": "endpoint:dashboard POST /send",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "dashboard/main.py",
+      "line": 24,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 12,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "endpoint:gateway GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "gateway/main.py",
+      "line": 23,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "endpoint:gateway POST /payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "gateway/main.py",
+      "line": 28,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:ledger",
+      "to": "endpoint:ledger GET /entries",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "ledger/main.py",
+      "line": 28,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:ledger",
+      "to": "endpoint:ledger GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "ledger/main.py",
+      "line": 17,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:ledger",
+      "to": "endpoint:ledger POST /entries",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "ledger/main.py",
+      "line": 22,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-live",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 40,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-live",
+      "to": "endpoint:payout-live GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 34,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-live",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-sandbox",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 48,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-sandbox",
+      "to": "endpoint:payout-sandbox GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 34,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-sandbox",
+      "to": "endpoint:payout-sandbox POST /internal/payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:test-server",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 32,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:test-server",
+      "to": "endpoint:test-server GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "test_server/main.py",
+      "line": 23,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:test-server",
+      "to": "endpoint:test-server POST /try-payout",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "test_server/main.py",
+      "line": 28,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     }
+    ]
+   }
+  },
+  "doors": [
+   {
+    "id": "endpoint:test-server POST /try-payout",
+    "service": "test-server",
+    "address": "POST /try-payout",
+    "path": "/try-payout",
+    "file": "test_server/main.py",
+    "line": 28,
+    "ids": [
+     "endpoint:test-server POST /try-payout"
+    ],
+    "services": [
+     "test-server"
+    ],
+    "status": "UNSAFE",
+    "missing": [
+     "authentication",
+     "amount_limit",
+     "approval"
+    ],
+    "unconfirmed": [],
+    "routes": [
+     0
+    ],
+    "pays": [
+     "send_money"
+    ],
+    "inner": [
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "service": "payout-live",
+      "address": "POST /internal/payouts",
+      "path": "/internal/payouts",
+      "file": "payout_service/main.py",
+      "line": 39
+     }
+    ],
+    "why": "",
+    "suggest": true
+   },
+   {
+    "id": "endpoint:dashboard POST /send",
+    "service": "dashboard",
+    "address": "POST /send",
+    "path": "/send",
+    "file": "dashboard/main.py",
+    "line": 24,
+    "ids": [
+     "endpoint:dashboard POST /send"
+    ],
+    "services": [
+     "dashboard"
+    ],
+    "status": "SAFE",
+    "missing": [],
+    "unconfirmed": [],
+    "routes": [
+     2
+    ],
+    "pays": [
+     "send_money"
+    ],
+    "inner": [
+     {
+      "id": "endpoint:gateway POST /payouts",
+      "service": "gateway",
+      "address": "POST /payouts",
+      "path": "/payouts",
+      "file": "gateway/main.py",
+      "line": 28
+     },
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "service": "payout-live",
+      "address": "POST /internal/payouts",
+      "path": "/internal/payouts",
+      "file": "payout_service/main.py",
+      "line": 39
+     }
+    ],
+    "why": "",
+    "suggest": false
+   },
+   {
+    "id": "endpoint:gateway POST /payouts",
+    "service": "gateway",
+    "address": "POST /payouts",
+    "path": "/payouts",
+    "file": "gateway/main.py",
+    "line": 28,
+    "ids": [
+     "endpoint:gateway POST /payouts"
+    ],
+    "services": [
+     "gateway"
+    ],
+    "status": "SAFE",
+    "missing": [],
+    "unconfirmed": [],
+    "routes": [
+     1
+    ],
+    "pays": [
+     "send_money"
+    ],
+    "inner": [
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "service": "payout-live",
+      "address": "POST /internal/payouts",
+      "path": "/internal/payouts",
+      "file": "payout_service/main.py",
+      "line": 39
+     }
+    ],
+    "why": "",
+    "suggest": false
+   }
+  ],
+  "scan_ms": 50,
+  "fix": null,
+  "can_apply": false,
+  "applied": false
+ },
+ "checkFixed": {
+  "id": "0123456789abcdef",
+  "name": "shop",
+  "kind": "zip",
+  "files_read": 9,
+  "found": {
+   "payouts": [
+    {
+     "function": "create_payout",
+     "file": "gateway/main.py",
+     "line": 29,
+     "reasons": [
+      "Its name is about paying, and it handles an amount."
+     ],
+     "chosen": true,
+     "kind": "payout"
+    },
+    {
+     "function": "pay",
+     "file": "payout_service/main.py",
+     "line": 40,
+     "reasons": [
+      "Its name says that it pays."
+     ],
+     "chosen": true,
+     "kind": "payout"
+    }
+   ],
+   "guards": [
+    {
+     "function": "enforce_amount_limit",
+     "file": "gateway/checks.py",
+     "line": 21,
+     "reasons": [
+      "Its name says it is a check, and it can refuse."
+     ],
+     "chosen": true,
+     "kind": "amount_limit"
+    },
+    {
+     "function": "require_approval",
+     "file": "gateway/checks.py",
+     "line": 26,
+     "reasons": [
+      "Its name says it is a check, and it can refuse."
+     ],
+     "chosen": true,
+     "kind": "approval"
+    },
+    {
+     "function": "require_merchant",
+     "file": "gateway/checks.py",
+     "line": 14,
+     "reasons": [
+      "Used 1 time as a FastAPI dependency."
+     ],
+     "chosen": true,
+     "kind": "authentication"
+    }
+   ],
+   "notes": [
+    "Used the project's own moneypath.yaml."
+   ],
+   "languages": {
+    "Python": 7
+   },
+   "frameworks": [
+    "FastAPI"
+   ],
+   "services": [
+    "approval-service",
+    "dashboard",
+    "gateway",
+    "ledger",
+    "payout-live",
+    "payout-sandbox",
+    "test-server"
+   ],
+   "problem": ""
+  },
+  "choice": {
+   "payouts": [
+    "send_money"
+   ],
+   "guards": {
+    "require_merchant": "authentication",
+    "enforce_amount_limit": "amount_limit",
+    "require_approval": "approval",
+    "require_service_key": "service_key"
+   },
+   "limit": 5000000
+  },
+  "report": {
+   "tool": "moneypath",
+   "version": "0.2.0",
+   "result": "UNSAFE",
+   "routes": [
+    {
+     "status": "UNSAFE",
+     "title": "Money can leave through test-server without authentication, amount limit or approval",
+     "summary": "Nothing on this route enforces authentication, amount limit and approval.",
+     "advice": "Close the route at docker-compose.yml:31, or make the caller log in before this point, refuse amounts above the limit before this point and check for an approval of this exact payout before this point.",
+     "missing_guards": [
+      "authentication",
+      "amount_limit",
+      "approval"
+     ],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": {
+      "file": "docker-compose.yml",
+      "line": 31
+     },
+     "approval_covers": {},
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:test-server",
+       "kind": "service",
+       "label": "test-server",
+       "text": "test-server is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 29
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:test-server POST /try-payout",
+       "kind": "endpoint",
+       "label": "POST /try-payout",
+       "text": "It answers POST /try-payout.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "test_server/main.py",
+        "line": 28
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payout-live POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payout-live. The door opens because the caller holds the key LIVE_PAYOUT_KEY.",
+       "credential": "LIVE_PAYOUT_KEY",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 31
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "action:payout-live.send_money",
+       "kind": "action",
+       "label": "send_money (money leaves)",
+       "text": "send_money runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "payout_service/main.py",
+        "line": 41
+       },
+       "guards_confirmed": []
+      }
+     ]
+    }
+   ],
+   "protected_routes": [
+    {
+     "status": "SAFE",
+     "title": "This route has every required guard",
+     "summary": "",
+     "advice": "",
+     "missing_guards": [],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:gateway",
+       "kind": "service",
+       "label": "gateway",
+       "text": "gateway is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 9
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:gateway POST /payouts",
+       "kind": "endpoint",
+       "label": "POST /payouts",
+       "text": "It answers POST /payouts.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "gateway/main.py",
+        "line": 28
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payout-live POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payout-live. The door opens because the caller holds the key LIVE_PAYOUT_KEY.",
+       "credential": "LIVE_PAYOUT_KEY",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 11
+       },
+       "guards_confirmed": [
+        "amount_limit",
+        "approval",
+        "authentication"
+       ]
+      },
+      {
+       "node": "action:payout-live.send_money",
+       "kind": "action",
+       "label": "send_money (money leaves)",
+       "text": "send_money runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "payout_service/main.py",
+        "line": 41
+       },
+       "guards_confirmed": []
+      }
+     ]
+    },
+    {
+     "status": "SAFE",
+     "title": "This route has every required guard",
+     "summary": "",
+     "advice": "",
+     "missing_guards": [],
+     "unconfirmed_guards": [],
+     "uncertain": [],
+     "guard_notes": [],
+     "responsible": null,
+     "approval_covers": {
+      "amount_paise": "tied",
+      "recipient": "tied"
+     },
+     "steps": [
+      {
+       "node": "internet",
+       "kind": "internet",
+       "label": "Internet",
+       "text": "A stranger on the internet starts here.",
+       "credential": "",
+       "relation": "",
+       "source": null,
+       "guards_confirmed": []
+      },
+      {
+       "node": "service:dashboard",
+       "kind": "service",
+       "label": "dashboard",
+       "text": "dashboard is open to the internet.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 21
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:dashboard POST /send",
+       "kind": "endpoint",
+       "label": "POST /send",
+       "text": "It answers POST /send.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "dashboard/main.py",
+        "line": 24
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:gateway POST /payouts",
+       "kind": "endpoint",
+       "label": "POST /payouts",
+       "text": "That code calls POST /payouts on gateway.",
+       "credential": "",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 23
+       },
+       "guards_confirmed": []
+      },
+      {
+       "node": "endpoint:payout-live POST /internal/payouts",
+       "kind": "endpoint",
+       "label": "POST /internal/payouts",
+       "text": "That code calls POST /internal/payouts on payout-live. The door opens because the caller holds the key LIVE_PAYOUT_KEY.",
+       "credential": "LIVE_PAYOUT_KEY",
+       "relation": "can reach",
+       "source": {
+        "file": "docker-compose.yml",
+        "line": 11
+       },
+       "guards_confirmed": [
+        "amount_limit",
+        "approval",
+        "authentication"
+       ]
+      },
+      {
+       "node": "action:payout-live.send_money",
+       "kind": "action",
+       "label": "send_money (money leaves)",
+       "text": "send_money runs, and money leaves.",
+       "credential": "",
+       "relation": "can use",
+       "source": {
+        "file": "payout_service/main.py",
+        "line": 41
+       },
+       "guards_confirmed": []
+      }
+     ]
+    }
+   ],
+   "weak_approvals": [],
+   "issues": [],
+   "info": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "action:payout-live.send_money",
+      "kind": "action",
+      "label": "send_money (money leaves)",
+      "service": ""
+     },
+     {
+      "id": "action:payout-sandbox.send_money",
+      "kind": "action",
+      "label": "send_money (money leaves)",
+      "service": ""
+     },
+     {
+      "id": "credential:LIVE_PAYOUT_KEY",
+      "kind": "credential",
+      "label": "LIVE_PAYOUT_KEY",
+      "service": ""
+     },
+     {
+      "id": "endpoint:approval-service GET /approvals/{payout_id}",
+      "kind": "endpoint",
+      "label": "GET /approvals/{payout_id}",
+      "service": "approval-service"
+     },
+     {
+      "id": "endpoint:approval-service GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "approval-service"
+     },
+     {
+      "id": "endpoint:approval-service POST /approvals/{payout_id}",
+      "kind": "endpoint",
+      "label": "POST /approvals/{payout_id}",
+      "service": "approval-service"
+     },
+     {
+      "id": "endpoint:dashboard GET /",
+      "kind": "endpoint",
+      "label": "GET /",
+      "service": "dashboard"
+     },
+     {
+      "id": "endpoint:dashboard POST /send",
+      "kind": "endpoint",
+      "label": "POST /send",
+      "service": "dashboard"
+     },
+     {
+      "id": "endpoint:gateway GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "gateway"
+     },
+     {
+      "id": "endpoint:gateway POST /payouts",
+      "kind": "endpoint",
+      "label": "POST /payouts",
+      "service": "gateway"
+     },
+     {
+      "id": "endpoint:ledger GET /entries",
+      "kind": "endpoint",
+      "label": "GET /entries",
+      "service": "ledger"
+     },
+     {
+      "id": "endpoint:ledger GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "ledger"
+     },
+     {
+      "id": "endpoint:ledger POST /entries",
+      "kind": "endpoint",
+      "label": "POST /entries",
+      "service": "ledger"
+     },
+     {
+      "id": "endpoint:payout-live GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "payout-live"
+     },
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "kind": "endpoint",
+      "label": "POST /internal/payouts",
+      "service": "payout-live"
+     },
+     {
+      "id": "endpoint:payout-sandbox GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "payout-sandbox"
+     },
+     {
+      "id": "endpoint:payout-sandbox POST /internal/payouts",
+      "kind": "endpoint",
+      "label": "POST /internal/payouts",
+      "service": "payout-sandbox"
+     },
+     {
+      "id": "endpoint:test-server GET /health",
+      "kind": "endpoint",
+      "label": "GET /health",
+      "service": "test-server"
+     },
+     {
+      "id": "endpoint:test-server POST /try-payout",
+      "kind": "endpoint",
+      "label": "POST /try-payout",
+      "service": "test-server"
+     },
+     {
+      "id": "internet",
+      "kind": "internet",
+      "label": "Internet",
+      "service": ""
+     },
+     {
+      "id": "service:approval-service",
+      "kind": "service",
+      "label": "approval-service",
+      "service": "approval-service"
+     },
+     {
+      "id": "service:dashboard",
+      "kind": "service",
+      "label": "dashboard",
+      "service": "dashboard"
+     },
+     {
+      "id": "service:gateway",
+      "kind": "service",
+      "label": "gateway",
+      "service": "gateway"
+     },
+     {
+      "id": "service:ledger",
+      "kind": "service",
+      "label": "ledger",
+      "service": "ledger"
+     },
+     {
+      "id": "service:payout-live",
+      "kind": "service",
+      "label": "payout-live",
+      "service": "payout-live"
+     },
+     {
+      "id": "service:payout-sandbox",
+      "kind": "service",
+      "label": "payout-sandbox",
+      "service": "payout-sandbox"
+     },
+     {
+      "id": "service:test-server",
+      "kind": "service",
+      "label": "test-server",
+      "service": "test-server"
+     }
+    ],
+    "edges": [
+     {
+      "from": "credential:LIVE_PAYOUT_KEY",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can use",
+      "label": "unlocks",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "credential:LIVE_PAYOUT_KEY",
+      "to": "endpoint:payout-sandbox POST /internal/payouts",
+      "relation": "can use",
+      "label": "unlocks",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:dashboard POST /send",
+      "to": "endpoint:gateway POST /payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 23,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:gateway POST /payouts",
+      "to": "endpoint:approval-service GET /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 13,
+      "guards_confirmed": [
+       "amount_limit",
+       "approval",
+       "authentication"
+      ],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:gateway POST /payouts",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 11,
+      "guards_confirmed": [
+       "amount_limit",
+       "approval",
+       "authentication"
+      ],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-live POST /internal/payouts",
+      "to": "action:payout-live.send_money",
+      "relation": "can use",
+      "label": "runs the payout",
+      "file": "payout_service/main.py",
+      "line": 41,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-live POST /internal/payouts",
+      "to": "endpoint:ledger POST /entries",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 41,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-sandbox POST /internal/payouts",
+      "to": "action:payout-sandbox.send_money",
+      "relation": "can use",
+      "label": "runs the payout",
+      "file": "payout_service/main.py",
+      "line": 41,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:payout-sandbox POST /internal/payouts",
+      "to": "endpoint:ledger POST /entries",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 49,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "endpoint:test-server POST /try-payout",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can reach",
+      "label": "calls",
+      "file": "docker-compose.yml",
+      "line": 31,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:dashboard",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "docker-compose.yml",
+      "line": 21,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:gateway",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "docker-compose.yml",
+      "line": 9,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "internet",
+      "to": "service:test-server",
+      "relation": "can reach",
+      "label": "is open to the internet",
+      "file": "docker-compose.yml",
+      "line": 29,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:approval-service",
+      "to": "endpoint:approval-service GET /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "approval_service/main.py",
+      "line": 32,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:approval-service",
+      "to": "endpoint:approval-service GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "approval_service/main.py",
+      "line": 19,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:approval-service",
+      "to": "endpoint:approval-service POST /approvals/{payout_id}",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "approval_service/main.py",
+      "line": 24,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:dashboard",
+      "to": "endpoint:dashboard GET /",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "dashboard/main.py",
+      "line": 19,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:dashboard",
+      "to": "endpoint:dashboard POST /send",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "dashboard/main.py",
+      "line": 24,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 12,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "endpoint:gateway GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "gateway/main.py",
+      "line": 23,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:gateway",
+      "to": "endpoint:gateway POST /payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "gateway/main.py",
+      "line": 28,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:ledger",
+      "to": "endpoint:ledger GET /entries",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "ledger/main.py",
+      "line": 28,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:ledger",
+      "to": "endpoint:ledger GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "ledger/main.py",
+      "line": 17,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:ledger",
+      "to": "endpoint:ledger POST /entries",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "ledger/main.py",
+      "line": 22,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-live",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 40,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-live",
+      "to": "endpoint:payout-live GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 34,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-live",
+      "to": "endpoint:payout-live POST /internal/payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-sandbox",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 48,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-sandbox",
+      "to": "endpoint:payout-sandbox GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 34,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:payout-sandbox",
+      "to": "endpoint:payout-sandbox POST /internal/payouts",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "payout_service/main.py",
+      "line": 39,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:test-server",
+      "to": "credential:LIVE_PAYOUT_KEY",
+      "relation": "can use",
+      "label": "holds",
+      "file": "docker-compose.yml",
+      "line": 32,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:test-server",
+      "to": "endpoint:test-server GET /health",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "test_server/main.py",
+      "line": 23,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     },
+     {
+      "from": "service:test-server",
+      "to": "endpoint:test-server POST /try-payout",
+      "relation": "can reach",
+      "label": "serves",
+      "file": "test_server/main.py",
+      "line": 28,
+      "guards_confirmed": [],
+      "guards_unconfirmed": [],
+      "certain": true
+     }
+    ]
+   }
+  },
+  "doors": [
+   {
+    "id": "endpoint:test-server POST /try-payout",
+    "service": "test-server",
+    "address": "POST /try-payout",
+    "path": "/try-payout",
+    "file": "test_server/main.py",
+    "line": 28,
+    "ids": [
+     "endpoint:test-server POST /try-payout"
+    ],
+    "services": [
+     "test-server"
+    ],
+    "status": "UNSAFE",
+    "missing": [
+     "authentication",
+     "amount_limit",
+     "approval"
+    ],
+    "unconfirmed": [],
+    "routes": [
+     0
+    ],
+    "pays": [
+     "send_money"
+    ],
+    "inner": [
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "service": "payout-live",
+      "address": "POST /internal/payouts",
+      "path": "/internal/payouts",
+      "file": "payout_service/main.py",
+      "line": 39
+     }
+    ],
+    "why": "",
+    "suggest": true
+   },
+   {
+    "id": "endpoint:dashboard POST /send",
+    "service": "dashboard",
+    "address": "POST /send",
+    "path": "/send",
+    "file": "dashboard/main.py",
+    "line": 24,
+    "ids": [
+     "endpoint:dashboard POST /send"
+    ],
+    "services": [
+     "dashboard"
+    ],
+    "status": "SAFE",
+    "missing": [],
+    "unconfirmed": [],
+    "routes": [
+     2
+    ],
+    "pays": [
+     "send_money"
+    ],
+    "inner": [
+     {
+      "id": "endpoint:gateway POST /payouts",
+      "service": "gateway",
+      "address": "POST /payouts",
+      "path": "/payouts",
+      "file": "gateway/main.py",
+      "line": 28
+     },
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "service": "payout-live",
+      "address": "POST /internal/payouts",
+      "path": "/internal/payouts",
+      "file": "payout_service/main.py",
+      "line": 39
+     }
+    ],
+    "why": "",
+    "suggest": false
+   },
+   {
+    "id": "endpoint:gateway POST /payouts",
+    "service": "gateway",
+    "address": "POST /payouts",
+    "path": "/payouts",
+    "file": "gateway/main.py",
+    "line": 28,
+    "ids": [
+     "endpoint:gateway POST /payouts"
+    ],
+    "services": [
+     "gateway"
+    ],
+    "status": "SAFE",
+    "missing": [],
+    "unconfirmed": [],
+    "routes": [
+     1
+    ],
+    "pays": [
+     "send_money"
+    ],
+    "inner": [
+     {
+      "id": "endpoint:payout-live POST /internal/payouts",
+      "service": "payout-live",
+      "address": "POST /internal/payouts",
+      "path": "/internal/payouts",
+      "file": "payout_service/main.py",
+      "line": 39
+     }
+    ],
+    "why": "",
+    "suggest": false
+   }
+  ],
+  "scan_ms": 50,
+  "fix": {
+   "files": [
+    {
+     "name": "payout_service/main.py",
+     "new": false,
+     "patch": "--- a/payout_service/main.py\n+++ b/payout_service/main.py\n@@ -6,4 +6,5 @@\n from fastapi import Depends, FastAPI, Header, HTTPException\n from pydantic import BaseModel\n+from moneypath_guards import moneypath_amount_limit_amount_paise\n \n app = FastAPI(title=\"PayNest payout service (fictional)\")\n@@ -37,5 +38,5 @@\n \n \n-@app.post(\"/internal/payouts\", dependencies=[Depends(require_service_key)])\n+@app.post(\"/internal/payouts\", dependencies=[Depends(require_service_key), Depends(moneypath_amount_limit_amount_paise)])\n def pay(payout: Payout):\n     return send_money(payout)\n"
+    },
+    {
+     "name": "payout_service/moneypath_guards.py",
+     "new": true,
+     "patch": "--- /dev/null\n+++ b/payout_service/moneypath_guards.py\n@@ -0,0 +1,39 @@\n+\"\"\"Payment checks added by MoneyPath.\n+\n+They refuse every payment until these are set in the environment (32 characters or more):\n+  nothing: only the amount limit is used\n+\"\"\"\n+import json\n+from decimal import Decimal, InvalidOperation\n+\n+from fastapi import HTTPException, Request\n+\n+\n+LARGEST_AMOUNT = 5000000  # in the same units as the amounts this project receives\n+\n+\n+def _number(value: object) -> Decimal:\n+    try:\n+        number = Decimal(str(value))\n+    except InvalidOperation:\n+        raise HTTPException(422, \"The amount is missing or is not a number\") from None\n+    if isinstance(value, bool) or not number.is_finite() or number <= 0:\n+        raise HTTPException(422, \"The amount must be above zero\")\n+    return number\n+\n+\n+async def _body(request: Request) -> dict:\n+    try:\n+        data = json.loads(await request.body())\n+    except ValueError:\n+        raise HTTPException(422, \"The request body is not JSON\") from None\n+    if not isinstance(data, dict):\n+        raise HTTPException(422, \"The request body must be an object\")\n+    return data\n+\n+\n+async def moneypath_amount_limit_amount_paise(request: Request) -> None:\n+    \"\"\"Refuses more than LARGEST_AMOUNT. Reads amount_paise from the request body.\"\"\"\n+    amount = _number((await _body(request)).get(\"amount_paise\"))\n+    if amount > LARGEST_AMOUNT:\n+        raise HTTPException(422, \"The amount is above the limit\")\n"
+    },
+    {
+     "name": "test_server/main.py",
+     "new": false,
+     "patch": "--- a/test_server/main.py\n+++ b/test_server/main.py\n@@ -8,4 +8,6 @@\n from fastapi import FastAPI\n from pydantic import BaseModel\n+from moneypath_guards import moneypath_amount_limit_amount_paise, moneypath_approval, moneypath_login\n+from fastapi import Depends\n \n app = FastAPI(title=\"PayNest test server (fictional)\")\n@@ -26,5 +28,5 @@\n \n \n-@app.post(\"/try-payout\")\n+@app.post(\"/try-payout\", dependencies=[Depends(moneypath_login), Depends(moneypath_amount_limit_amount_paise), Depends(moneypath_approval)])\n def try_payout(body: TestPayout):\n     reply = httpx.post(\n"
+    },
+    {
+     "name": "test_server/moneypath_guards.py",
+     "new": true,
+     "patch": "--- /dev/null\n+++ b/test_server/moneypath_guards.py\n@@ -0,0 +1,108 @@\n+\"\"\"Payment checks added by MoneyPath.\n+\n+They refuse every payment until these are set in the environment (32 characters or more):\n+  MONEYPATH_LOGIN_TOKEN   what callers must send to log in\n+  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver\n+\n+The approver signs one exact request, for ten minutes and one use:\n+  python moneypath_guards.py POST /address body.json\n+\"\"\"\n+import hashlib\n+import hmac\n+import json\n+import os\n+import sqlite3\n+import sys\n+import time\n+import uuid\n+from decimal import Decimal, InvalidOperation\n+\n+from fastapi import HTTPException, Request\n+\n+\n+def _key(name: str) -> bytes:\n+    value = os.environ.get(name, \"\")\n+    if len(value) < 32:\n+        raise HTTPException(503, f\"{name} is not set, so this payment is refused\")\n+    return value.encode()\n+\n+\n+def moneypath_login(request: Request) -> None:\n+    \"\"\"Refuses callers who do not send: Authorization: Bearer <MONEYPATH_LOGIN_TOKEN>\"\"\"\n+    given = request.headers.get(\"Authorization\", \"\").removeprefix(\"Bearer \")\n+    if not hmac.compare_digest(given.encode(), _key(\"MONEYPATH_LOGIN_TOKEN\")):\n+        raise HTTPException(401, \"Log in before moving money\")\n+\n+\n+LARGEST_AMOUNT = 5000000  # in the same units as the amounts this project receives\n+\n+\n+def _number(value: object) -> Decimal:\n+    try:\n+        number = Decimal(str(value))\n+    except InvalidOperation:\n+        raise HTTPException(422, \"The amount is missing or is not a number\") from None\n+    if isinstance(value, bool) or not number.is_finite() or number <= 0:\n+        raise HTTPException(422, \"The amount must be above zero\")\n+    return number\n+\n+\n+async def _body(request: Request) -> dict:\n+    try:\n+        data = json.loads(await request.body())\n+    except ValueError:\n+        raise HTTPException(422, \"The request body is not JSON\") from None\n+    if not isinstance(data, dict):\n+        raise HTTPException(422, \"The request body must be an object\")\n+    return data\n+\n+\n+async def moneypath_amount_limit_amount_paise(request: Request) -> None:\n+    \"\"\"Refuses more than LARGEST_AMOUNT. Reads amount_paise from the request body.\"\"\"\n+    amount = _number((await _body(request)).get(\"amount_paise\"))\n+    if amount > LARGEST_AMOUNT:\n+        raise HTTPException(422, \"The amount is above the limit\")\n+\n+\n+def _sign(method: str, address: str, body: bytes, number: str, expires: str) -> str:\n+    exact = \"\\n\".join([method, address, hashlib.sha256(body).hexdigest(), number, expires])\n+    return hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), exact.encode(), hashlib.sha256).hexdigest()\n+\n+\n+def _use_once(number: str) -> None:\n+    \"\"\"An approval works one time. The database refuses the same number twice, even at the same moment.\"\"\"\n+    store = sqlite3.connect(os.environ.get(\"MONEYPATH_APPROVAL_DB\", \"moneypath_approvals.db\"), timeout=10)\n+    try:\n+        with store:\n+            store.execute(\"CREATE TABLE IF NOT EXISTS used (number TEXT PRIMARY KEY)\")\n+            store.execute(\"INSERT INTO used VALUES (?)\", (number,))\n+    except sqlite3.IntegrityError:\n+        raise HTTPException(409, \"This approval was already used\") from None\n+    finally:\n+        store.close()\n+\n+\n+async def moneypath_approval(request: Request) -> None:\n+    \"\"\"Refuses unless X-Approval was signed for exactly this address and body, is recent, and is unused.\"\"\"\n+    given = request.headers.get(\"X-Approval\", \"\")\n+    if given.count(\".\") != 2:\n+        raise HTTPException(403, \"This payment has not been approved\")\n+    number, expires, signature = given.split(\".\")\n+    address = request.url.path + (f\"?{request.url.query}\" if request.url.query else \"\")\n+    wanted = _sign(request.method, address, await request.body(), number, expires)\n+    if not hmac.compare_digest(signature.encode(), wanted.encode()):\n+        raise HTTPException(403, \"This approval is not for this payment\")\n+    if not expires.isdigit() or int(expires) < time.time():\n+        raise HTTPException(403, \"This approval has expired\")\n+    _use_once(number)\n+\n+\n+if __name__ == \"__main__\":  # the approver runs this, on a computer that holds the key\n+    if len(sys.argv) not in (3, 4):\n+        raise SystemExit(\"Use: python moneypath_guards.py METHOD /address [body.json]\")\n+    content = b\"\"\n+    if len(sys.argv) == 4:\n+        with open(sys.argv[3], \"rb\") as file:\n+            content = file.read()\n+    fresh, until = uuid.uuid4().hex, str(int(time.time()) + 600)\n+    print(f\"X-Approval: {fresh}.{until}.{_sign(sys.argv[1].upper(), sys.argv[2], content, fresh, until)}\")\n"
+    }
+   ],
+   "added": [
+    {
+     "door": "POST /try-payout",
+     "checks": [
+      "login",
+      "amount limit on amount_paise",
+      "signed approval of this exact request"
+     ]
+    },
+    {
+     "door": "POST /internal/payouts",
+     "checks": [
+      "amount limit on amount_paise"
+     ]
+    }
+   ],
+   "left": [],
+   "notes": [
+    "The new checks refuse every payment until their keys are set. The steps are at the top of moneypath_guards.py.",
+    "moneypath_guards.py must be copied into the Docker image if your Dockerfile copies files one by one."
+   ],
+   "result_after": "SAFE",
+   "before": 1,
+   "after": 0,
+   "doors": [
+    {
+     "id": "endpoint:test-server POST /try-payout",
+     "address": "POST /try-payout",
+     "before": "UNSAFE",
+     "after": "SAFE",
+     "missing": [],
+     "unconfirmed": [],
+     "why": ""
+    },
+    {
+     "id": "endpoint:dashboard POST /send",
+     "address": "POST /send",
+     "before": "SAFE",
+     "after": "SAFE",
+     "missing": [],
+     "unconfirmed": [],
+     "why": ""
+    },
+    {
+     "id": "endpoint:gateway POST /payouts",
+     "address": "POST /payouts",
+     "before": "SAFE",
+     "after": "SAFE",
+     "missing": [],
+     "unconfirmed": [],
+     "why": ""
+    }
+   ],
+   "chosen": [
+    "endpoint:test-server POST /try-payout"
+   ],
+   "checks": [
+    "amount_limit",
+    "approval",
+    "authentication"
+   ]
+  },
+  "can_apply": false,
+  "applied": false
+ },
+ "code": {
+  "file": "test_server/main.py",
+  "line": 28,
+  "first": 19,
+  "lines": [
+   "    recipient: str",
+   "    amount_paise: int",
+   "",
+   "",
+   "@app.get(\"/health\")",
+   "def health():",
+   "    return {\"ok\": True}",
+   "",
+   "",
+   "@app.post(\"/try-payout\")",
+   "def try_payout(body: TestPayout):",
+   "    reply = httpx.post(",
+   "        f\"{PAYOUT_URL}/internal/payouts\",",
+   "        json=body.model_dump(),",
+   "        headers={\"x-service-key\": PAYOUT_KEY},",
+   "    )",
+   "    return reply.json()",
+   ""
+  ]
  }
 }

@@ -3,6 +3,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode 
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Problem } from "./components/ui";
 import { Brake } from "./pages/Brake";
+import { CheckCode } from "./pages/CheckCode";
 import { Home } from "./pages/Home";
 import { How } from "./pages/How";
 import { Outside } from "./pages/Outside";
@@ -11,7 +12,7 @@ import { Results } from "./pages/Results";
 
 const LiveDemo = lazy(() => import("./pages/LiveDemo"));
 const PAGES = [
-  { to: "/live-demo", name: "Live demo" }, { to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Payout brake" },
+  { to: "/check", name: "Check my code" }, { to: "/live-demo", name: "Live demo" }, { to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Brake" },
   { to: "/results", name: "Results" }, { to: "/outside-code", name: "Outside code" }, { to: "/how-it-works", name: "How it works" },
 ];
 
@@ -39,13 +40,13 @@ function Header() {
           </svg>
           MoneyPath
         </Link>
-        <button type="button" className="min-h-11 px-2 font-semibold md:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+        <button type="button" className="min-h-11 px-2 font-semibold lg:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
           {open ? "Close" : "Menu"}
         </button>
-        <nav id="menu" aria-label="Main" className={`${open ? "block" : "hidden"} w-full pb-4 md:block md:w-auto md:pb-0`}>
-          <ul className="flex flex-col md:flex-row md:gap-3 md:text-[0.95rem] lg:gap-7 lg:text-base">
+        <nav id="menu" aria-label="Main" className={`${open ? "block" : "hidden"} w-full pb-4 lg:block lg:w-auto lg:pb-0`}>
+          <ul className="flex flex-col lg:flex-row lg:gap-5 xl:gap-7">
             {PAGES.map((p) => (
-              <li key={p.to} className="border-t border-ink-line md:border-0">
+              <li key={p.to} className="border-t border-ink-line lg:border-0">
                 <NavLink to={p.to} className={({ isActive }) =>
                   `flex min-h-11 items-center border-b-2 transition-colors hover:text-gold ${isActive ? "border-gold text-gold" : "border-transparent"}`}>
                   {p.name}
@@ -85,6 +86,7 @@ export function App() {
             <Suspense fallback={<p role="status" className="wrap py-20">Loading page…</p>}>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/check" element={<CheckCode />} />
                 <Route path="/live-demo" element={<LiveDemo />} />
                 <Route path="/permits" element={<Permits />} />
                 <Route path="/payout-brake" element={<Brake />} />
@@ -101,7 +103,7 @@ export function App() {
       </main>
       <footer className="on-ink bg-ink text-mist">
         <div className="wrap grid gap-4 border-t border-ink-line py-10 md:grid-cols-2">
-          <p className="max-w-[52ch]">MoneyPath is a demo project that runs on your own computer. PayNest, MiniPay and CloudPay are fictional, and no real money moves.</p>
+          <p className="max-w-[52ch]">MoneyPath runs on your own computer. PayNest, MiniPay and CloudPay are fictional, and no real money moves.</p>
           <p className="max-w-[52ch] md:justify-self-end">Independent work. Not connected to or endorsed by any payment company.</p>
         </div>
       </footer>

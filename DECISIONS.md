@@ -33,3 +33,11 @@ Each entry: what was chosen, and why.
 29. **A guard on an object known only by its declared class is unconfirmed**, because another class could be handed in. The same goes for a named guard inside the payout function, since money may move before it.
 30. **One unreadable Terraform file no longer stops the scan.** The rest is checked, and the answer can no longer be SAFE.
 31. **The wrong login from the second set was left as a miss**, so that the first result stays meaningful.
+32. **Checking any project lives in its own package, `check/`.** The engine and its measured results did not change.
+33. **Guesses are shown, not hidden.** Every function has a reason, and people can untick or add names. A function that only refuses unknown or blocked users is never offered as a login.
+34. **Fixes go in front of functions, as FastAPI route dependencies.** The function body is not edited, so a fix is easy to read and to remove.
+35. **An address that other services call is closed, not locked.** A new login there would break those calls. If its port cannot be closed, it is left with the reason.
+36. **Added checks are closed until set up.** Without keys they refuse every payment. Failing open would be worse.
+37. **Approvals are tied to the method, address and body, last ten minutes, and work once.** The used ones are kept in SQLite, so several processes on one server share them. Several servers would need a shared database.
+38. **Requests that read or write files need the header `X-MoneyPath`.** Another website cannot send it, so it cannot use this local program.
+39. **`.env` files are never copied.** What they set counts as unknown.

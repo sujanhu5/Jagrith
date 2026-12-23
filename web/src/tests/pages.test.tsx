@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { brake, cheat, cloud, demo, fixed, outside, payout, permits, results, scan, together } from "./data";
+import { brake, cheat, check, checkFixed, cloud, code, demo, fixed, outside, payout, permits, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
 function api(answers: Record<string, Answer>) {
@@ -131,6 +131,47 @@ describe("payout brake", () => {
     api({ "/api/brake": { ...brake, payouts: [] } });
     open("/payout-brake");
     expect(await screen.findByText(/No payouts yet/)).toBeVisible();
+  });
+});
+
+describe("check my code", () => {
+  const door = check.doors[0]!;
+  const snippet = { [`/api/check/${check.id}/code?file=${encodeURIComponent(door.file)}&line=${door.line}`]: code };
+  const load = async (reply: unknown = check, more = {}) => {
+    const fetch = api({ "/api/check/folder": reply, ...snippet, ...more });
+    open("/check");
+    await userEvent.type(screen.getByLabelText("Whole path"), "D:/shop");
+    await userEvent.click(screen.getByRole("button", { name: "Check this folder" }));
+    return fetch;
+  };
+  it("shows the address, the code and the missing checks", async () => {
+    const fetch = await load();
+    expect(await screen.findByText("UNSAFE")).toBeVisible();
+    expect(fetch.mock.calls[0]![1]!.headers).toMatchObject({ "X-MoneyPath": "1" });
+    expect(await screen.findByText(`${door.file}, line ${door.line}`)).toBeVisible();
+    expect(screen.getAllByText("no approval").length).toBeGreaterThan(0);
+  });
+  it("writes files only after a second yes", async () => {
+    const base = `/api/check/${check.id}`;
+    const mine = { ...checkFixed, can_apply: true };
+    const fetch = await load(check, { [`${base}/fix`]: mine, [`${base}/apply`]: { ...mine, applied: true }, [`${base}/undo`]: mine });
+    await userEvent.click(await screen.findByRole("button", { name: "Write the fixes" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Write into my folder…" }));
+    expect(fetch).not.toHaveBeenCalledWith(`${base}/apply`, expect.anything());
+    await userEvent.click(screen.getByRole("button", { name: "Yes, change my files" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("button", { name: "Write into my folder…" })).toBeVisible();
+  });
+  it("never shows a verdict for code it cannot read", async () => {
+    await load({ ...check, report: null, doors: [], found: { ...check.found, problem: "no_fastapi", languages: { Java: 12 } } });
+    expect(await screen.findByText(/This is not a SAFE result/)).toBeVisible();
+    expect(screen.getByText(/Java \(12 files\)/)).toBeVisible();
+    expect(screen.queryByText("SAFE")).not.toBeInTheDocument();
+  });
+  it("says what went wrong and lets people try again", async () => {
+    await load(() => undefined);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not here");
+    expect(screen.getByLabelText("Whole path")).toBeVisible();
   });
 });
 

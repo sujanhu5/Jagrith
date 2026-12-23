@@ -2,12 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 
 const DOWN = "The MoneyPath API is not answering. Start it with: moneypath-api";
 
-export async function call<T>(path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+export const call = <T>(path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> =>
+  ask<T>(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json", "X-MoneyPath": "1", ...headers }, body: JSON.stringify(body),
+  });
+
+export const sendFile = <T>(path: string, file: Blob): Promise<T> =>
+  ask<T>(path, { method: "POST", headers: { "Content-Type": "application/zip", "X-MoneyPath": "1" }, body: file });
+
+async function ask<T>(path: string, init: RequestInit): Promise<T> {
   let reply: Response;
   try {
-    reply = await fetch(`/api${path}`, body === undefined ? {} : {
-      method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body),
-    });
+    reply = await fetch(`/api${path}`, init);
   } catch {
     throw new Error(DOWN);
   }

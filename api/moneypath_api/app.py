@@ -6,8 +6,9 @@ import os
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -15,6 +16,8 @@ from moneypath import __version__
 from moneypath.model import ToolError
 
 from .brake import MAX_PAISE, Brake, BrakeError
+from moneypath_check.workspace import MAX_UPLOAD, CheckError, Checks
+
 from . import permits
 from .demo import SYSTEMS, Demo, DemoError
 
@@ -43,17 +46,48 @@ class PayoutIn(Strict):
     requested_by: Name = "merchant login"
 
 
+Function = Annotated[str, Field(pattern=r"^[^\W\d]\w{0,199}$")]
+
+
+class FolderIn(Strict):
+    path: Annotated[str, Field(min_length=1, max_length=1000)]
+
+
+class LinkIn(Strict):
+    link: Annotated[str, Field(min_length=1, max_length=400)]
+
+
+class ChoiceIn(Strict):
+    payouts: Annotated[list[Function], Field(min_length=1, max_length=100)]
+    guards: Annotated[dict[Function, Literal["authentication", "amount_limit", "approval"]], Field(max_length=100)]
+    limit: Annotated[StrictInt, Field(gt=0, le=10**15)]
+
+
+class FixIn(Strict):
+    """Which addresses to protect, and with what. None means what MoneyPath suggests."""
+    doors: Annotated[list[Annotated[str, Field(max_length=500)]], Field(max_length=2000)] | None = None
+    checks: list[Literal["authentication", "amount_limit", "approval"]] | None = None
+
+
+def from_this_site(x_moneypath: Annotated[str, Header()] = "") -> None:
+    """Another website cannot send this header, so it cannot make this program read or write files."""
+    if x_moneypath != "1":
+        raise HTTPException(403, "This request did not come from the MoneyPath page")
+
+
 class ReviewIn(Strict):
     reviewer: Name
     approve: StrictBool
 
 
-def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | None = None) -> FastAPI:
+def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | None = None,
+               checks: Checks | None = None) -> FastAPI:
     app = FastAPI(title="MoneyPath API", version=__version__)
     # Stops other websites from reaching this local API through a misleading host name.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
     demos = {name: Demo(root / "demo", name) for name in SYSTEMS}
     brake = brake or Brake(db_path or Path(os.environ.get("MONEYPATH_DB") or root / "data" / "brake.db"))
+    checks = checks or Checks((db_path.parent if db_path else root / "data") / "checks")
     if not brake.list(ACCOUNT, 1):
         brake.reset(ACCOUNT, HISTORY)
 
@@ -64,6 +98,10 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     @app.exception_handler(DemoError)
     def demo_error(_: Request, error: DemoError) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, 409)
+
+    @app.exception_handler(CheckError)
+    def check_error(_: Request, error: CheckError) -> JSONResponse:
+        return JSONResponse({"detail": error.message}, error.status)
 
     @app.exception_handler(BrakeError)
     def brake_error(_: Request, error: BrakeError) -> JSONResponse:
@@ -103,6 +141,58 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         if body.attempt_id not in permits.BY_ID:
             raise HTTPException(404, "There is no such attempt")
         return permits.attempt(body.attempt_id)
+
+    own = [Depends(from_this_site)]
+
+    @app.post("/api/check/folder", dependencies=own)
+    def check_folder(body: FolderIn) -> dict:
+        return checks.from_folder(body.path).to_dict()
+
+    @app.post("/api/check/github", dependencies=own)
+    def check_github(body: LinkIn) -> dict:
+        return checks.from_github(body.link).to_dict()
+
+    @app.post("/api/check/zip", dependencies=own)
+    async def check_zip(request: Request, name: Annotated[str, Field(max_length=200)] = "Uploaded project") -> dict:
+        data = bytearray()
+        async for piece in request.stream():
+            data += piece
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "This ZIP is larger than 60 MB")
+        return (await run_in_threadpool(checks.from_zip, bytes(data), name.removesuffix(".zip"))).to_dict()
+
+    @app.get("/api/check/{check_id}")
+    def check_state(check_id: str) -> dict:
+        return checks.get(check_id).to_dict()
+
+    @app.get("/api/check/{check_id}/code")
+    def check_code(check_id: str, file: str, line: int) -> dict:
+        return checks.code(checks.get(check_id), file, max(1, line))
+
+    @app.post("/api/check/{check_id}/scan", dependencies=own)
+    def check_scan(check_id: str, body: ChoiceIn) -> dict:
+        check = checks.get(check_id)
+        checks.rescan(check, list(dict.fromkeys(body.payouts)), body.guards, body.limit)
+        return check.to_dict()
+
+    @app.post("/api/check/{check_id}/fix", dependencies=own)
+    def check_fix(check_id: str, body: FixIn) -> dict:
+        check = checks.get(check_id)
+        checks.repair(check, body.doors, body.checks)
+        return check.to_dict()
+
+    @app.post("/api/check/{check_id}/{action}", dependencies=own)
+    def check_action(check_id: str, action: Literal["apply", "undo"]) -> dict:
+        check = checks.get(check_id)
+        (checks.apply if action == "apply" else checks.undo)(check)
+        return check.to_dict()
+
+    @app.get("/api/check/{check_id}/fixed.{kind}")
+    def check_download(check_id: str, kind: Literal["zip", "patch"]) -> Response:
+        check = checks.get(check_id)
+        data = checks.archive(check) if kind == "zip" else checks.whole_patch(check).encode()
+        return Response(data, media_type="application/zip" if kind == "zip" else "text/x-diff",
+                        headers={"Content-Disposition": f'attachment; filename="moneypath-fix.{kind}"'})
 
     @app.get("/api/brake")
     def brake_state() -> dict:

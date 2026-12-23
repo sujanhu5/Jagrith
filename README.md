@@ -26,6 +26,27 @@ A third part, the **payout brake**, covers what the map cannot: a thief with a s
 
 PayNest, MiniPay and CloudPay are fictional. Nothing here touches real money or a real company. This is independent work, not connected to any payment company.
 
+## Check your own code
+
+Open **Check my code** and give it a folder, a ZIP file or a public GitHub link. No setup file is needed.
+
+1. It finds the functions that move money and the ones that check the caller, and says why it thinks so. You can correct it.
+2. It shows every public address that reaches the money, the exact line, and which of login, amount limit and approval are missing.
+3. It writes the missing checks, scans the result again, and shows the exact changes.
+4. You download the changed files, or let it write them into your folder. **Undo** puts every byte back.
+
+![A checked project with its open addresses](docs/screenshots/check-code.png)
+
+How it avoids harm:
+
+- Your code is only read. It is never installed, imported or run. `.env` files are never copied.
+- All work happens on a copy. Your folder changes only after a second yes, and never if a file changed since the scan.
+- A fix adds a check in front of a function. It does not edit the function.
+- Addresses that your other services call get no new login or approval, because that would break them. Their service is taken off the public internet instead, or left for you with the reason.
+- What it cannot fix safely is listed under **Still needs you**.
+
+The new checks live in one file, `moneypath_guards.py`. **They refuse every payment until you set their keys**, and every payment then needs a signed approval. If that does not suit your product, untick *Signed approval* and add only the login and the limit. Run your own tests before you use a fix.
+
 ## Set up on Windows
 
 You need [Python 3.11 or newer](https://www.python.org/downloads/), [Node.js 22 or newer](https://nodejs.org/) and Git. Docker is not needed. Run these in PowerShell from the project folder:
@@ -137,6 +158,7 @@ Version 1 is kept as it was: `git switch v1-saved`.
 
 ## Limits
 
+- Finding money functions is a guess from names and code. Payouts with unusual names can be missed, so look at the list.
 - It reads plain Kubernetes files, Docker Compose, a small part of Terraform, and FastAPI. Render Helm and Kustomize to plain files first. Other web frameworks give UNKNOWN.
 - It can prove what an approval is about only when values come straight from the request. Otherwise it says "not proven" and passes, unless you use `--strict-approvals`.
 - It only knows the payout functions and hosts named in `moneypath.yaml`.
@@ -148,7 +170,7 @@ Version 1 is kept as it was: `git switch v1-saved`.
 
 ## Folders
 
-`engine/` checker and command line tool, `permit/` signed permits and audit log, `api/` web API and payout brake, `web/` website, `demo/` fake company, `benchmark/` cases and results, `docs/` documents. [DECISIONS.md](DECISIONS.md) says why things are the way they are.
+`engine/` checker and command line tool, `check/` finds money functions and writes fixes for any project, `permit/` signed permits and audit log, `api/` web API and payout brake, `web/` website, `demo/` fake company, `benchmark/` cases and results, `docs/` documents. [DECISIONS.md](DECISIONS.md) says why things are the way they are.
 
 ## Licence
 

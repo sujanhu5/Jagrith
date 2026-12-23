@@ -1,0 +1,371 @@
+"""Guesses which functions move money and which ones check the caller, with a reason for each.
+
+A guess is only a starting point: people can change it on screen, and a check is never trusted for its
+name, because the engine still has to confirm it in the code. The code is read and never run.
+"""
+from __future__ import annotations
+
+import ast
+import re
+import warnings
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from pathlib import PurePosixPath
+
+from moneypath import builder, yamlload
+from moneypath.model import ToolError
+from moneypath.project import SKIP_DIRS, Project
+from moneypath.pycode import _older_syntax
+
+MONEY = re.compile(r"(^|_)(pay|payout|payouts|payment|transfer|withdraw|withdrawal|refund|disburse|disbursement|remit|"
+                   r"settle|settlement|reverse|payoff|cashout|charge|send_money|send_funds|debit|deduct|redeem)(_|$)")
+PAYS = re.compile(r"^(refund|reverse|settle|withdraw|payout|transfer|disburse|remit|pay)(_|$)")
+NOT_MONEY = re.compile(r"^_*(from|to|screen|open|get|list|show|read|fetch|find|is|has|can|check|validate|verify|require|format|calculate|"
+                       r"preview|test|notify|email|log|parse|render|build|count|search|export|simulate|handle|on|"
+                       r"cancel|reject|init|initiate|ensure|assert)_|_(qr|email|alert|notification|status|history|schema|"
+                       r"response|request|url|link|webhook|handler|exception|error|fee|report|summary|service|provider|repository|schema|model)s?$")
+# A login proves who is asking. require_user_exists or require_not_blocked do not, whatever they refuse.
+LOGIN = re.compile(r"current_(active_|verified_)?(user|admin|account|merchant|app|customer|staff|superuser|principal)|"
+                   r"^_*(require|verify|check|validate|authenticate|ensure|need|get|decode)_(\w+_)?"
+                   r"(user|auth|authenticated|authentication|login|token|api_?key|admin|supervisor|jwt|credentials?|merchant|"
+                   r"employee|staff|role|pin|password|bearer)$|^(authenticate|authorize|auth|login_required|protected)$")
+NOT_LOGIN = re.compile(r"exist|blocked|found|active_token|refresh|not_|reset|hash|create|new_|confirm")
+LIMIT = re.compile(r"(limit|max|cap|ceiling).*(amount|payout|transfer)|(amount|payout|transfer).*(limit|max|cap)")
+APPROVAL = re.compile(r"(require|check|verify|ensure|enforce|assert|need).*(approv|permit|second_person|maker_checker|four_eyes)")
+PROVIDER = re.compile(r"\.(payouts?|refunds?|transfers?|disbursements?|fund_accounts?)\.(create|send|initiate|execute)$|"
+                      r"^stripe\.(Refund|Payout|Transfer)\.create(_async)?$", re.I)
+BALANCE = re.compile(r"(^|_)balance(s|_minor|_paise|_cents)?$|^(available|current|account|wallet)_balance", re.I)
+GENERIC = {"create", "update", "execute", "run", "post", "send", "process", "save", "add", "handle", "call", "submit",
+           "perform", "do", "apply", "main", "__init__", "__call__", "commit", "get", "put", "patch", "delete"}
+LANGUAGES = {".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript", ".jsx": "JavaScript",
+             ".java": "Java", ".kt": "Kotlin", ".go": "Go", ".rb": "Ruby", ".php": "PHP", ".cs": "C#", ".rs": "Rust",
+             ".scala": "Scala"}
+FRAMEWORKS = {"fastapi": "FastAPI", "flask": "Flask", "django": "Django", "starlette": "Starlette", "aiohttp": "aiohttp",
+              "tornado": "Tornado", "sanic": "Sanic", "litestar": "Litestar"}
+COMPOSE = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
+MOST = 40
+
+
+@dataclass
+class Candidate:
+    function: str
+    file: str
+    line: int
+    reasons: list[str]
+    chosen: bool
+    kind: str = "payout"  # payout | authentication | amount_limit | approval
+
+
+@dataclass
+class Found:
+    payouts: list[Candidate] = field(default_factory=list)
+    guards: list[Candidate] = field(default_factory=list)
+    code: dict[str, str] = field(default_factory=dict)  # service name: folder its code is imported from
+    homes: dict[str, list[str]] = field(default_factory=dict)  # function: the only services where it moves money
+    extra: dict[str, str] = field(default_factory=dict)  # Compose text to add beside the project's own files
+    notes: list[str] = field(default_factory=list)
+    languages: dict[str, int] = field(default_factory=dict)
+    frameworks: list[str] = field(default_factory=list)
+    services: list[str] = field(default_factory=list)
+    problem: str = ""
+
+    def to_dict(self) -> dict:
+        out = asdict(self)
+        del out["code"], out["extra"], out["homes"]
+        return out
+
+
+def parse(text: str) -> ast.Module | None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for attempt in (text, _older_syntax(text)):
+            try:
+                return ast.parse(attempt)
+            except (SyntaxError, ValueError, RecursionError):
+                continue
+    return None
+
+
+def _trees(project: Project) -> dict[str, ast.Module]:
+    out = {}
+    for file in project.find(".", ".py"):
+        name = PurePosixPath(file).name
+        if name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py":
+            continue
+        try:
+            if (tree := parse(project.read(file))) is not None:
+                out[file] = tree
+        except ToolError:
+            continue
+    return out
+
+
+def _functions(tree: ast.Module):
+    """Top-level functions and methods. Helpers written inside a function belong to that function."""
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield node
+        elif isinstance(node, ast.ClassDef):
+            yield from (n for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))
+        elif isinstance(node, (ast.If, ast.Try)):
+            yield from (n for n in ast.walk(node) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))
+
+
+def _word(node: ast.AST) -> str:
+    return node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) else ""
+
+
+def _balance_change(func: ast.AST) -> str:
+    """'out', 'in' or 'some' when this function writes a balance, else ''."""
+    seen = set()
+    values: dict[str, list[ast.expr]] = {}
+    for node in ast.walk(func):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    values.setdefault(target.id, []).append(node.value)
+    for node in ast.walk(func):
+        if isinstance(node, ast.AugAssign) and BALANCE.search(_word(node.target)):
+            seen.add("out" if isinstance(node.op, ast.Sub) else "in" if isinstance(node.op, ast.Add) else "some")
+        elif isinstance(node, ast.Assign) and any(isinstance(t, ast.Attribute) and BALANCE.search(t.attr) for t in node.targets):
+            parts = [node.value, *(v for n in ast.walk(node.value) if isinstance(n, ast.Name) for v in values.get(n.id, []))]
+            ops = {type(n.op) for part in parts for n in ast.walk(part) if isinstance(n, ast.BinOp)}
+            seen.add("out" if ast.Sub in ops else "in" if ast.Add in ops else "some")
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) \
+                and re.search(r"\bupdate\b.*\bset\b.*balance", node.value, re.I | re.S):
+            seen.add("out" if re.search(r"balance\s*-", node.value) else "in" if re.search(r"balance\s*\+", node.value) else "some")
+    return next((kind for kind in ("out", "some", "in") if kind in seen), "")
+
+
+def _calls(func: ast.AST) -> set[str]:
+    return {_word(n.func) for n in ast.walk(func) if isinstance(n, ast.Call)}
+
+
+def _raises(func: ast.AST) -> bool:
+    return any(isinstance(n, ast.Raise) for n in ast.walk(func))
+
+
+def _forwards(tree: ast.Module, func: ast.AST, services: set[str]) -> str:
+    """The service in this same project that a function sends its work to, or ''."""
+    used = {n.id for n in ast.walk(func) if isinstance(n, ast.Name)}
+    texts = [n.value for part in [func, *(s.value for s in tree.body if isinstance(s, ast.Assign) and any(
+        isinstance(t, ast.Name) and t.id in used for t in s.targets))] for n in ast.walk(part)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    return next((m[1] for t in texts for m in re.finditer(r"://([\w.-]+)", t) if m[1] in services), "")
+
+
+def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Candidate], dict[str, set[str]]]:
+    """The candidates, and for each name the files where that name really looks like a payout."""
+    places: dict[str, dict[int, set[str]]] = {}
+    found: dict[str, tuple[Candidate, bool, set[str]]] = {}
+    callers: dict[str, list[tuple[str, ast.AST]]] = {}
+    for file, tree in trees.items():
+        for func in _functions(tree):
+            for name in _calls(func):
+                callers.setdefault(name, []).append((file, func))
+
+    def add(name: str, file: str, func: ast.AST, reasons: list[str], strong: bool, chosen: bool) -> None:
+        rank = 2 if strong else 1 if "amount" in reasons[-1] else 0
+        ranks = places.setdefault(name, {})
+        better = not ranks or rank > max(ranks)
+        ranks.setdefault(rank, set()).add(file)
+        if not better:
+            return
+        found[name] = Candidate(name, file, func.lineno, reasons, chosen), strong, _calls(func)
+
+    for file, tree in trees.items():
+        for func in _functions(tree):
+            name, reasons = func.name, []
+            provider = next((ast.unparse(n.func) for n in ast.walk(func)
+                             if isinstance(n, ast.Call) and PROVIDER.search(ast.unparse(n.func))), "")
+            change = _balance_change(func)
+            if provider:
+                reasons.append(f"It calls {provider}, which asks a payment provider to move money.")
+            if change:
+                reasons.append({"out": "It takes money off a balance.", "in": "It adds money to a balance.",
+                                "some": "It writes a new balance."}[change])
+            handles = {_word(n).lower() for n in ast.walk(func)} | {a.arg.lower() for a in ast.walk(func) if isinstance(a, ast.arg)} \
+                | {str(n.value).lower() for n in ast.walk(func) if isinstance(n, ast.Constant) and isinstance(n.value, str) and len(n.value) < 40}
+            named = bool(MONEY.search(name.lower())) and not NOT_MONEY.search(name.lower())
+            if named and any("amount" in word for word in handles):
+                reasons.append("Its name is about paying, and it handles an amount.")
+            elif named and PAYS.search(name.lower()) and _calls(func):
+                reasons.append("Its name says that it pays.")
+            strong = bool(provider) or change in ("out", "some")
+            passes_on = "" if strong or not reasons else _forwards(tree, func, services)
+            if passes_on:  # MoneyPath follows the call, and finds the payout where it really happens
+                add(name, file, func, [*reasons, f"It only passes the request on to {passes_on}."], False, False)
+                continue
+            if not reasons:
+                continue
+            if name in GENERIC:  # a rule for "create" would match every create in the project, so name its callers
+                for where, caller in callers.get(name, [])[:3] if strong else []:
+                    if caller.name not in GENERIC:
+                        add(caller.name, where, caller, [f"It calls {name} in {file}, which moves money."], False, True)
+                continue
+            add(name, file, func, reasons, strong, strong or named)
+
+    chosen = {n for n, (c, _, _) in found.items() if c.chosen}
+    solid = {n for n in chosen if found[n][1]}
+    for name, (candidate, strong, calls) in found.items():
+        if not candidate.chosen or strong:
+            continue
+        inner = sorted((calls & solid) - {name})
+        outside = {f.name for _, f in callers.get(name, [])} - {name}
+        if inner:  # only passes the work on: the inner function is the payout
+            candidate.chosen = False
+            candidate.reasons.append(f"It hands over to {inner[0]}, which is already checked.")
+        elif outside and outside <= chosen and not any(found[n][2] & solid for n in outside):
+            candidate.chosen = False
+            candidate.reasons.append(f"It is only used by {sorted(outside)[0]}, which is already checked.")
+    order = sorted((c for c, _, _ in found.values()), key=lambda c: (not c.chosen, c.file, c.line))
+    return order[:MOST], {name: ranks[max(ranks)] for name, ranks in places.items()}
+
+
+def _guards(trees: dict[str, ast.Module]) -> list[Candidate]:
+    used: Counter[str] = Counter()
+    for tree in trees.values():
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and _word(node.func) in ("Depends", "Security") and node.args:
+                used[_word(node.args[0])] += 1
+    found: dict[str, Candidate] = {}
+    for file, tree in trees.items():
+        for func in _functions(tree):
+            name = func.name.lower()
+            kind = "approval" if APPROVAL.search(name) else "amount_limit" if LIMIT.search(name) \
+                else "authentication" if LOGIN.search(name) else ""
+            if kind == "authentication" and (NOT_LOGIN.search(name) or not used[func.name] and not re.match(
+                    r"_*(require|verify|check|validate|authenticate|authorize|ensure|need)", name)):
+                continue
+            if not kind or func.name in found or not (_raises(func) or used[func.name]):
+                continue
+            times = used[func.name]
+            why = f"Used {times} time{'s' if times != 1 else ''} as a FastAPI dependency." if times \
+                else "Its name says it is a check, and it can refuse."
+            found[func.name] = Candidate(func.name, file, func.lineno, [why], True, kind)
+    return sorted(found.values(), key=lambda c: (c.kind, c.file, c.line))[:MOST]
+
+
+def import_root(project: Project, file: str, tree: ast.Module) -> str:
+    """The folder Python must start from so that this file's own imports are found."""
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names |= {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names.add(node.module)
+    parents = [str(p) for p in PurePosixPath(file).parents]
+    if any(isinstance(n, ast.ImportFrom) and n.level for n in ast.walk(tree)) and len(parents) > 1:
+        parents = parents[1:]  # relative imports: this file is inside a package
+
+    def hits(folder: str) -> int:
+        base = "" if folder == "." else folder + "/"
+        return sum(project.exists(f"{base}{n.replace('.', '/')}.py") or project.is_dir(f"{base}{n.replace('.', '/')}")
+                   for n in names)
+
+    return max(parents, key=lambda p: (hits(p), -parents.index(p)))
+
+
+def _inside(path: str, folder: str) -> bool:
+    return folder in (".", "") or path == folder or path.startswith(folder + "/")
+
+
+def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict[str, str]:
+    """Which service runs which app, and who can reach it. Anything assumed is said out loud."""
+    if not any(project.exists(name) for name in COMPOSE):
+        others = []
+        for suffix in (".yml", ".yaml"):
+            for file in project.find(".", suffix):
+                if "/" not in file:
+                    try:
+                        data = yamlload.load(project.read(file), file)
+                    except ToolError:
+                        continue
+                    if isinstance(data, dict) and isinstance(data.get("services"), dict):
+                        others.append(file)
+        if others:
+            pick = min(others, key=lambda f: ("prod" not in f, f))
+            found.extra["docker-compose.yml"] = project.read(pick)
+            (project.root / "docker-compose.yml").write_text(found.extra["docker-compose.yml"], "utf-8", newline="\n")
+            found.notes.append(f"Read {pick} as the Docker Compose file.")
+    try:
+        services, _, _ = builder._services(project)
+    except ToolError as error:
+        services = {}
+        if "no services were found" not in str(error):
+            found.notes.append(f"The setup files could not be read: {error}.")
+            for name in COMPOSE:  # set it aside in the copy, so that the code can still be checked
+                (project.root / name).unlink(missing_ok=True)
+    apps = []
+    for file, tree in trees.items():
+        if any(isinstance(n, ast.Call) and _word(n.func) == "FastAPI" for n in ast.walk(tree)):
+            apps.append((file, import_root(project, file, tree)))
+    lonely = []
+    for file, root in apps:
+        homes = [s for s in services.values() if s.code is not None and _inside(file, s.code)]
+        if homes:
+            nearest = max(len(s.code) for s in homes)
+            for service in homes:
+                if len(service.code) == nearest and service.code != root and service.name not in found.code:
+                    found.code[service.name] = root
+            continue
+        parts = set(PurePosixPath(file).parts)
+        twin = next((s for s in services.values() if s.code is None and (
+            s.name in parts or s.image.rsplit("/", 1)[-1].split(":")[0] in parts)), None)
+        if twin:
+            found.code[twin.name] = root
+        else:
+            lonely.append((file, root))
+    if lonely:
+        lines, names = ["# Added by MoneyPath to its own copy: an app with no setup file is assumed to be public.", "services:"], set()
+        for file, root in lonely:
+            path = PurePosixPath(file)
+            base = re.sub(r"[^a-z0-9]+", "-", (path.parent.name if path.parent.name not in ("", "app", "src") else
+                                               (PurePosixPath(root).name or "app")).lower()).strip("-") or "app"
+            name, n = base, 2
+            while name in names or name in services:
+                name, n = f"{base}-{n}", n + 1
+            names.add(name)
+            lines += [f"  {name}:", f"    build: ./{root}" if root != "." else "    build: .", "    ports:", '      - "8000:8000"']
+            found.notes.append(f"No setup file says how {file} is run, so it is treated as open to the internet.")
+        has = next((n for n in COMPOSE if project.exists(n)), None)
+        target = "docker-compose.yml"
+        if has:
+            stem = has.rsplit(".", 1)[0]
+            target = next((f for f in (f"{stem}.override.yml", f"{stem}.override.yaml") if not project.exists(f)), "")
+        if target:
+            found.extra[target] = "\n".join(lines) + "\n"
+            (project.root / target).write_text(found.extra[target], "utf-8", newline="\n")
+    found.services = sorted({*services, *(names if lonely else ())})
+    if not apps:
+        found.problem = "no_fastapi"
+    folders = {s.name: found.code.get(s.name, s.code) for s in services.values() if s.code or s.name in found.code}
+    return folders
+
+
+def discover(project: Project, languages: dict[str, int] | None = None) -> Found:
+    """Reads the copy of a project. Adds setup files to that copy when they are missing."""
+    found = Found(languages=languages or {})
+    trees = _trees(project)
+    imports = {a.name.split(".")[0] for t in trees.values() for n in ast.walk(t) if isinstance(n, ast.Import) for a in n.names} \
+        | {n.module.split(".")[0] for t in trees.values() for n in ast.walk(t) if isinstance(n, ast.ImportFrom) and n.module and not n.level}
+    found.frameworks = sorted(FRAMEWORKS[n] for n in imports if n in FRAMEWORKS)
+    folders = _setup(project, trees, found)
+    found.payouts, places = _payouts(trees, set(found.services))
+    found.guards = _guards(trees)
+    defined: dict[str, set[str]] = {}
+    for file, tree in trees.items():
+        for func in _functions(tree):
+            defined.setdefault(func.name, set()).add(file)
+    for candidate in found.payouts:
+        name = candidate.function
+        if defined.get(name, set()) - places[name]:  # another function has the same name, and is not a payout
+            own = sorted(s for s, folder in folders.items() if any(_inside(f, folder) for f in places[name]))
+            if own and len(own) < len(folders):
+                found.homes[name] = own
+    if not found.problem and not found.payouts:
+        found.problem = "no_payout"
+    return found
+
+
+__all__ = ["Candidate", "Found", "discover", "import_root", "parse", "LANGUAGES", "SKIP_DIRS"]

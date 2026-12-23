@@ -67,3 +67,22 @@ export interface OutsideRun {
   total: { projects: number; results_right: number; doors: number; found: number; false_alarms: number; login_right: number };
 }
 export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun }
+
+export type Guard = "authentication" | "amount_limit" | "approval";
+export interface Candidate { function: string; file: string; line: number; reasons: string[]; chosen: boolean; kind: "payout" | Guard }
+export interface Door {
+  id: string; address: string; file: string; line: number; services: string[]; status: Status; missing: Guard[]; unconfirmed: Guard[];
+  routes: number[]; pays: string[]; why: string; suggest: boolean;
+}
+export interface CodeFix {
+  files: { name: string; new: boolean; patch: string }[]; added: { door: string; checks: string[] }[];
+  left: { door: string; check: string; why: string }[]; notes: string[]; result_after: Status; before: number; after: number;
+  doors: { id: string; address: string; before: Status; after: Status; missing: Guard[]; unconfirmed: Guard[]; why: string }[];
+  chosen: string[]; checks: Guard[];
+}
+export interface CodeCheck {
+  id: string; name: string; kind: "folder" | "zip" | "github"; files_read: number; scan_ms: number; can_apply: boolean; applied: boolean;
+  found: { payouts: Candidate[]; guards: Candidate[]; notes: string[]; languages: Record<string, number>; frameworks: string[]; services: string[]; problem: "" | "no_fastapi" | "no_payout" };
+  choice: { payouts: string[]; guards: Record<string, Guard>; limit: number }; report: Report | null; doors: Door[]; fix: CodeFix | null;
+}
+export interface Snippet { file: string; line: number; first: number; lines: string[] }

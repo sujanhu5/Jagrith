@@ -20,9 +20,9 @@ moneypath = "moneypath.cli:entry"
 moneypath-api = "moneypath_api.app:serve"
 
 [tool.setuptools]
-packages = ["moneypath", "moneypath_api", "moneypath_permit"]
-package-dir = { moneypath = "engine/moneypath", moneypath_api = "api/moneypath_api", moneypath_permit = "permit/moneypath_permit" }
+packages = ["moneypath", "moneypath_api", "moneypath_permit", "moneypath_check"]
+package-dir = { moneypath = "engine/moneypath", moneypath_api = "api/moneypath_api", moneypath_permit = "permit/moneypath_permit", moneypath_check = "check/moneypath_check" }
 
 [tool.pytest.ini_options]
-testpaths = ["engine/tests", "permit/tests", "api/tests", "demo/tests", "benchmark/tests"]
+testpaths = ["engine/tests", "permit/tests", "check/tests", "api/tests", "demo/tests", "benchmark/tests"]
 addopts = "-q --import-mode=importlib"

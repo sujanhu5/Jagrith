@@ -86,7 +86,10 @@ export function Home() {
           <h1 className="display max-w-[15ch] text-[clamp(2.75rem,8.6vw,7.5rem)]">Can money leave without a yes?</h1>
           <div className="mt-8 grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
             <p className="max-w-[54ch] text-lg text-mist md:text-xl">MoneyPath checks each code or settings change for one thing: a new route to a payout that skips login, amount limit or approval. If it finds one, it blocks the change and shows the exact route.</p>
-            <Link to="/live-demo" className={`${buttonLook("gold")} justify-self-start`}>Try a change yourself</Link>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/check" className={buttonLook("gold")}>Check your own code</Link>
+              <Link to="/live-demo" className={buttonLook("lineOnInk")}>Watch the demo</Link>
+            </div>
           </div>
           <div className="mt-14 md:mt-20"><LiveExample /></div>
         </div>
