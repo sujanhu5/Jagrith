@@ -26,7 +26,7 @@ from moneypath.project import MAX_FILE_BYTES, Project
 from moneypath.report import to_dict
 from moneypath.scan import scan
 
-from . import proof
+from . import proof, risks
 from . import repair as repairs
 from .discover import LANGUAGES, Found, discover
 
@@ -68,6 +68,7 @@ class Check:
     choice: dict = field(default_factory=dict)
     took_ms: int = 0
     fix: dict | None = None
+    risks: list[dict] = field(default_factory=list)  # whose money, and can it be spent twice
     proof: dict[str, str] = field(default_factory=dict)  # tests that show the holes, for people to run
     files: dict[str, bytes] = field(default_factory=dict)  # the fixed files, exactly as they would be written
     applied: dict[str, bytes] = field(default_factory=dict)
@@ -77,7 +78,7 @@ class Check:
     def to_dict(self) -> dict:
         return {"id": self.id, "name": self.name, "kind": self.kind, "files_read": len(self.originals),
                 "found": self.found.to_dict(), "choice": self.choice, "report": self.report, "doors": self.doors,
-                "scan_ms": self.took_ms, "proof": [{"name": n, "text": t, "tests": proof.count(t)} for n, t in self.proof.items()], "fix": self.fix, "can_apply": self.source is not None,
+                "scan_ms": self.took_ms, "risks": self.risks, "proof": [{"name": n, "text": t, "tests": proof.count(t)} for n, t in self.proof.items()], "fix": self.fix, "can_apply": self.source is not None,
                 "applied": bool(self.applied)}
 
 
@@ -308,6 +309,7 @@ class Checks:
         check.report = to_dict(scan(check.root))
         check.took_ms = round((time.perf_counter() - start) * 1000)
         check.doors, check.fix, check.files = doors_of(check.report), None, {}
+        check.risks = risks.find(Project(check.root), policy.load(Project(check.root)), check.doors)
         check.proof = proof.write(Project(check.root), policy.load(Project(check.root)), check.doors, self._callers(check.report))
 
     def rescan(self, check: Check, payouts: list[str], guards: dict[str, str], limit: int) -> None:
