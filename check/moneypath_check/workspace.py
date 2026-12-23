@@ -26,6 +26,7 @@ from moneypath.project import MAX_FILE_BYTES, Project
 from moneypath.report import to_dict
 from moneypath.scan import scan
 
+from . import proof
 from . import repair as repairs
 from .discover import LANGUAGES, Found, discover
 
@@ -67,14 +68,16 @@ class Check:
     choice: dict = field(default_factory=dict)
     took_ms: int = 0
     fix: dict | None = None
+    proof: dict[str, str] = field(default_factory=dict)  # tests that show the holes, for people to run
     files: dict[str, bytes] = field(default_factory=dict)  # the fixed files, exactly as they would be written
     applied: dict[str, bytes] = field(default_factory=dict)
+    replaced: dict[str, bytes | None] = field(default_factory=dict)  # what was there before, for undo
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def to_dict(self) -> dict:
         return {"id": self.id, "name": self.name, "kind": self.kind, "files_read": len(self.originals),
                 "found": self.found.to_dict(), "choice": self.choice, "report": self.report, "doors": self.doors,
-                "scan_ms": self.took_ms, "fix": self.fix, "can_apply": self.source is not None,
+                "scan_ms": self.took_ms, "proof": [{"name": n, "text": t, "tests": proof.count(t)} for n, t in self.proof.items()], "fix": self.fix, "can_apply": self.source is not None,
                 "applied": bool(self.applied)}
 
 
@@ -305,6 +308,7 @@ class Checks:
         check.report = to_dict(scan(check.root))
         check.took_ms = round((time.perf_counter() - start) * 1000)
         check.doors, check.fix, check.files = doors_of(check.report), None, {}
+        check.proof = proof.write(Project(check.root), policy.load(Project(check.root)), check.doors, self._callers(check.report))
 
     def rescan(self, check: Check, payouts: list[str], guards: dict[str, str], limit: int) -> None:
         with check.lock:
@@ -343,13 +347,18 @@ class Checks:
                 check.files, check.fix = {}, {"files": [], "added": [], "left": made.left, "notes": [], "result_after": check.report["result"],
                                               "before": 0, "after": 0, "doors": [], "chosen": [d["id"] for d in picked], "checks": sorted(asked)}
                 return
+            # The tests come with the fix: they passed for nobody yet, and should pass once it is in place.
+            chosen = [{**d, "missing": [g for g in d["missing"] if g in asked]} for d in picked]
+            made.files.update(proof.write(Project(check.root), rules, chosen, self._callers(check.report)))
             work = check.root.parent / "fixed"
             shutil.rmtree(work, ignore_errors=True)
             shutil.copytree(check.root, work)
             write_files(made.files, work)
             kinds = {"moneypath_login": "authentication", "moneypath_approval": "approval"}
             guards = dict(check.choice["guards"])
-            for text in made.files.values():
+            for name, text in made.files.items():
+                if name.endswith(proof.FILE):
+                    continue
                 for name in re.findall(r"\bmoneypath_(?:login|approval|amount_limit\w*)\b", text):
                     guards[name] = kinds.get(name, "amount_limit")
             old = check.choice
@@ -393,12 +402,17 @@ class Checks:
             text = text.replace("\n", "\r\n")
         return (b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b"") + text.encode()
 
-    def archive(self, check: Check) -> bytes:
-        self._has_fix(check)
+    def archive(self, check: Check, tests: bool = False) -> bytes:
+        """The fixed files, or only the tests that show the holes."""
+        if tests and not check.proof:
+            raise CheckError("There is nothing to prove here.", 409)
+        if not tests:
+            self._has_fix(check)
+        files = {n: t.encode() for n, t in check.proof.items()} if tests else check.files
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as store:
-            for name in sorted(check.files):
-                store.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), check.files[name])
+            for name in sorted(files):
+                store.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), files[name])
         return out.getvalue()
 
     def whole_patch(self, check: Check) -> str:
@@ -411,15 +425,20 @@ class Checks:
             self._has_fix(check)
             self._not_applied(check)
             source = self._source(check)
-            self._same(source, {n: check.originals.get(n) for n in check.files},
+            before = {n: check.originals.get(n) for n in check.files}
+            for name in check.files:  # somebody may have unpacked and run our tests first
+                path = self._inside(source, name)
+                if name.endswith(proof.FILE) and path.is_file() and proof.MARK.encode() in path.read_bytes():
+                    before[name] = path.read_bytes()
+            self._same(source, before,
                        "changed since the check, so nothing was written. Load the folder again.")
             backup = check.root.parent / "backup"
             for name in check.files:
                 if name in check.originals:
                     (backup / name).parent.mkdir(parents=True, exist_ok=True)
                     (backup / name).write_bytes(check.originals[name])
-            self._write(source, check.files, {n: check.originals.get(n) for n in check.files})
-            check.applied = dict(check.files)
+            self._write(source, check.files, before)
+            check.applied, check.replaced = dict(check.files), before
 
     def undo(self, check: Check) -> None:
         with check.lock:
@@ -427,7 +446,7 @@ class Checks:
                 raise CheckError("There is nothing to undo.", 409)
             source = self._source(check)
             self._same(source, check.applied, "was edited after the fix, so nothing was undone. Your edits are safe.")
-            self._write(source, {n: check.originals.get(n) for n in check.applied}, check.applied)
+            self._write(source, check.replaced, check.applied)
             check.applied = {}
 
     @staticmethod
@@ -447,14 +466,29 @@ class Checks:
     def _write(self, source: Path, files: dict[str, bytes | None], before: dict[str, bytes | None]) -> None:
         """All files or none: if one cannot be written, the ones already written are put back."""
         done: list[str] = []
+        fresh = [d for d in dict.fromkeys((source / n).parent for n in files) if not d.exists()]  # the folder for the tests
+        gone = [(source / n).parent for n, data in files.items() if data is None and PurePosixPath(n).parent.name == "tests"]
         try:
+            for folder in fresh:
+                folder.mkdir()
             for name, data in files.items():
                 self._put(self._inside(source, name), data)
                 done.append(name)
         except OSError as error:
             for name in done:
                 self._put(source / name, before[name])
+            self._tidy(fresh)
             raise CheckError(f"A file could not be written ({error.__class__.__name__}). Everything was put back.", 409) from None
+        self._tidy(gone)
+
+    @staticmethod
+    def _tidy(folders: list[Path]) -> None:
+        """Remove folders that are empty now. A folder with anything in it stays."""
+        for folder in folders:
+            try:
+                folder.rmdir()
+            except OSError:
+                pass
 
     @staticmethod
     def _put(path: Path, data: bytes | None) -> None:

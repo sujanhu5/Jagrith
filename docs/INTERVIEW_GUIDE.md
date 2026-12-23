@@ -44,6 +44,8 @@ Simple explanations of every main part, then 20 likely questions.
 
 **What happened on code you did not write?** The first try found 2 of 26 ways to the money and called one unsafe project SAFE. My made-up cases all shared my own coding habits. I fixed the causes, froze the tool and tried three new projects: 7 of 7 ways found, 6 of 7 logins read correctly. The tool also no longer says SAFE when it finds no route to the money at all, because that usually means it did not understand the code.
 
+**How do you know a hole is real, and that the fix works?** MoneyPath writes a test for each one. It sends the attack and then an honest request. Before the fix the attack reaches the payout function, so the test fails. After the fix only the honest request gets through. If neither does, the test says it cannot tell. These tests also found a bug in my own fixes that the scan had missed.
+
 ## 20 questions and answers
 
 1. **What does MoneyPath do, in one sentence?**

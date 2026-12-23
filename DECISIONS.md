@@ -52,3 +52,8 @@ Each entry: what was chosen, and why.
 48. **The calling app changes nothing.** A waiting payment is refused with a number, and the same request works after approval. The yes is handed out once.
 49. **The desk uses a shared key for each app (HMAC), not a key pair.** It needs no extra package in somebody's project, and the engine can prove the check. The cost: whoever holds the app's key could sign for that app. The permit library shows the stronger way.
 50. **The very same payment within ten minutes waits for a person**, because it may be a double click. Found by running a repaired app.
+51. **Proof tests are written for people to run. MoneyPath does not run them on somebody's code.** That promise is worth more than a result shown one click sooner.
+52. **Every proof test sends an attack and a proper request.** Without the second, a crash would look like protection.
+53. **The recorder replaces the code inside the payout function, not the function.** It works for methods, handlers and renamed imports, and does not depend on FastAPI's internals, which changed in recent versions.
+54. **Settings that could lead to a real system are always replaced in the tests. Others keep the project's own values**, so that a proper request can get through.
+55. **Step 3 found a bug in the fixes.** Two addresses with the amount in different places shared one limit check, which refused proper requests. A scan cannot see that. Running it can.

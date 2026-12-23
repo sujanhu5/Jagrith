@@ -5,7 +5,7 @@ Before recording: follow the README setup, start `moneypath-api`, open the site 
 **0:00 to 0:40, the problem.** Show the home page.
 "Can money leave without a yes? This is PayNest, a fictional payments company. Its gateway checks login, amount and approval. It also has a test server with no login. That is fine, because it only talks to a sandbox." Let the animation play. "One line changes, and a stranger can reach real payouts."
 
-**Or start with real code.** Open **Check my code** and give it a project folder. Point at the address with three red words, the marked line, and then **Write the fixes**. Try this on the project before you present it.
+**Or start with real code.** Open **Check my code** and give it a project folder. Point at the address with three red words, the marked line, and then **Write the fixes**. For proof, run the downloaded tests on a copy: they fail before the fix and pass after it. Try this on the project before you present it.
 
 **0:40 to 1:20, prove it is real.** In a terminal:
 `.\.venv\Scripts\python demo/run_paynest.py demo/paynest-safe`, then the same with `paynest-unsafe`.

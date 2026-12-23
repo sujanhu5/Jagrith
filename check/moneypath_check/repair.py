@@ -310,7 +310,10 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
                 words.append("login")
         if AMOUNT_LIMIT in door["missing"]:
             if amount := _amount(func, code, module, door["path"]):
-                limit = guards_file.LIMIT if amount[0] == "amount" else f"{guards_file.LIMIT}_{re.sub(r'[^0-9a-zA-Z_]', '_', amount[0])}"
+                # The name says where the amount comes from, so that two addresses never share the wrong check.
+                place = {"request.path": "path_", "request.quer": "query_"}.get(amount[1][:12], "")
+                limit = guards_file.LIMIT if place + amount[0] == "amount" else \
+                    f"{guards_file.LIMIT}_{place}{re.sub(r'[^0-9a-zA-Z_]', '_', amount[0])}"
                 box["limits"][limit] = amount[1:]
                 names.append(limit)
                 words.append(f"amount limit on {amount[2].split(' ')[0]}")

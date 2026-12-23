@@ -220,7 +220,7 @@ def test_when_the_port_cannot_be_closed_it_is_left_and_explained(checks, tmp_pat
 def test_people_choose_the_checks_and_the_addresses(checks, tmp_path):
     source = make(tmp_path / "shop", {"main.py": SHOP})
     check = fixed(checks, source, checks=["amount_limit"])
-    text = "".join(f["patch"] for f in check.fix["files"])
+    text = "".join(f["patch"] for f in check.fix["files"] if "tests/" not in f["name"])
     assert "moneypath_amount_limit" in text and "moneypath_approval" not in text and check.fix["after"] == 1
     checks.repair(check, wanted=[])
     assert check.fix["files"] == [] and check.files == {}
@@ -233,7 +233,7 @@ def test_the_projects_own_login_is_used(checks, tmp_path):
                         "def me(user=Depends(current_user)): return {}").replace("import FastAPI,", "import Depends, FastAPI,")
     auth = "from fastapi import Header, HTTPException\n" + GATE[GATE.index("USERS"):GATE.index('@app.get("/me"')]
     check = fixed(checks, make(tmp_path / "s", {"main.py": code, "auth.py": auth}))
-    text = "".join(f["patch"] for f in check.fix["files"])
+    text = "".join(f["patch"] for f in check.fix["files"] if "tests/" not in f["name"])
     assert "Depends(current_user)" in text and "moneypath_login" not in text and check.fix["result_after"] == "SAFE"
 
 
@@ -300,7 +300,8 @@ def test_zip_journey_through_the_api(client):
     fix = client.post(f"{base}/fix", json={}).json()["fix"]
     assert fix["result_after"] == "SAFE"
     store = zipfile.ZipFile(io.BytesIO(client.get(f"{base}/fixed.zip").content))
-    assert sorted(store.namelist()) == ["main.py", "moneypath_guards.py"]
+    assert sorted(store.namelist()) == ["main.py", "moneypath_guards.py", "tests/test_moneypath.py"]
+    assert zipfile.ZipFile(io.BytesIO(client.get(f"{base}/proof.zip").content)).namelist() == ["tests/test_moneypath.py"]
     assert client.get(f"{base}/fixed.patch").text.startswith("--- a/main.py")
     assert client.post(f"{base}/apply").status_code == 409
     body = {"payouts": ["health"], "guards": {}, "limit": 5}

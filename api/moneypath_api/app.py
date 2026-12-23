@@ -235,6 +235,11 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         (checks.apply if action == "apply" else checks.undo)(check)
         return check.to_dict()
 
+    @app.get("/api/check/{check_id}/proof.zip")
+    def check_proof(check_id: str) -> Response:
+        return Response(checks.archive(checks.get(check_id), tests=True), media_type="application/zip",
+                        headers={"Content-Disposition": 'attachment; filename="moneypath-proof.zip"'})
+
     @app.get("/api/check/{check_id}/fixed.{kind}")
     def check_download(check_id: str, kind: Literal["zip", "patch"]) -> Response:
         check = checks.get(check_id)

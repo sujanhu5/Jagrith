@@ -51,6 +51,10 @@ The page reads folders and can write to one, so it only answers this computer, a
 
 The checks it writes are simple on purpose. The login is one shared token, so it proves "somebody trusted", not who. The approval key must not be on the approver's screen of the same person who asks for the payment. Use your own login and approval system where you have one.
 
+## The proof tests
+
+They import and run the project, so only its own people should run them, on a copy or a development computer. Payout functions are replaced, database addresses point to nowhere, and Python connections to other computers are refused. This is care, not a sandbox: code that runs when a file is imported still runs, and a driver written in C could connect by itself if its address is written in the code.
+
 ## The approval desk
 
 It answers only on this computer. Pages need the header that other websites cannot send, and apps sign each question with their own key. PINs are stored as slow hashes, and five wrong ones lock the name for a minute.

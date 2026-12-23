@@ -176,6 +176,7 @@ describe("check my code", () => {
     expect(fetch.mock.calls[0]![1]!.headers).toMatchObject({ "X-MoneyPath": "1" });
     expect(await screen.findByText(`${door.file}, line ${door.line}`)).toBeVisible();
     expect(screen.getAllByText("no approval").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Download the tests" })).toHaveAttribute("href", `/api/check/${check.id}/proof.zip`);
   });
   it("writes files only after a second yes", async () => {
     const base = `/api/check/${check.id}`;

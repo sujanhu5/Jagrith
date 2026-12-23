@@ -33,9 +33,12 @@ Open **Check my code** and give it a folder, a ZIP file or a public GitHub link.
 1. It finds the functions that move money and the ones that check the caller, and says why it thinks so. You can correct it.
 2. It shows every public address that reaches the money, the exact line, and which of login, amount limit and approval are missing.
 3. It writes the missing checks, scans the result again, and shows the exact changes.
-4. You download the changed files, or let it write them into your folder. **Undo** puts every byte back.
+4. It writes tests that prove the holes. They fail before the fix and pass after it.
+5. You download the changed files, or let it write them into your folder. **Undo** puts every byte back.
 
 ![A checked project with its open addresses](docs/screenshots/check-code.png)
+
+**Proof, not promises.** MoneyPath never runs your code, so it gives you `tests/test_moneypath.py` to run yourself. Each test sends the attack and then the same request done properly. It passes only if the attack is stopped and the proper request gets through. If neither gets through, it is skipped and says that it cannot tell. The functions that pay are replaced first and connections to other computers are refused, so no money can move. Still, run it on a copy or a development computer.
 
 How it avoids harm:
 

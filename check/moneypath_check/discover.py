@@ -301,14 +301,14 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
     for file, tree in trees.items():
         if any(isinstance(n, ast.Call) and _word(n.func) == "FastAPI" for n in ast.walk(tree)):
             apps.append((file, import_root(project, file, tree)))
-    lonely = []
+    lonely, roots = [], {}
     for file, root in apps:
         homes = [s for s in services.values() if s.code is not None and _inside(file, s.code)]
         if homes:
             nearest = max(len(s.code) for s in homes)
             for service in homes:
-                if len(service.code) == nearest and service.code != root and service.name not in found.code:
-                    found.code[service.name] = root
+                if len(service.code) == nearest:
+                    roots.setdefault(service.name, set()).add(root)
             continue
         parts = set(PurePosixPath(file).parts)
         twin = next((s for s in services.values() if s.code is None and (
@@ -317,6 +317,9 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
             found.code[twin.name] = root
         else:
             lonely.append((file, root))
+    for name, seen in roots.items():
+        if len(seen) == 1 and (root := next(iter(seen))) != services[name].code:  # apps that disagree: keep the whole folder
+            found.code[name] = root
     if lonely:
         lines, names = ["# Added by MoneyPath to its own copy: an app with no setup file is assumed to be public.", "services:"], set()
         for file, root in lonely:

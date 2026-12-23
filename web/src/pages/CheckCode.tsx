@@ -133,7 +133,7 @@ function Choices({ check, busy, onScan }: { check: CodeCheck; busy: string; onSc
   const add = (e: FormEvent) => { e.preventDefault(); const n = name.trim().replace(/\(\)$/, ""); if (/^[^\W\d]\w*$/u.test(n) && !payouts.includes(n)) setPayouts([...payouts, n]); setName(""); };
   return (
     <details className="mt-14 border-y border-ink" open={check.found.problem === "no_payout"}>
-      <summary className="heading flex min-h-14 items-center text-xl">What MoneyPath looked for: {payouts.length} money functions, {Object.keys(guards).length} checks. Change this</summary>
+      <summary className="heading flex min-h-14 items-center text-xl">What MoneyPath looked for: {payouts.length} money {payouts.length === 1 ? "function" : "functions"}, {Object.keys(guards).length} {Object.keys(guards).length === 1 ? "check" : "checks"}. Change this</summary>
       <div className="grid gap-10 pt-4 pb-8 lg:grid-cols-2">
         <fieldset><legend className="heading text-xl">Functions that move money</legend>
           <p className="mb-3 text-quiet">These are guesses from names and code. You know this project better.</p>
@@ -235,6 +235,28 @@ function Fixes({ check, busy, onFix, onAct }: { check: CodeCheck; busy: string; 
   );
 }
 
+function Proof({ check }: { check: CodeCheck }) {
+  const tests = check.proof.reduce((sum, p) => sum + p.tests, 0);
+  if (!tests) return null;
+  return (
+    <section className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 border-t-4 border-ink pt-6 lg:grid-cols-[1fr_1.2fr]">
+      <div>
+        <h2 className="display text-4xl">Do not take our word for it</h2>
+        <p className="mt-4 max-w-[55ch]">MoneyPath wrote <strong className="nums">{tests} {tests === 1 ? "test" : "tests"}</strong> that attack these addresses. MoneyPath never runs your code, so you run them. They fail now, and pass once the holes are closed.</p>
+        <p className="mt-3 max-w-[55ch]">No money can move: the functions that pay are replaced first, and connections to other computers are refused. Still, use a copy or a development computer.</p>
+        <div className="mt-5"><a className={buttonLook("ink")} href={`/api/check/${check.id}/proof.zip`} download>Download the tests</a></div>
+      </div>
+      <div>
+        <h3 className="font-semibold">Unpack it into the project, and run in {check.proof.length === 1 ? "that folder" : "each of these folders"}</h3>
+        <pre className="code mt-2 overflow-x-auto bg-ink p-4 text-mist" tabIndex={0} aria-label="Commands">{check.proof.map((p) => { const at = p.name.replace(/\/?tests\/test_moneypath\.py$/, ""); return `${at ? `cd ${at}\n` : ""}python -m pytest tests/test_moneypath.py`; }).join("\n\n")}</pre>
+        <dl className="mt-4">{[["Failed", "text-stop", "The attack reached the money. The hole is real."], ["Passed", "text-go", "The attack was stopped, and the same request done properly got through."], ["Skipped", "text-ink", "Neither got through, so the test cannot tell. It says why."]].map(([word, look, text]) => (
+          <div key={word} className="grid grid-cols-[5.5rem_1fr] border-t border-line py-2"><dt className={`font-semibold ${look}`}>{word}</dt><dd>{text}</dd></div>))}</dl>
+        {check.proof.map((p) => <details key={p.name} className="border-t border-line"><summary className="code flex min-h-11 items-center font-semibold">Read {p.name}</summary><pre className="code max-h-96 overflow-auto bg-ink p-4 text-mist" tabIndex={0} aria-label={p.name}>{p.text}</pre></details>)}
+      </div>
+    </section>
+  );
+}
+
 function NoAnswer({ check, children }: { check: CodeCheck; children?: ReactNode }) {
   const { languages, frameworks, problem } = check.found;
   const seen = [...frameworks, ...Object.entries(languages).map(([k, n]) => `${k} (${n} files)`)].join(", ");
@@ -305,6 +327,7 @@ export function CheckCode() {
             {report && report.issues.length > 0 && (
               <details className="mt-10 border-y border-line"><summary className="flex min-h-12 items-center font-semibold">Parts MoneyPath could not read ({report.issues.length})</summary>
                 <ul className="pb-4">{report.issues.map((i) => <li key={i.message + i.file + i.line} className="border-t border-line py-2">{i.message} <span className="code text-quiet">{i.file}:{i.line}</span></li>)}</ul></details>)}
+            {report && <Proof check={check} />}
             {check.found.problem !== "no_fastapi" && <Choices key={`c${round}`} check={check} busy={busy} onScan={(c) => work("Scanning…", () => call(at("scan"), c), true)} />}
             {report && <Fixes key={`f${round}`} check={check} busy={busy} onFix={(doors, checks) => work("Writing and scanning again…", () => call(at("fix"), { doors, checks }))}
               onAct={(a) => work(a === "apply" ? "Writing…" : "Undoing…", () => call(at(a), {}))} />}

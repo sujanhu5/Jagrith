@@ -83,6 +83,7 @@ export interface CodeFix {
 export interface CodeCheck {
   id: string; name: string; kind: "folder" | "zip" | "github"; files_read: number; scan_ms: number; can_apply: boolean; applied: boolean;
   found: { payouts: Candidate[]; guards: Candidate[]; notes: string[]; languages: Record<string, number>; frameworks: string[]; services: string[]; problem: "" | "no_fastapi" | "no_payout" };
+  proof: { name: string; text: string; tests: number }[];
   choice: { payouts: string[]; guards: Record<string, Guard>; limit: number }; report: Report | null; doors: Door[]; fix: CodeFix | null;
 }
 export interface Snippet { file: string; line: number; first: number; lines: string[] }

@@ -5,12 +5,13 @@
 - Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
+- Step 3 of 5: tests that prove each hole, before and after a fix
 - Step 2 of 5: approval desk that joins the fixes, permits and brake
 - Step 1 of 5: pull request check without a setup file, as a GitHub Action, a command and a page
 - Check my code: folder, ZIP or GitHub link, automatic finding, fixes with a new scan, apply and undo
 
 ## In progress
-- The plan of five steps. Next is step 3: a test that proves each problem
+- The plan of five steps. Next is step 4: read Flask as well as FastAPI
 
 ## Next step
 - More outside projects, with expected answers written by someone else
@@ -22,6 +23,7 @@
 - Check my code reads FastAPI only. Other frameworks and languages get no verdict
 - An amount that is not in the request, such as a refund by order number, cannot be limited automatically
 - Very large projects are slow. One with 438 files took two and a half minutes, and a pull request needs several such scans
+- Proof tests need an app that can be imported. Apps built inside a function, or with injection libraries, get none or are skipped
 - Terraform modules and AWS load balancers are not followed
 - The GitHub Action and workflows have not run on GitHub, and the Dockerfiles have not been built
 - The PayNest demos use ordinary approvals. Permits are shown separately
