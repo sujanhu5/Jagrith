@@ -8,21 +8,20 @@ import { featureOf, FEATURES, type Feature } from "../lib/features";
 /** The steps, one after another. The line fills by itself until somebody picks a step. */
 function Steps({ f }: { f: Feature }) {
   const [at, setAt] = useState(0);
-  const [tour, setTour] = useState(true);
   const [box, seen] = useSeen<HTMLOListElement>();
   const on = useMoving();
   useEffect(() => {
-    if (!on || !tour || !seen) return;
+    if (!on || !seen) return;
     const timer = setTimeout(() => setAt((n) => (n + 1) % f.steps.length), 4200);
     return () => clearTimeout(timer);
-  }, [on, tour, seen, at, f.steps.length]);
+  }, [on, seen, at, f.steps.length]);
   return (
     <ol ref={box} className="relative mt-10">
       {f.steps.map(([name, text], i) => (
         <li key={name} className="relative grid grid-cols-[2.8rem_1fr] gap-4 py-2 md:gap-7">
           {i < f.steps.length - 1 && <span aria-hidden="true" className="absolute top-10 -bottom-6 left-[1.4rem] w-1 -translate-x-1/2 bg-white"><span className="block w-full bg-violet transition-[height] duration-700" style={{ height: i < at ? "100%" : "0%" }} /></span>}
           <span aria-hidden="true" className={`nums z-10 mt-3 grid size-11 place-items-center rounded-full font-semibold transition-colors duration-500 ${i <= at ? "bg-ink text-white" : "bg-white text-ink"}`}>{i + 1}</span>
-          <div onPointerEnter={(e) => { if (e.pointerType === "mouse") { setAt(i); setTour(false); } }} className={`rounded-3xl p-5 transition-[background-color,box-shadow] duration-500 md:p-6 ${i === at ? "bg-white shadow-glass" : ""}`}>
+          <div onPointerEnter={(e) => { if (e.pointerType === "mouse") setAt(i); }} className={`rounded-3xl p-5 transition-[background-color,box-shadow] duration-500 md:p-6 ${i === at ? "bg-white shadow-glass" : ""}`}>
             <h3 className="heading text-xl md:text-2xl">{name}</h3><p className="mt-2 max-w-[62ch]">{text}</p></div>
         </li>))}
     </ol>

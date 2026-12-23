@@ -1,21 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
-// One switch for everything on the site that moves by itself. People who ask for less motion start with it off.
-let moving = typeof window === "undefined" || !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-const listeners = new Set<() => void>();
-const watch = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
-export const useMoving = () => useSyncExternalStore(watch, () => moving);
-export const setMoving = (next: boolean) => { moving = next; listeners.forEach((f) => f()); };
-
-export function MotionSwitch({ className = "" }: { className?: string }) {
-  const on = useMoving();
-  return (
-    <button type="button" onClick={() => setMoving(!on)} className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-[0.95rem] font-semibold transition-colors ${className}`}>
-      <svg viewBox="0 0 12 12" className="size-3" aria-hidden="true">{on ? <path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor" /> : <path d="M2 .8 11 6 2 11.2z" fill="currentColor" />}</svg>
-      {on ? "Pause movement" : "Play movement"}
-    </button>
-  );
-}
+/** Everything on the site moves by itself, always. It stands still only for people whose device asks for less motion. */
+const quiet = typeof window === "undefined" ? undefined : window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const watch = (f: () => void) => { quiet?.addEventListener("change", f); return () => quiet?.removeEventListener("change", f); };
+export const useMoving = () => useSyncExternalStore(watch, () => !quiet?.matches);
 
 /** Is it on the screen? Without the browser's help the answer is yes, so nothing stays hidden. */
 export function useSeen<T extends Element>(once = false) {
@@ -30,14 +18,14 @@ export function useSeen<T extends Element>(once = false) {
   return [box, seen] as const;
 }
 
-/** Counts 0, 1, 2 ... last, waits, and starts again. Stands on the last step when nothing should move. */
+/** Counts 0, 1, 2 ... last, waits, and starts again. While it waits for its turn, and when nothing should move, it shows the end. */
 export function useSteps(last: number, ms: number, run: boolean) {
   const on = useMoving();
-  const [step, setStep] = useState(on ? 0 : last);
-  useEffect(() => { if (!on) setStep(last); }, [on, last]);
+  const [step, setStep] = useState(on && run ? 0 : last);
+  useEffect(() => { setStep(on && run ? 0 : last); }, [on, run, last]);
   useEffect(() => {
     if (!on || !run) return;
-    const timer = setTimeout(() => setStep((s) => (s >= last ? 0 : s + 1)), step >= last ? ms * 3.2 : ms);
+    const timer = setTimeout(() => setStep((s) => (s >= last ? 0 : s + 1)), step >= last ? ms * 3.6 : ms);
     return () => clearTimeout(timer);
   }, [on, run, step, last, ms]);
   return step;

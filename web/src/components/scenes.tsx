@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { At, MotionSwitch, useSeen, useSteps } from "./motion";
+import { At, useSeen, useSteps } from "./motion";
 
 /** Small plays of what each part does. The words and rules in them are those of the real tool, the companies and money are made up. */
 interface Play { last: number; ms: number; says: string; draw: (step: number) => ReactNode }
@@ -92,7 +92,7 @@ export function Scene({ id, run = true, className = "" }: { id: string; run?: bo
   return (
     <div ref={box} className={`stage on-ink flex flex-col p-6 md:p-8 ${className}`}>
       <div role="img" aria-label={`Example. ${play.says}`} className="grid flex-1 content-center"><div aria-hidden="true">{play.draw(step)}</div></div>
-      <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/15 pt-4 text-[0.95rem] text-mist"><span>An example with made-up money</span><MotionSwitch className="-mr-2 text-white hover:bg-white/10" /></div>
+      <p className="mt-6 border-t border-white/15 pt-4 text-[0.95rem] text-mist">An example with made-up money</p>
     </div>
   );
 }

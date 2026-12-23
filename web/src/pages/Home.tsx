@@ -2,7 +2,7 @@ import { useMotionValueEvent, useScroll } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Explorer } from "../components/Explorer";
 import { Hero } from "../components/Hero";
-import { Band, Count, MotionSwitch, Rise, Rotating, useMoving } from "../components/motion";
+import { Band, Count, Rise, Rotating, useMoving, useSeen } from "../components/motion";
 import { buttonLook, Load, Problem, Reveal } from "../components/ui";
 import { HOSTED } from "../hosted/server";
 import { useApi } from "../lib/api";
@@ -56,9 +56,16 @@ const PROBLEMS: { name: string; text: string; story: string[]; bad: number; fix:
 
 function Problems() {
   const [open, setOpen] = useState(0);
+  const [box, seen] = useSeen<HTMLElement>();
+  const on = useMoving();
+  useEffect(() => {
+    if (!on || !seen) return;
+    const timer = setTimeout(() => setOpen((n) => (n + 1) % PROBLEMS.length), 7000);
+    return () => clearTimeout(timer);
+  }, [on, seen, open]);
   const now = PROBLEMS[open]!;
   return (
-    <section className="wrap py-20 md:py-28">
+    <section ref={box} className="wrap py-20 md:py-28">
       <h2 className="display max-w-[18ch] text-[clamp(2.1rem,5vw,4rem)]"><Rise>Five ordinary ways to lose money</Rise></h2>
       <p className="mt-5 max-w-[60ch] text-lg text-quiet">None of these needs a clever hacker. Each starts with a small, reasonable change. Open one to see how it goes wrong.</p>
       <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12">
@@ -67,11 +74,11 @@ function Problems() {
             <h3><button type="button" aria-expanded={i === open} aria-controls={`problem-${i}`} onClick={() => setOpen(i)}
               className={`heading flex min-h-16 w-full items-center justify-between gap-4 py-4 text-left text-xl transition-colors md:text-2xl ${i === open ? "" : "text-quiet hover:text-ink"}`}>
               {p.name}<span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-full text-lg transition-colors ${i === open ? "bg-violet" : "bg-white"}`}>{i === open ? "–" : "+"}</span></button></h3>
-            <div id={`problem-${i}`} hidden={i !== open} className="pb-6"><p className="max-w-[52ch]">{p.text}</p>
+            <div id={`problem-${i}`} hidden={i !== open} className="min-h-[14.5rem] pb-6 sm:min-h-[11rem]"><p className="max-w-[52ch]">{p.text}</p>
               <Link to={p.to} className={`${buttonLook("ink")} mt-5`}>{p.link}</Link></div>
           </li>))}
         </ul>
-        <div className="stage on-ink flex flex-col justify-between gap-8 self-start p-6 md:p-10 lg:sticky lg:top-28">
+        <div className="stage on-ink flex min-h-[37rem] flex-col justify-between gap-8 self-start p-6 md:p-10">
           <ol key={open} className="grid gap-0" aria-label={`How it happens: ${now.name}`}>
             {now.story.map((s, i) => (
               <li key={s} className="rise relative pb-7 last:pb-0" style={{ animationDelay: `${i * 90}ms` }}>
@@ -168,9 +175,9 @@ export function Home() {
         <Start />
         <p className="mt-5 text-quiet">Free and open source. No project at hand? <Link to="/live-demo" className="font-semibold text-violet-deep underline underline-offset-4">Watch the demo</Link></p>
       </section>
-      <section className="pt-14 md:pt-20"><p className="wrap text-center font-semibold text-quiet">It reads</p><Band label="What Jagrith reads" items={READS} /><p className="text-center"><MotionSwitch className="text-quiet hover:bg-white/70" /></p></section>
-      <section className="wrap pt-14 md:pt-20" aria-labelledby="all">
-        <div className="flex flex-wrap items-end justify-between gap-5"><div><h2 id="all" className="display text-[clamp(2.1rem,5vw,4rem)]"><Rise>Everything it can do</Rise></h2><p className="mt-3 max-w-[54ch] text-lg text-quiet">Nine stops on the way from a hidden hole to a safe payment. Pick one, or ride along.</p></div>
+      <section className="pt-12 md:pt-16"><Band label="What Jagrith reads" items={READS} /></section>
+      <section className="pt-14 md:pt-20" aria-labelledby="all">
+        <div className="wrap flex flex-wrap items-end justify-between gap-5"><div><h2 id="all" className="display text-[clamp(2.1rem,5vw,4rem)]"><Rise>Everything it can do</Rise></h2><p className="mt-3 max-w-[54ch] text-lg text-quiet">Nine stops on the way from a hidden hole to a safe payment.</p></div>
           <Link to="/features" className={buttonLook("line")}>See all options</Link></div>
         <div className="mt-10"><Explorer /></div>
       </section>

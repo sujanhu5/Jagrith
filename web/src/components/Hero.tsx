@@ -138,13 +138,10 @@ export function Hero({ change, scan, approved }: { change: Change; scan: ScanRep
         <div className="flex items-center gap-1">
           {phases.map((p, i) => (
             <button key={p.name} type="button" aria-label={`Show: ${p.name}`} aria-current={i === phase ? "step" : undefined}
-              onClick={() => { setPlaying(false); setPhase(i); }} className="group grid h-11 w-8 place-items-center">
+              onClick={() => setPhase(i)} className="group grid h-11 w-8 place-items-center">
               <span className={`block h-1 w-full transition-colors ${i === phase ? "bg-gold" : "bg-ink-line group-hover:bg-mist"}`} />
             </button>
           ))}
-          <button type="button" onClick={() => setPlaying((v) => !v)} className="ml-2 min-h-11 px-3 font-semibold text-white hover:text-gold">
-            {playing ? "Pause" : "Play"}
-          </button>
         </div>
       </figcaption>
     </figure>

@@ -133,8 +133,7 @@ summary { gap: 0.9rem; }
 @keyframes rise { from { transform: translateY(16px); } }
 
 .band { mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.band-row { animation: band 46s linear infinite; }
-.band:hover .band-row { animation-play-state: paused; }
+.band-row { animation: band 80s linear infinite; }
 .band-still { mask-image: none; }
 .band-still .band-row { animation: none; width: auto; }
 .band-still ul { flex-wrap: wrap; justify-content: center; flex-shrink: 1; }

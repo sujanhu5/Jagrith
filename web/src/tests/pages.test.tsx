@@ -396,11 +396,15 @@ describe("the options", () => {
     open("/features/nothing");
     expect(screen.getByRole("link", { name: "See all options" })).toHaveAttribute("href", "/features");
   });
-  it("has one switch for everything that moves", async () => {
+  it("shows one card at a time, with the last and the next beside it", async () => {
     api({});
-    open("/features/permits");
-    await userEvent.click(screen.getByRole("button", { name: "Play movement" }));
-    await userEvent.click(screen.getByRole("button", { name: "Pause movement" }));
-    expect(screen.getByRole("button", { name: "Play movement" })).toBeVisible();
+    open("/");
+    const cards = screen.getByRole("group", { name: "Options, one after another" });
+    expect(within(cards).getAllByRole("heading", { level: 3 })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Previous option" }));
+    expect(within(cards).getByRole("heading", { level: 3 })).toHaveTextContent("Payout brake");
+    await userEvent.click(screen.getByRole("button", { name: "Next option" }));
+    expect(within(cards).getByRole("heading", { level: 3 })).toHaveTextContent("Find open routes");
+    expect(screen.queryByRole("button", { name: /Pause|^Play/ })).not.toBeInTheDocument();
   });
 });
