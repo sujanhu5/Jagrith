@@ -46,7 +46,7 @@ def _services(project: Project) -> tuple[dict[str, Service], set, set[str]]:
 def _code_default(code: Code, name: str) -> object:
     """The value used by os.environ.get(name, default) when the setting is absent."""
     for module in code.modules.values():
-        for node in ast.walk(module.tree):
+        for node in module.nodes:
             if isinstance(node, ast.Call) and len(node.args) == 2 and isinstance(node.args[0], ast.Constant) \
                     and node.args[0].value == name:
                 return Scope(code, module).eval(node.args[1])
@@ -74,7 +74,7 @@ def _mentions(code: Code, name: str) -> tuple[bool, bool]:
     """(defined here, mentioned here)"""
     defined = mentioned = False
     for module in code.modules.values():
-        for node in ast.walk(module.tree):
+        for node in module.nodes:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
                 defined = True
             elif isinstance(node, ast.alias) and node.name.rsplit(".", 1)[-1] == name:
@@ -213,6 +213,12 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
                         needed.setdefault(src, set()).update(edge.needs)
         graph.issues |= flow.issues | codes[name].issues
 
+    if seen_payouts and not any(graph.nodes[e.dst].kind == "action" for e in graph.edges) \
+            and not any(flow.follow(e) for flow in flows.values() for e in flow.unserved):
+        # Nothing at all leads to the money. A gap in what MoneyPath can read is likelier than a safe system.
+        for payout in policy.payouts:
+            graph.issues.add((f"No web address was found that leads to {payout.function}, "
+                              f"so MoneyPath may not understand how this code is put together", payout.loc))
     _credentials(graph, services, needed)
     return graph.finish()
 

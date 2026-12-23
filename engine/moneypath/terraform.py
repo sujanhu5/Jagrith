@@ -229,10 +229,15 @@ def load(project: Project) -> tuple[dict[str, Service], set[tuple[str, Loc]], se
     files = project.find(".", ".tf")
     if not files:
         return {}, set(), set()
-    tops = [parse(project.read(f), f) for f in files]
+    tops, unread = [], set()
+    for f in files:
+        try:
+            tops.append(parse(project.read(f), f))
+        except ToolError as error:  # the rest is still checked, but the answer can no longer be SAFE
+            unread.add((str(error), Loc(f, 1)))
     tfvars = parse(project.read("terraform.tfvars"), "terraform.tfvars") if project.exists("terraform.tfvars") else None
     values = _Values(tops, tfvars)
-    issues: set[tuple[str, Loc]] = set()
+    issues: set[tuple[str, Loc]] = unread
     info: set[str] = set()
     resources: dict[str, dict[str, Block]] = {}
     for top in tops:

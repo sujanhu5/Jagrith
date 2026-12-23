@@ -11,7 +11,7 @@ from . import binding
 from .guards import Frame, GuardReader, Verdict, dependencies, depends_on, swallows
 from .model import AMOUNT_LIMIT, APPROVAL, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
 from .policy import Policy
-from .pycode import CONFIG, CONFIG_HOLE, HOLE, RUNTIME, Client, Code, External, Func, Hidden, Instance, Module, Scope, hidden
+from .pycode import CONFIG, CONFIG_HOLE, HOLE, RUNTIME, Client, Code, External, Func, Hidden, Incoming, Instance, Module, Scope, hidden
 from .services import Setting
 
 METHODS = {"get", "post", "put", "patch", "delete", "head", "options"}
@@ -89,6 +89,9 @@ class Flow:
         self.issues: set[tuple[str, Loc]] = set()
         self._stack: list[str] = []
         self._work = 0
+        self._method = ""
+        self._claimed: list[str] = []  # every guard the policy names, in the order the code calls them
+        self.unserved: list[Endpoint] = []  # written on a router that no app includes
         self.has_app = False
         self._find_replacements()
 
@@ -96,7 +99,7 @@ class Flow:
         """Guards that other code swaps out: module.guard = ..., setattr, dependency_overrides."""
         for module in list(self.code.modules.values()):
             scope = Scope(self.code, module)
-            for node in ast.walk(module.tree):
+            for node in module.nodes:
                 loc = Loc(module.file, getattr(node, "lineno", 1))
                 if isinstance(node, ast.Assign):
                     for target in node.targets:
@@ -125,7 +128,7 @@ class Flow:
         if isinstance(found, Module):
             return found
         if isinstance(node, ast.Name):  # imported inside a function
-            for other in ast.walk(module.tree):
+            for other in module.nodes:
                 if isinstance(other, ast.Import):
                     for alias in other.names:
                         if (alias.asname or alias.name) == node.id:
@@ -153,12 +156,12 @@ class Flow:
 
         self.has_app = any(is_app for is_app, _, _ in apps.values())
 
+        by_expr = {id(expr): key for key, (_, expr, _) in apps.items()}
+
         def key_of(node: ast.expr, module: Module) -> tuple[str, str] | None:
             if isinstance(node, ast.Name):
-                found, name = self.code.lookup(module, node.id), node.id
-                if isinstance(found, tuple):
-                    name = module.imports.get(name, ("", name))[1] or name if name not in module.constants else name
-                    return (found[0].file, name) if (found[0].file, name) in apps else None
+                found = self.code.lookup(module, node.id)
+                return by_expr.get(id(found[1])) if isinstance(found, tuple) else None
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
                 base = self.code.lookup(module, node.value.id)
                 if isinstance(base, Module) and (base.file, node.attr) in apps:
@@ -184,20 +187,25 @@ class Flow:
 
         includes: dict[tuple[str, str], list] = {}
         for module in list(self.code.modules.values()):
-            for node in ast.walk(module.tree):
+            rounds = self._loops(module)
+            for node in module.nodes:
                 if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
                     continue
                 if node.func.attr in ("include_router", "mount") and node.args:
                     is_mount = node.func.attr == "mount"
                     child_node = node.args[-1] if is_mount else node.args[0]
-                    child, parent = key_of(child_node, module), key_of(node.func.value, module)
-                    if child is None:
-                        if not is_mount:
+                    parent = key_of(node.func.value, module)
+                    options = [(child_node, module)]
+                    if isinstance(child_node, ast.Name) and (id(node), child_node.id) in rounds:
+                        options = rounds[id(node), child_node.id]
+                    prefix = text(node.args[0], module) if is_mount else text(keyword(node, "prefix"), module)
+                    for item, where in options:
+                        child = key_of(item, where)
+                        if child is not None:
+                            includes.setdefault(child, []).append((parent, prefix, before(node, module)))
+                        elif not is_mount:
                             self.issues.add(("MoneyPath cannot tell which router is added here",
                                              Loc(module.file, node.lineno)))
-                        continue
-                    prefix = text(node.args[0], module) if is_mount else text(keyword(node, "prefix"), module)
-                    includes.setdefault(child, []).append((parent, prefix, before(node, module)))
 
         def places(key: tuple[str, str], seen: tuple = ()) -> list[tuple[str, list]]:
             """Every (prefix, dependencies) under which this app or router is served."""
@@ -217,13 +225,15 @@ class Flow:
             key = key_of(owner, module)
             spots = places(key) if key else [("", [])]
             node = call.args[0] if call.args else keyword(call, "path")
+            if not spots:
+                self.unserved.append(Endpoint(method, text(node, module) or "/", func, Loc(module.file, call.lineno)))
             for prefix, deps in spots:
                 result.append(Endpoint(method, (prefix + text(node, module)) or "/", func,
                                        Loc(module.file, call.lineno), deps + before(call, module), decorators))
 
         for module in list(self.code.modules.values()):
             factories = {
-                n.targets[0].id for n in ast.walk(module.tree)
+                n.targets[0].id for n in module.nodes
                 if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and isinstance(n.value, ast.Call)
                 and ast.unparse(n.value.func).rsplit(".", 1)[-1] in ("FastAPI", "APIRouter")
             }
@@ -231,7 +241,7 @@ class Flow:
             def is_owner(node: ast.expr) -> bool:
                 return key_of(node, module) is not None or (isinstance(node, ast.Name) and node.id in factories)
 
-            for node in ast.walk(module.tree):
+            for node in module.nodes:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     func = Func(module, node, f"{module.file}:{node.name}:{node.lineno}")
                     routes = [d for d in node.decorator_list if isinstance(d, ast.Call)
@@ -255,6 +265,42 @@ class Flow:
                                          Loc(module.file, node.lineno)))
         return sorted(result, key=lambda e: (e.path, e.method, e.loc))
 
+    def _loops(self, module: Module) -> dict[tuple[int, str], list[tuple[ast.expr, Module]]]:
+        """for router in ROUTERS: app.include_router(router) -> what `router` is, for every call inside."""
+        out: dict[tuple[int, str], list[tuple[ast.expr, Module]]] = {}
+        for loop in module.nodes:
+            if not (isinstance(loop, ast.For) and isinstance(loop.target, ast.Name)):
+                continue
+            table, where = loop.iter, module
+            if isinstance(table, (ast.Name, ast.Attribute)):
+                found = self.code.lookup(module, table.id) if isinstance(table, ast.Name) else None
+                if isinstance(table, ast.Attribute) and isinstance(table.value, ast.Name) \
+                        and isinstance(owner := self.code.lookup(module, table.value.id), Module):
+                    found = self.code.lookup(owner, table.attr)
+                if not isinstance(found, tuple) or self._grows(found[1]):
+                    continue
+                where, table = found
+            if isinstance(table, (ast.Tuple, ast.List)) and table.elts \
+                    and not any(isinstance(e, ast.Starred) for e in table.elts):
+                for node in ast.walk(loop):
+                    if isinstance(node, ast.Call):
+                        out[id(node), loop.target.id] = [(e, where) for e in table.elts]
+        return out
+
+    def _grows(self, table: ast.expr) -> bool:
+        """Is this list also changed by code, such as ROUTERS.append(...)?"""
+        for module in self.code.modules.values():
+            for node in module.nodes:
+                if isinstance(node, ast.Attribute) and node.attr in ("append", "extend", "insert", "remove", "clear") \
+                        and isinstance(node.value, ast.Name):
+                    found = self.code.lookup(module, node.value.id)
+                    if isinstance(found, tuple) and found[1] is table:
+                        return True
+            for name in module.changing:
+                if module.constants.get(name) is table:
+                    return True
+        return False
+
     @staticmethod
     def _methods(call: ast.Call) -> list[str]:
         if call.func.attr == "websocket":
@@ -266,7 +312,8 @@ class Flow:
 
     # -- following one endpoint -------------------------------------------
     def follow(self, endpoint: Endpoint) -> list[Sink]:
-        self.sinks, self._stack, self._work = [], [], 0
+        self.sinks, self._stack, self._work, self._claimed = [], [], 0, []
+        self._method = endpoint.method if endpoint.method.lower() in METHODS else ""
         frame = self.reader.frame(endpoint.func)
         state = State(frame)
         for node, module in endpoint.before:
@@ -280,7 +327,7 @@ class Flow:
             name = target.name.rsplit(".", 1)[-1] if isinstance(target, (Func, External)) else ""
             if kind := self.policy.guards.get(name):
                 state.learn(kind, Verdict(MAYBE, "checks written as decorators cannot be confirmed"), endpoint.loc)
-        self._run(endpoint.func, state)
+        self._run(endpoint.func, state, entry=True)
         return self.sinks
 
     def _dependency(self, node: ast.expr, module: Module, state: State) -> State | None:
@@ -313,6 +360,7 @@ class Flow:
 
     def _claim(self, func: Func, call: ast.Call | None, frame: Frame | None, state: State, loc: Loc) -> None:
         if kind := self.policy.guards.get(func.name):
+            self._claimed.append(kind)
             verdict = self.reader.confirm(kind, func, call, frame)
             if kind == APPROVAL and verdict.level == YES:
                 verdict.about = binding.arguments(func, call, frame)
@@ -328,7 +376,7 @@ class Flow:
         if kind := self.policy.guards.get(target.name.rsplit(".", 1)[-1]):
             state.learn(kind, Verdict(MAYBE, "its source code is not in the project"), loc)
 
-    def _run(self, func: Func, state: State) -> State | None:
+    def _run(self, func: Func, state: State, entry: bool = False) -> State | None:
         """Walk a function body. Returns the state on a normal finish, or None."""
         name = func.id
         if name in self._stack:
@@ -339,21 +387,47 @@ class Flow:
         if name in self._stack or len(self._stack) > 25:
             return state  # a third time adds nothing new
         self._stack.append(name)
+        mark = len(self._claimed)
+        self._know_request(func, state.frame)
         try:
-            for name, node in dependencies(func.node, Scope(self.code, func.module)):
-                after = self._dependency(node, func.module, state)
+            for name, node, module in dependencies(func.node, Scope(self.code, func.module)):
+                after = self._dependency(node, module, state)
                 if after is None:
                     return None
                 state = after
                 state.frame.aliases[name] = ast.copy_location(ast.Call(node, [], []), node)
                 state.frame.origins[name] = frozenset({"param", "outside"})
+            before = state.copy() if entry and self.live.get(func.name, (NO, ()))[0] else None
             exits: list[State] = []
             end = self._block(func.node.body, state, exits)
             if end is not None:
                 exits.append(end)
-            return self._merge(exits, False) if exits else None
+            done = self._merge(exits, False) if exits else None
+            if before is not None:  # the web address is itself the function that moves the money
+                level, evidence = self.live[func.name]
+                self._sink("payout", self._late_checks(before, done, func, mark), func.loc, name=func.name,
+                           evidence=evidence, unsure=level == MAYBE)
+            return done
         finally:
             self._stack.pop()
+
+    def _know_request(self, func: Func, frame: Frame) -> None:
+        """A handler for GET addresses only ever sees request.method == "GET"."""
+        for arg in [*func.node.args.posonlyargs, *func.node.args.args, *func.node.args.kwonlyargs]:
+            if self._method and arg.annotation is not None and frame.scope.local.get(arg.arg) is RUNTIME:
+                kind = Scope(self.code, func.module).eval(arg.annotation)
+                if isinstance(kind, External) and kind.name in ("fastapi.Request", "starlette.requests.Request",
+                                                                "fastapi.requests.Request"):
+                    frame.scope.local[arg.arg] = Incoming(self._method)
+
+    def _late_checks(self, early: State, done: State | None, func: Func, mark: int) -> State:
+        """A named guard called inside a payout function is only unconfirmed: the money may move before it."""
+        out = early.copy()
+        for kind in set(self._claimed[mark:]):
+            if done is not None and done.levels[kind] > out.levels[kind] == NO:
+                out.learn(kind, Verdict(MAYBE, "it runs inside the payout function, perhaps after the money moves"),
+                          func.loc)
+        return out
 
     def _merge(self, states: list[State], config: bool) -> State:
         out = states[0].copy()
@@ -660,7 +734,7 @@ class Flow:
             base = frame.scope.eval(node.func.value)
             if isinstance(base, Client):
                 self._http(node, node.func.attr, base.base_url, state, loc)
-            elif base is RUNTIME and self._looks_like_http(node, frame):
+            elif isinstance(base, Hidden) and base is not CONFIG and self._looks_like_http(node, frame):
                 self._http(node, node.func.attr, RUNTIME, state, loc)
         elif isinstance(node.func, ast.Name) and node.func.id in ("eval", "exec", "__import__"):
             self._sink("dynamic", state, loc)
@@ -696,17 +770,18 @@ class Flow:
             and func.func.id in ("getattr", "globals", "locals", "vars", "__import__")
 
     def _enter(self, func: Func, call: ast.Call, state: State, loc: Loc) -> State | None:
+        inner, mark = state.within(self.reader.frame(func, call, state.frame)), len(self._claimed)
+        done = self._run(func, inner)
         if func.name in self.live:
             level, evidence = self.live[func.name]
             if level:
-                paying = self._first_checks(func, call, state)
+                paying = self._late_checks(self._first_checks(func, call, state), done, func, mark)
                 self._amount_in_call(call, paying, loc)
                 paid = binding.Paid()
                 paid.add_call(func, call, state.frame)
                 ties = self._bind(paid, paying, loc)
                 self._sink("payout", paying, loc, ties=ties, name=func.name, evidence=evidence, unsure=level == MAYBE)
-        inner = state.within(self.reader.frame(func, call, state.frame))
-        return self._back(state, self._run(func, inner))
+        return self._back(state, done)
 
     def _first_checks(self, func: Func, call: ast.Call, state: State) -> State:
         """Checks at the very top of the payout function run before anything is sent."""

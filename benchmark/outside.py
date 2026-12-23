@@ -4,7 +4,7 @@
 
 The projects and the expected answers live in external/, which Git ignores: some of the
 projects have no licence, and naming a stranger's weak spots in public would be unfair.
-Only neutral names (A to F) and counts are written to benchmark/results.
+Only neutral names (A to I) and counts are written to benchmark/results.
 The code is read and never run.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ from moneypath.report import to_dict  # noqa: E402
 from moneypath.scan import scan  # noqa: E402
 
 OUTSIDE = ROOT / "external"
-EXPECTED = OUTSIDE / "_setup" / "expected.json"
+SETS = {"first": "expected.json", "second": "expected_second.json"}
 
 
 def doors_found(report: dict) -> dict[str, str]:
@@ -37,6 +37,7 @@ def doors_found(report: dict) -> dict[str, str]:
         door = next((s["label"] for s in route["steps"] if s["kind"] == "endpoint"), None)
         if door is None:
             continue
+        door = door.replace(" {?}", " ", 1)  # a prefix that only the server's settings know
         login = ("no" if "authentication" in route["missing_guards"]
                  else "unsure" if "authentication" in route["unconfirmed_guards"] else "yes")
         found[door] = max(found.get(door, "yes"), login, key=rank.__getitem__)
@@ -78,11 +79,13 @@ def total(rows: list[dict]) -> dict:
 def main() -> int:
     options = argparse.ArgumentParser()
     options.add_argument("--save", help="file name inside benchmark/results")
+    options.add_argument("--set", choices=sorted(SETS), default="first")
     args = options.parse_args()
-    if not EXPECTED.is_file():
+    expected = OUTSIDE / "_setup" / SETS[args.set]
+    if not expected.is_file():
         print("The outside projects are not on this computer, so there is nothing to run.", file=sys.stderr)
         return 2
-    raw = EXPECTED.read_bytes()
+    raw = expected.read_bytes()
     rows, notes = [], {}
     for name, facts in json.loads(raw)["projects"].items():
         public, notes[name] = check(name, facts)

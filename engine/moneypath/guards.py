@@ -128,6 +128,9 @@ class GuardReader:
             frame.origins[names[0]] = frozenset({OUTSIDE})
             frame.scope.local[names[0]] = func.owner or RUNTIME
             names = names[1:]
+        place = Scope(self.code, func.module)
+        notes = {a.arg: found for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]
+                 if (found := place.declared(a.annotation))}
         given: dict[str, ast.expr] = {}
         if call is not None:
             given.update(zip(names, call.args))
@@ -147,6 +150,8 @@ class GuardReader:
                 frame.amounts[name] = self.is_amount(given[name], caller)
             elif call is not None and name in defaults:
                 frame.scope.local[name] = Scope(self.code, func.module).eval(defaults[name])
+            if frame.scope.local[name] is RUNTIME and name in notes:
+                frame.scope.local[name] = notes[name]
         for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs]:
             if arg.arg in frame.terms and (fields := binding.model_fields(arg.annotation, frame.scope)):
                 frame.models[frame.terms[arg.arg]] = fields
@@ -359,6 +364,15 @@ class GuardReader:
     # -- whole functions --------------------------------------------------
     def returns(self, kind: str, func: Func, outcome: bool, call: ast.Call | None, caller: Frame | None) -> Verdict:
         """If func gives back a true (or false) value, is the guard's condition proven?"""
+        return self._only_declared(self._returns(kind, func, outcome, call, caller), func)
+
+    @staticmethod
+    def _only_declared(verdict: Verdict, func: Func) -> Verdict:
+        if verdict.level == YES and func.owner is not None and func.owner.declared:
+            return Verdict(MAYBE, "it is known only by its declared class, and another could be handed in", func.loc)
+        return verdict
+
+    def _returns(self, kind: str, func: Func, outcome: bool, call: ast.Call | None, caller: Frame | None) -> Verdict:
         exits = self._exits(kind, func, call, caller)
         if exits is None:
             return Verdict(MAYBE, "the check calls itself", func.loc)
@@ -375,6 +389,9 @@ class GuardReader:
 
     def confirm(self, kind: str, func: Func, call: ast.Call | None = None, caller: Frame | None = None) -> Verdict:
         """Does calling func always refuse when the guard's condition is not met?"""
+        return self._only_declared(self._confirm(kind, func, call, caller), func)
+
+    def _confirm(self, kind: str, func: Func, call: ast.Call | None, caller: Frame | None) -> Verdict:
         if call is not None and caller is not None and (call.args or call.keywords):
             values = [caller.scope.eval(a) for a in [*call.args, *(k.value for k in call.keywords)]]
             if all(isinstance(v, (str, int, float, bool)) and not hidden(v) for v in values):
@@ -413,8 +430,8 @@ class GuardReader:
 
     def _depends(self, kind: str, func: Func, frame: Frame, level: Verdict) -> Verdict:
         scope = Scope(self.code, func.module)
-        for name, target_node in dependencies(func.node, scope):
-            target = scope.eval(target_node)
+        for name, target_node, module in dependencies(func.node, scope):
+            target = Scope(self.code, module).eval(target_node)
             if isinstance(target, Func) and target.id in self.code.overrides:
                 continue
             if isinstance(target, Func):
@@ -599,19 +616,27 @@ def rupees(paise: int) -> str:
     return ("-" if paise < 0 else "") + "Rs " + ",".join([*groups, tail]) + (f".{rest:02d}" if rest else "")
 
 
-def dependencies(node: ast.FunctionDef | ast.AsyncFunctionDef, scope: Scope) -> list[tuple[str, ast.expr]]:
-    """[(parameter name, what it depends on)] in the order FastAPI resolves them."""
+def dependencies(node: ast.FunctionDef | ast.AsyncFunctionDef, scope: Scope) -> list[tuple[str, ast.expr, Module]]:
+    """[(parameter name, what it depends on, the file that says so)] in the order FastAPI resolves them."""
     args = node.args
     positional = args.posonlyargs + args.args
     defaults = [None] * (len(positional) - len(args.defaults)) + list(args.defaults)
     found = []
     for arg, default in [*zip(positional, defaults), *zip(args.kwonlyargs, args.kw_defaults)]:
-        options = [default]
-        if isinstance(arg.annotation, ast.Subscript) and isinstance(arg.annotation.slice, ast.Tuple):
-            options += arg.annotation.slice.elts[1:]
-        for option in options:
-            if (target := depends_on(option, scope)) is not None:
-                found.append((arg.arg, target))
+        options = [(default, scope)]
+        note, place = arg.annotation, scope
+        for _ in range(5):  # CurrentUser = Annotated[User, Depends(...)], perhaps in another file
+            if not isinstance(note, ast.Name):
+                break
+            if not isinstance(named := place.code.lookup(place.module, note.id), tuple) \
+                    or any(named[0].constants.get(n) is named[1] for n in named[0].changing):  # set twice: not trusted
+                break
+            place, note = Scope(place.code, named[0]), named[1]
+        if isinstance(note, ast.Subscript) and isinstance(note.slice, ast.Tuple):
+            options += [(option, place) for option in note.slice.elts[1:]]
+        for option, where in options:
+            if (target := depends_on(option, where)) is not None:
+                found.append((arg.arg, target, where.module))
     return found
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import operator
 import posixpath
+import re
 from dataclasses import dataclass, field
 
 from .model import Loc, ToolError
@@ -19,6 +20,37 @@ class Hidden:
 
     def __repr__(self) -> str:
         return self.name
+
+
+class Declared(Hidden):
+    """An object handed in while running, of which only the declared class is known.
+
+    Its methods can be followed, but another class may stand in for it, so nothing is proven by them.
+    """
+
+    def __init__(self, instance: "Instance"):
+        super().__init__(f"DECLARED {instance.id}")
+        self.instance = instance
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Declared) and other.name == self.name
+
+    def __hash__(self) -> int:
+        return hash(self.name)
+
+
+class Incoming(Hidden):
+    """The web request itself. Only its method is known, because the address fixes it."""
+
+    def __init__(self, method: str):
+        super().__init__(f"REQUEST {method}")
+        self.method = method
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Incoming) and other.method == self.method
+
+    def __hash__(self) -> int:
+        return hash(self.name)
 
 
 RUNTIME = Hidden("RUNTIME")  # differs per request
@@ -59,11 +91,33 @@ class Instance:
     cls: ast.ClassDef = field(compare=False)
     module: "Module" = field(compare=False)
     id: str = ""
+    declared: bool = field(default=False, compare=False)  # known only from a type annotation
+
+
+_TYPE_PARAMS = re.compile(r"^([ \t]*(?:async[ \t]+def|def|class)[ \t]+\w+)(\[)", re.M)
+
+
+def _older_syntax(text: str) -> str:
+    """Blanks out Python 3.12 type parameters, def f[T](...), which older Pythons cannot parse.
+
+    They never change what the code does. Every other character keeps its line and column.
+    """
+    out = list(text)
+    for match in _TYPE_PARAMS.finditer(text):
+        depth = 0
+        for i in range(match.start(2), len(text)):
+            depth += {"[": 1, "]": -1}.get(text[i], 0)
+            if text[i] != "\n":
+                out[i] = " "
+            if depth == 0:
+                break
+    return "".join(out)
 
 
 class Module:
     def __init__(self, file: str, tree: ast.Module, dotted: str):
         self.file, self.tree, self.dotted = file, tree, dotted
+        self.nodes = list(ast.walk(tree))  # read many times and never changed
         self.functions: dict[str, Func] = {}
         self.classes: dict[str, ast.ClassDef] = {}
         self.constants: dict[str, ast.expr] = {}
@@ -72,7 +126,7 @@ class Module:
         self.imports: dict[str, tuple[str, str | None]] = {}
         for stmt in tree.body:
             self._add(stmt)
-        for node in ast.walk(tree):
+        for node in self.nodes:
             if isinstance(node, ast.Global):
                 self.changing.update(node.names)
 
@@ -118,6 +172,7 @@ class Code:
         self.service = service
         self.modules: dict[str, Module] = {}
         self.issues: set[tuple[str, Loc]] = set()
+        self._absent: set[str] = set()  # libraries, so that the disk is asked only once
         self.project = project
         self.overrides: dict[str, tuple[ast.expr, Module, Loc]] = {}  # FastAPI dependency_overrides
         folder = service.code or ""
@@ -128,7 +183,11 @@ class Code:
         dotted = inner[:-3].replace("/", ".")
         dotted = dotted.removesuffix(".__init__") if dotted != "__init__" else ""
         try:
-            tree = ast.parse(self.project.read(file), file)
+            text = self.project.read(file)
+            try:
+                tree = ast.parse(text, file)
+            except SyntaxError:
+                tree = ast.parse(_older_syntax(text), file)
         except (SyntaxError, ValueError, RecursionError) as error:
             self.issues.add(("This Python file could not be read", Loc(file, getattr(error, "lineno", 1) or 1)))
             return None
@@ -141,11 +200,14 @@ class Code:
     def module(self, dotted: str) -> Module | None:
         if dotted in self.modules:
             return self.modules[dotted]
+        if dotted in self._absent:
+            return None
         # Code shared between services lives beside them, under the project root.
         base = dotted.replace(".", "/")
         for file in (f"{base}.py", f"{base}/__init__.py"):
             if dotted and self.project.exists(file):
                 return self._load(file, file)
+        self._absent.add(dotted)
         return None
 
     def lookup(self, module: Module, name: str, seen: frozenset = frozenset()) -> object:
@@ -190,7 +252,7 @@ def hidden(value: object) -> bool:
 def weakest(*values: object) -> Hidden:
     """RUNTIME wins over CONFIG: if any part changes per request, so does the whole."""
     for value in values:
-        if value is RUNTIME or (isinstance(value, str) and HOLE in value):
+        if value is RUNTIME or isinstance(value, (Declared, Incoming)) or (isinstance(value, str) and HOLE in value):
             return RUNTIME
         if not hidden(value):
             continue
@@ -259,6 +321,11 @@ class Scope:
             return RUNTIME if found is None else found
         if isinstance(base, External):
             return External(f"{base.name}.{attr}")
+        if isinstance(base, Incoming):
+            return base.method if attr == "method" else RUNTIME
+        if isinstance(base, Declared):  # its fields hold anything; only its methods are known
+            found = self.attribute(base.instance, attr)
+            return found if isinstance(found, Func) else RUNTIME
         if isinstance(base, Instance):
             for stmt in base.cls.body:
                 if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)) and stmt.name == attr:
@@ -286,6 +353,35 @@ class Scope:
                 finally:
                     self._depth -= 1
         return RUNTIME
+
+    def declared(self, annotation: ast.expr | None, depth: int = 0) -> "Declared | None":
+        """The project class named by an annotation: Service, "Service", Annotated[Service, ...], Inject[Service]."""
+        if annotation is None or depth > 5:
+            return None
+        if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
+            try:
+                annotation = ast.parse(annotation.value, mode="eval").body
+            except (SyntaxError, ValueError):
+                return None
+        if isinstance(annotation, ast.BinOp):  # Service | None
+            return self.declared(annotation.left, depth + 1) or self.declared(annotation.right, depth + 1)
+        if isinstance(annotation, ast.Subscript):
+            wrapper = self.eval(annotation.value)
+            inner = annotation.slice.elts[0] if isinstance(annotation.slice, ast.Tuple) and annotation.slice.elts \
+                else annotation.slice
+            # list[Service] is not a Service. Wrappers from injection libraries are.
+            name = wrapper.name.rsplit(".", 1)[-1] if isinstance(wrapper, External) else ""
+            if name in ("Annotated", "Optional") or re.search(r"From|Inject|Provide|Depends", name):
+                return self.declared(inner, depth + 1)
+            return None
+        if isinstance(annotation, (ast.Name, ast.Attribute)):
+            found = self.code.lookup(self.module, annotation.id) if isinstance(annotation, ast.Name) \
+                else self.eval(annotation)
+            if isinstance(found, tuple):  # CurrentService = Annotated[Service, ...]
+                return Scope(self.code, found[0]).declared(found[1], depth + 1)
+            if isinstance(found, Instance) and found.id.endswith(":class"):
+                return Declared(Instance(found.cls, found.module, found.id.removesuffix(":class"), True))
+        return None
 
     # -- expressions ------------------------------------------------------
     def eval(self, node: ast.expr | None) -> object:
