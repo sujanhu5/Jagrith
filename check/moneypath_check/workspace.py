@@ -264,6 +264,18 @@ class Checks:
         files, languages = unpack(data)
         return self._new(name, kind, files, languages)
 
+    def from_text(self, files: dict[str, str], name: str) -> Check:
+        """Code typed or pasted into the page."""
+        kept: dict[str, bytes] = {}
+        for path, text in files.items():
+            place = PurePosixPath(path)
+            if not re.fullmatch(r"[\w./-]{1,120}", path) or place.is_absolute() or ".." in place.parts:
+                raise CheckError(f"This file name cannot be used: {path[:60]}")
+            if _wanted(place):
+                kept[str(place)] = text.encode()
+        _room(len(kept), sum(map(len, kept.values())))
+        return self._new(name, "text", kept, Counter(PurePosixPath(p).suffix for p in kept))
+
     def from_github(self, link: str) -> Check:
         match = GITHUB.match(link.strip())
         if not match or match[2] in (".", ".."):

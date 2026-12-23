@@ -178,6 +178,26 @@ def _forwards(tree: ast.Module, func: ast.AST, services: set[str]) -> str:
     return next((m[1] for t in texts for m in re.finditer(r"://([\w.-]+)", t) if m[1] in services), "")
 
 
+RECEIVER = re.compile(r"^(to|account|iban|vpa|upi|payee|recipient|receiver|beneficiary|destination|customer|rider|driver|seller|vendor|employee)(_?(id|no|number|account|vpa|iban|name))?$|"
+                      r"^(to|bank|target|destination|beneficiary|payee|receiver)_?(account|user|wallet)?(_?(id|no|number))?$", re.I)
+
+
+def _sends_money_out(tree: ast.Module, func: ast.AST, services: set[str]) -> str:
+    """The outside computer that gets an amount together with a receiver: httpx.post("https://bank.example/pay", json={...})."""
+    fixed = {t.id: s.value for s in [*tree.body, *(n for n in ast.walk(func) if isinstance(n, ast.Assign))] if isinstance(s, ast.Assign) for t in s.targets if isinstance(t, ast.Name)}
+    for call in ast.walk(func):
+        if not (isinstance(call, ast.Call) and _word(call.func) in ("post", "put", "request") and (call.args or call.keywords)):
+            continue
+        spots = [*call.args[:2], *(k.value for k in call.keywords if k.arg in ("url", "json", "data"))]
+        parts = [n for s in spots for n in (s, *(fixed[m.id] for m in ast.walk(s) if isinstance(m, ast.Name) and m.id in fixed))]
+        text = " ".join(str(n.value) for part in parts for n in ast.walk(part) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+        host = next((m[1] for m in re.finditer(r"https?://([\w.-]+)", text) if "." in m[1] and m[1] not in services and not re.match(r"(127\.|0\.0|localhost)", m[1])), "")
+        keys = {str(k.value) for part in parts for d in ast.walk(part) if isinstance(d, ast.Dict) for k in d.keys if isinstance(k, ast.Constant)}
+        if host and any(AMOUNT.search(k) for k in keys) and any(RECEIVER.search(k) for k in keys):
+            return host
+    return ""
+
+
 def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Candidate], dict[str, set[str]]]:
     """The candidates, and for each name the files where that name really looks like a payout."""
     places: dict[str, dict[int, set[str]]] = {}
@@ -203,6 +223,9 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
             provider = next((ast.unparse(n.func) for n in ast.walk(func)
                              if isinstance(n, ast.Call) and PROVIDER.search(ast.unparse(n.func))), "")
             change = _balance_change(func)
+            outside = "" if provider or NOT_MONEY.search(name.lower()) else _sends_money_out(tree, func, services)
+            if outside:
+                reasons.append(f"It sends an amount and a receiver to {outside}.")
             if provider:
                 reasons.append(f"It calls {provider}, which asks a payment provider to move money.")
             if change:
@@ -218,7 +241,7 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
             if named and not provider and not change and any(re.match(r"_*(simulate|dry_run|preview)", c) for c in _calls(func)):
                 continue  # a try-out: it asks another function what would happen
             reads = bool(re.match(r"_*(get|list|show|read|fetch|find|count)_", name))
-            strong = bool(provider) or change == "out" or change == "some" and not reads
+            strong = bool(provider or outside) or change == "out" or change == "some" and not reads
             passes_on = "" if strong or not reasons else _forwards(tree, func, services)
             if passes_on:  # Jagrith follows the call, and finds the payout where it really happens
                 add(name, file, func, [*reasons, f"It only passes the request on to {passes_on}."], False, False)
@@ -241,15 +264,40 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
         if not candidate.chosen or strong:
             continue
         inner = sorted((calls & solid) - {name})
-        outside = {f.name for _, f in callers.get(name, [])} - {name}
+        users = {f.name for _, f in callers.get(name, [])} - {name}
         if inner:  # only passes the work on: the inner function is the payout
             candidate.chosen = False
             candidate.reasons.append(f"It hands over to {inner[0]}, which is already checked.")
-        elif outside and outside <= chosen and not any(found[n][2] & solid for n in outside):
+        elif users and users <= chosen and not any(found[n][2] & solid for n in users):
             candidate.chosen = False
-            candidate.reasons.append(f"It is only used by {sorted(outside)[0]}, which is already checked.")
+            candidate.reasons.append(f"It is only used by {sorted(users)[0]}, which is already checked.")
     order = sorted((c for c, _, _ in found.values()), key=lambda c: (not c.chosen, c.file, c.line))
     return order[:MOST], {name: ranks[max(ranks)] for name, ranks in places.items()}
+
+
+def _acts_like(func: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    """What kind of check this is by what it does, whatever it is called. Only a proposal: the engine reads it again and has to confirm it."""
+    if not _raises(func) or MONEY.search(func.name.lower()) and PAYS.search(func.name.lower()):
+        return ""
+    if any(isinstance(n, ast.Call) and PROVIDER.search(ast.unparse(n.func)) for n in ast.walk(func)):
+        return ""
+    # Code inside a decorator belongs to the function that makes it.
+    codes = {n.value for r in ast.walk(func) if isinstance(r, (ast.Raise, ast.Call)) for n in ast.walk(r) if isinstance(n, ast.Constant) and n.value in (401, 403)}
+    text = ast.unparse(func)
+    for node in ast.walk(func):
+        if not (isinstance(node, ast.If) and any(isinstance(n, (ast.Raise, ast.Call, ast.Return)) for s in node.body for n in ast.walk(s))):
+            continue
+        for test in ast.walk(node.test):
+            if isinstance(test, ast.Compare):
+                sides = [test.left, *test.comparators]
+                if any(isinstance(n, ast.Constant) and str(n.value).lower() in ("approved", "granted") for s in sides for n in ast.walk(s)):
+                    return "approval"
+                if isinstance(test.ops[0], (ast.Gt, ast.GtE, ast.Lt, ast.LtE)) and any(AMOUNT.search(_word(s)) for s in sides) \
+                        and not any(BALANCE.search(_word(s)) for s in sides) and not codes:
+                    return "amount_limit"
+    if codes and re.search(r"session|authorization|token|api_?key|cookie|credential|jwt|bearer|password", text, re.I):
+        return "authentication"
+    return ""
 
 
 def _guards(trees: dict[str, ast.Module]) -> list[Candidate]:
@@ -272,15 +320,17 @@ def _guards(trees: dict[str, ast.Module]) -> list[Candidate]:
             asks = func.name in hooks and re.search(r"session|user|token|login|auth", ast.unparse(func), re.I)
             kind = "approval" if APPROVAL.search(name) else "amount_limit" if LIMIT.search(name) \
                 else "authentication" if LOGIN.search(name) or asks else ""
+            seems = "" if kind else _acts_like(func)
             if kind == "authentication" and (NOT_LOGIN.search(name) or not used[func.name] and not re.match(
                     r"_*(require|verify|check|validate|authenticate|authorize|ensure|need)", name)):
                 continue
+            kind = kind or seems
             if not kind or func.name in found or not (_raises(func) or used[func.name]):
                 continue
             times = used[func.name]
             why = "It runs before every request." if func.name in hooks else \
                 f"Used {times} time{'s' if times != 1 else ''} in front of other functions." if times \
-                else "Its name says it is a check, and it can refuse."
+                else "It refuses in the way such a check does." if seems else "Its name says it is a check, and it can refuse."
             found[func.name] = Candidate(func.name, file, func.lineno, [why], True, kind)
     return sorted(found.values(), key=lambda c: (c.kind, c.file, c.line))[:MOST]
 
@@ -438,7 +488,8 @@ def discover(project: Project, languages: dict[str, int] | None = None) -> Found
     found.frameworks = sorted(FRAMEWORKS[n] for n in imports if n in FRAMEWORKS)
     folders = _setup(project, trees, found)
     found.payouts, places = _payouts(trees, set(found.services))
-    found.guards = _guards(trees)
+    paying = {c.function for c in found.payouts if c.chosen}
+    found.guards = [g for g in _guards(trees) if g.function not in paying]  # what pays is not its own check
     defined: dict[str, set[str]] = {}
     for file, tree in trees.items():
         for func in _functions(tree):

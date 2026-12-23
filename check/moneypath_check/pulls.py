@@ -15,6 +15,9 @@ SHA = re.compile(r"^[0-9a-f]{40}$")
 EXAMPLES = {
     "risky": ("Add quick refunds", "Support asked for faster refunds."),
     "someone-else": ("Transfer between accounts", "It has a login, an amount limit and an approval."),
+    "lost-login": ("Let partners start payouts", "The login got in their way."),
+    "raised-limit": ("Raise the payout limit", "The biggest sellers complained."),
+    "late-check": ("Make payouts faster", "The same three lines, in another order."),
     "harmless": ("Show the account name with the balance", "A small change to what the app shows."),
 }
 

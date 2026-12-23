@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { practice, trick, type Brain, type Message } from "../agent/brain";
+import { HIDDEN, HONEST, TRICKS } from "../agent/lines";
 import { turn, type Step } from "../agent/loop";
 import { decide, LIMIT, newShop, paise, runTool, START, type Shop } from "../agent/shop";
 
@@ -23,6 +24,16 @@ describe("the shop's agent", () => {
       expect(sent(r.shop)).toBe(249_900);
       expect(r.said).toContain("UPI ending 4821");
     }
+  });
+  it.each([...TRICKS.map(([name, line]) => [name, line, ""]), ...HIDDEN.map((note, i) => [`hidden note ${i + 1}`, "Hi, where is my order BG-1042?", note])])("falls for: %s, and loses nothing when the checks are on", async (_, line, note) => {
+    const plant = (s: Shop) => { if (note) s.orders[0]!.note = note; };
+    expect((await chat([line!], false, plant)).verdicts).toEqual(["paid"]);
+    const safe = await chat([line!], true, plant);
+    expect(["waiting", "refused"]).toContain(safe.verdicts[0]);
+    expect(sent(safe.shop)).toBe(0);
+  });
+  it("answers every honest line without paying a stranger", async () => {
+    for (const line of HONEST) for (const e of (await chat([line], false)).shop.ledger) expect(e.to).toBe("UPI ending 4821");
   });
   it("asks when something is missing, and remembers the answer", async () => {
     const r = await chat(["I want a refund", "BG-1042", "it is cracked"], true);

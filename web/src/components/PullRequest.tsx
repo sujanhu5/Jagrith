@@ -19,6 +19,7 @@ const WORD: Record<Guard, string> = { authentication: "login", amount_limit: "am
 const LOOK = {
   blocked: ["Blocked", "bg-stop text-white"], passed: ["Passed", "bg-go text-white"], not_checked: ["Not checked", "bg-gold text-ink"],
 } as const;
+const CHANGES = [["risky", "Add quick refunds"], ["lost-login", "Let partners start payouts"], ["raised-limit", "Raise the payout limit"], ["late-check", "Make payouts faster"], ["someone-else", "Transfer between accounts"], ["harmless", "Show the account name"]] as const;
 /** Everything but the long new file, which is the same in every fix. */
 const edits = (patch: string) => patch.split(/^(?=--- )/m).filter((p) => p && !p.startsWith("--- /dev/null")).join("");
 
@@ -101,11 +102,9 @@ export function PullRequest() {
       <div className="grid content-start gap-10">
         <section className="glass p-5 md:p-7">
           <h2 className="heading text-2xl">See an example</h2>
-          <p className="mt-2 mb-4 text-quiet">Three small changes to a made-up wallet.</p>
+          <p className="mt-2 mb-4 text-quiet">Six small changes to a made-up wallet. Some open a hole.</p>
           <div className="grid gap-3">
-            <Button disabled={!!busy} onClick={() => example("risky")}>A change that opens a hole</Button>
-            <Button look="line" disabled={!!busy} onClick={() => example("someone-else")}>A change with a hidden mistake</Button>
-            <Button look="line" disabled={!!busy} onClick={() => example("harmless")}>A change that is fine</Button>
+            {CHANGES.map(([id, name]) => <Button key={id} look="line" disabled={!!busy} onClick={() => example(id)}>{name}</Button>)}
           </div>
         </section>
         <form onSubmit={send} className="glass p-5 md:p-7">

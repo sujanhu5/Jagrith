@@ -64,6 +64,7 @@ describe("the page of a live room", () => {
   class Line { static all: Line[] = []; readyState = 1; sent: Record<string, unknown>[] = []; onopen?: () => void; onmessage?: (e: { data: string }) => void; onclose?: (e: { code: number; reason: string }) => void;
     constructor(public url: string) { Line.all.push(this); } send(t: string) { this.sent.push(JSON.parse(t)); } close() { /* nothing */ } }
   const payout = { id: 4, recipient: "Quick Cash Desk", amount_paise: 3_200_000, status: "paused", reasons: [{ rule: "large_amount", text: "Too much." }], needs: 2, source: "Your app", created_ms: 0, done_ms: null, answers: [], yours: false };
+  const rules = { large_amount_paise: 2_500_000, new_recipient_paise: 500_000, speed_count: 5, total_paise: 10_000_000 };
   it("joins by a link, takes the secret out of the address, and answers", async () => {
     Line.all = []; vi.stubGlobal("WebSocket", Line);
     location.hash = `#room=${"a".repeat(24)}.${"b".repeat(48)}`;
@@ -75,7 +76,7 @@ describe("the page of a live room", () => {
     expect(line.url).toMatch(/^ws.*\/api\/live\/a{24}\/socket$/);
     act(() => line.onopen!());
     expect(line.sent[0]).toMatchObject({ do: "join", token: "b".repeat(48), name: "Ravi" });
-    const hear = (p: object) => act(() => line.onmessage!({ data: JSON.stringify({ now_ms: Date.now(), people: [{ name: "Ravi", you: true }], payouts: [p] }) }));
+    const hear = (p: object) => act(() => line.onmessage!({ data: JSON.stringify({ now_ms: Date.now(), people: [{ name: "Ravi", you: true }], rules, ruled_by: "Priya", payouts: [p] }) }));
     hear(payout);
     expect(document.title).toMatch(/^\(1\)/);
     expect(screen.queryByText("Connect your own app")).not.toBeInTheDocument(); // a guest has no app key
@@ -83,6 +84,13 @@ describe("the page of a live room", () => {
     expect(line.sent.at(-1)).toEqual({ do: "answer", payout: 4, yes: true });
     hear({ ...payout, yours: true, answers: [{ name: "Ravi", yes: true, at_ms: 1 }] });
     expect(screen.getByText(/Somebody else has to agree/)).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Who gets it"), { target: { value: "Nova" } });
+    fireEvent.change(screen.getByLabelText("Amount in rupees"), { target: { value: "4,999.50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask to pay" }));
+    expect(line.sent.at(-1)).toMatchObject({ do: "test", recipient: "Nova", amount_paise: 499_950 });
+    fireEvent.change(screen.getByLabelText("Two people from (rupees)"), { target: { value: "1,000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use these rules" }));
+    expect(line.sent.at(-1)).toEqual({ do: "rules", rules: { ...rules, large_amount_paise: 100_000 } });
     act(() => line.onclose!({ code: 4001, reason: "This link does not open the room." }));
     expect(screen.getByRole("alert")).toHaveTextContent("does not open the room");
   });

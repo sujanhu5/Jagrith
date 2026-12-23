@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface LivePayout { id: number; recipient: string; amount_paise: number; status: "allowed" | "paused" | "approved" | "rejected"; reasons: { rule: string; text: string }[]; needs: number; source: string; created_ms: number; done_ms: number | null; answers: { name: string; yes: boolean; at_ms: number }[]; yours: boolean }
-export interface LiveState { now_ms: number; people: { name: string; you: boolean }[]; payouts: LivePayout[] }
+export interface LiveRules { large_amount_paise: number; new_recipient_paise: number; speed_count: number; total_paise: number }
+export interface LiveState { now_ms: number; rules: LiveRules; ruled_by: string; people: { name: string; you: boolean }[]; payouts: LivePayout[] }
 /** token: lets people answer. key: lets an app ask, and only whoever opened the room has it. */
 export interface Pass { room: string; token: string; key?: string; name: string }
 

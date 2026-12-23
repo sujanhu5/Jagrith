@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CodeView } from "../components/CodeView";
 import { PullRequest } from "../components/PullRequest";
+import { Workbench } from "../components/Workbench";
 import { RouteGraph } from "../components/RouteGraph";
 import { Button, buttonLook, PageHead, Patch, Problem, Verdict } from "../components/ui";
 import { call, sendFile } from "../lib/api";
@@ -345,6 +346,8 @@ export function CheckCode() {
       {change && <div className="wrap py-12 lg:py-16"><PullRequest /></div>}
       <div ref={top} hidden={change} className="wrap scroll-mt-16 py-12 lg:py-16" aria-busy={!!busy}>
         {error && <Problem message={error} />}
+        {!check && !change && <Workbench onReport={(next) => { setError(""); setCheck(next); setRound((n) => n + 1); setTimeout(() => top.current?.scrollIntoView?.({ block: "start" }), 0); }} />}
+        {!check && <h2 className="display mt-20 mb-8 text-[clamp(1.9rem,4vw,3rem)]">Or give it a whole project</h2>}
         {!check && <Start busy={busy} onFolder={(path) => work("Reading the folder…", () => call("/check/folder", { path }), true)}
           onZip={(file) => work("Reading the ZIP…", () => sendFile(`/check/zip?name=${encodeURIComponent(file.name)}`, file), true)}
           onGithub={(link) => work("Downloading and reading…", () => call("/check/github", { link }), true)} />}

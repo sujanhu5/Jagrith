@@ -86,7 +86,7 @@ export interface CodeFix {
 export interface Risk extends Loc { kind: "owner" | "twice"; door: string; text: string; advice: string }
 export interface CodeCheck {
   risks: Risk[];
-  id: string; name: string; kind: "folder" | "zip" | "github"; files_read: number; scan_ms: number; can_apply: boolean; applied: boolean;
+  id: string; name: string; kind: "folder" | "zip" | "github" | "text"; files_read: number; scan_ms: number; can_apply: boolean; applied: boolean;
   found: { payouts: Candidate[]; guards: Candidate[]; notes: string[]; languages: Record<string, number>; frameworks: string[]; services: string[]; problem: "" | "no_app" | "no_payout" };
   proof: { name: string; text: string; tests: number }[];
   choice: { payouts: string[]; guards: Record<string, Guard>; limit: number }; report: Report | null; doors: Door[]; fix: CodeFix | null;

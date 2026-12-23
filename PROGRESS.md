@@ -6,6 +6,8 @@
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
 - A page for each of the nine options, with a playing example, its limits and a way to try it
+- An editor in Check a project: nine small projects with changes to try, or your own code, checked again after every change
+- Logins, limits, approvals and payouts are also recognised by what the code does, not only by their names
 - Live on the hosted site: pull requests of any public GitHub project, and rooms where an app asks and people on several devices approve together
 - The GitHub check ran for real on 23 December 2026: it failed a risky pull request and marked line 68
 - The whole site can be hosted on Cloudflare's free plan: Python runs in the visitor's browser, and a small worker asks an open AI model

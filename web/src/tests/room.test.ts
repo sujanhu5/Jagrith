@@ -114,6 +114,18 @@ describe("a live room", () => {
     expect((await app(RISKY, { once: "short" })).status).toBe(422);
     expect((await app({ ...RISKY, note: "x".repeat(3000) })).status).toBe(413);
   });
+  it("follows the numbers that people set, and refuses nonsense", async () => {
+    const { app, join, say } = await opened(), a = await join("Priya"), b = await join("Ravi");
+    const mine = { large_amount_paise: 100_000, new_recipient_paise: 50_000, speed_count: 2, total_paise: 900_000 };
+    await say(a, { do: "rules", rules: mine });
+    expect(b.last).toMatchObject({ rules: mine, ruled_by: "Priya" });
+    expect(await (await app({ recipient: "Asha Traders", amount_paise: 100_000 })).json()).toMatchObject({ status: "paused", needs: 2 });
+    await app({ recipient: "Asha Traders", amount_paise: 100 });
+    expect((await (await app({ recipient: "Asha Traders", amount_paise: 100 })).json()).reasons[0].text).toBe("This is request 3 within 60 seconds. The usual most is 2.");
+    for (const bad of [null, {}, { ...mine, speed_count: 0 }, { ...mine, speed_count: 1.5 }, { ...mine, total_paise: "5" }, { ...mine, large_amount_paise: 1e18 }]) { await say(a, { do: "rules", rules: bad }); expect(a.problem).toBe("These numbers cannot be used."); a.heard = []; }
+    await say(a, { do: "answer", payout: 0, yes: true });
+    expect(a.last.rules).toMatchObject(mine);
+  });
   it("stops floods", async () => {
     const { app } = await opened();
     const all = await Promise.all(Array.from({ length: 65 }, () => app({ recipient: "Asha Traders", amount_paise: 100 })));

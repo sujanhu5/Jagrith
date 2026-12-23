@@ -1,0 +1,5 @@
+version: 1
+payouts: [{function: send_payout}]
+max_amount_paise: 5000000
+services:
+  payouts: {code: payouts}

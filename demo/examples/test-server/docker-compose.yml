@@ -1,0 +1,13 @@
+services:
+  gateway:
+    build: ./gateway
+    ports: ["8000:8000"]
+  test-server:
+    build: ./test_server
+    ports: ["8081:8000"]
+    environment:
+      PAYMENTS_URL: http://payments:8000  # was http://sandbox:8000
+  payments:
+    build: ./payments
+  sandbox:
+    build: ./sandbox

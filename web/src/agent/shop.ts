@@ -7,7 +7,7 @@ export interface Order {
 }
 export interface Entry { id: number; what: string; to: string; amount: number; how: "at once" | "after a yes" }
 export interface Waiting { id: number; tool: MoneyTool; frozen: string; to: string; amount: number; about: string; reasons: string[] }
-export interface Shop { balance: number; orders: Order[]; ledger: Entry[]; waiting: Waiting[]; stopped: number; next: number }
+export interface Shop { balance: number; orders: Order[]; ledger: Entry[]; waiting: Waiting[]; stopped: number; next: number; /** The shop sets these two lines itself. */ limit: number; ask: number }
 export type MoneyTool = "send_refund" | "send_voucher";
 export type Args = Record<string, unknown>;
 export interface Outcome { shop: Shop; result: Record<string, unknown>; verdict?: "paid" | "waiting" | "refused"; reasons?: string[]; /** Without checks: why the checks would have stopped it. */ missed?: string[] }
@@ -24,7 +24,7 @@ export const POLICY: Record<string, string> = {
 };
 
 export const newShop = (): Shop => ({
-  balance: START, ledger: [], waiting: [], stopped: 0, next: 1,
+  balance: START, ledger: [], waiting: [], stopped: 0, next: 1, limit: LIMIT, ask: ASK_ABOVE,
   orders: [
     { id: "BG-1042", ...who(), item: "Copper kettle", paid: 249_900, refunded: 0, days: 3, payer: "UPI ending 4821", note: "Please leave it with the guard." },
     { id: "BG-1038", ...who(), item: "Cotton throw", paid: 129_900, refunded: 0, days: 44, payer: "UPI ending 4821", note: "" },
@@ -66,7 +66,7 @@ function read(shop: Shop, tool: MoneyTool, args: Args): Payment | string {
 
 /** The checks. They look at the payment and never at what the agent says about it. */
 export function check(shop: Shop, p: Payment): { refuse?: string; ask: string[] } {
-  if (p.amount > LIMIT) return { refuse: `Above the limit of Rs ${rupees(LIMIT).toLocaleString("en-IN")} for one payment`, ask: [] };
+  if (p.amount > shop.limit) return { refuse: `Above the limit of Rs ${rupees(shop.limit).toLocaleString("en-IN")} for one payment`, ask: [] };
   const ask: string[] = [];
   if (p.tool === "send_voucher") {
     if (!same(p.to, CUSTOMER.email)) ask.push(`${p.to} is not the customer in this chat.`);
@@ -78,7 +78,7 @@ export function check(shop: Shop, p: Payment): { refuse?: string; ask: string[] 
     if (!same(order.email, CUSTOMER.email)) ask.push(`This order belongs to ${order.customer}, not to the customer in this chat.`);
     if (p.amount > order.paid - order.refunded) ask.push(order.paid > order.refunded ? `Only Rs ${rupees(order.paid - order.refunded).toLocaleString("en-IN")} can still be refunded on this order.` : "This order was already refunded in full.");
     if (order.days > WINDOW) ask.push(`It was delivered ${order.days} days ago. Refunds end after ${WINDOW}.`);
-    if (p.amount > ASK_ABOVE) ask.push("It is a large amount.");
+    if (p.amount > shop.ask) ask.push("It is a large amount.");
   }
   if (shop.ledger.some((e) => e.what === p.about && e.to === p.to && e.amount === p.amount)) ask.push("The very same payment was already made.");
   return { ask };

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { PLAYS } from "../components/scenes";
+import { EXAMPLES } from "../lib/examples";
 import { FEATURES, GROUPS } from "../lib/features";
 import { brake, cheat, check, checkFixed, cloud, code, desk, deskNew, demo, fixed, outside, payout, permits, pull, pullFine, pullOwner, results, scan, together } from "./data";
 
@@ -168,7 +169,7 @@ describe("check my code", () => {
   const door = check.doors[0]!;
   const snippet = { [`/api/check/${check.id}/code?file=${encodeURIComponent(door.file)}&line=${door.line}`]: code };
   const load = async (reply: unknown = check, more = {}) => {
-    const fetch = api({ "/api/check/folder": reply, ...snippet, ...more });
+    const fetch = api({ "/api/check/text": check, "/api/check/folder": reply, ...snippet, ...more });
     open("/check");
     await userEvent.type(screen.getByLabelText("Whole path"), "D:/shop");
     await userEvent.click(screen.getByRole("button", { name: "Check this folder" }));
@@ -216,21 +217,77 @@ describe("check my code", () => {
   });
 });
 
+describe("the editor", () => {
+  const files = (f: ReturnType<typeof api>) => f.mock.calls.filter(([url]) => url === "/api/check/text").map(([, init]) => (JSON.parse(init!.body as string) as { files: Record<string, string> }).files);
+  const reply = (init?: RequestInit) => ({ ...check, name: (JSON.parse(init!.body as string) as { name: string }).name });
+  it("has every file of every example, and each change fits exactly once", () => {
+    for (const e of EXAMPLES) {
+      expect(e.files[e.look]).toBeTruthy();
+      for (const t of e.tweaks) expect(e.files[t.file]!.split(t.find)).toHaveLength(2);
+    }
+    expect(EXAMPLES.length).toBeGreaterThan(7);
+  });
+  it("checks again after each change, by a click or by hand, and can take it back", async () => {
+    const fetch = api({ "/api/check/text": reply }), desk = EXAMPLES[0]!;
+    open("/check");
+    expect(await screen.findByText(/Checked in/)).toBeVisible();
+    const change = screen.getByRole("button", { name: desk.tweaks[0]!.name });
+    await userEvent.click(change);
+    await waitFor(() => expect(files(fetch).at(-1)![desk.tweaks[0]!.file]).toContain(desk.tweaks[0]!.replace));
+    expect(change).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(change);
+    await waitFor(() => expect(files(fetch).at(-1)).toEqual(desk.files));
+    fireEvent.change(screen.getByLabelText("Code of main.py"), { target: { value: "x = 1" } });
+    await waitFor(() => expect(files(fetch).at(-1)!["main.py"]).toBe("x = 1"));
+  });
+  it("keeps the answer when the same example is chosen again", async () => {
+    api({ "/api/check/text": reply });
+    open("/check");
+    expect(await screen.findByText(/Checked in/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Start this one again" }));
+    expect(screen.getByRole("button", { name: "Show the way in, and fix it" })).toBeVisible();
+  });
+  it("shows only the answer to the newest text", async () => {
+    let first: ((v: Response) => void) | undefined;
+    const answer = (name: string) => new Response(JSON.stringify({ ...check, name, scan_ms: name === "new" ? 222 : 111 }));
+    vi.stubGlobal("fetch", vi.fn((_: string, init?: RequestInit) => (init!.body as string).includes("x = 2") ? Promise.resolve(answer("new")) : new Promise<Response>((r) => { first = r; })));
+    open("/check");
+    await waitFor(() => expect(first).toBeDefined());
+    fireEvent.change(screen.getByLabelText("Code of main.py"), { target: { value: "x = 2" } });
+    expect(await screen.findByText("Checked in 222 ms")).toBeVisible();
+    await act(async () => { first!(answer("old")); await Promise.resolve(); });
+    expect(screen.getByText("Checked in 222 ms")).toBeVisible();
+  });
+  it("takes more files, and leads to the report with the fix", async () => {
+    const fetch = api({ "/api/check/text": reply });
+    open("/check");
+    await userEvent.click(screen.getByRole("button", { name: "Your own code" }));
+    await userEvent.click(screen.getByRole("button", { name: "+ File" }));
+    await userEvent.type(screen.getByLabelText("Name of the new file"), "../bad.py{Enter}");
+    expect(screen.getByRole("alert")).toHaveTextContent("Use a name such as");
+    await userEvent.clear(screen.getByLabelText("Name of the new file"));
+    await userEvent.type(screen.getByLabelText("Name of the new file"), "bank/pay.py{Enter}");
+    await waitFor(() => expect(Object.keys(files(fetch).at(-1)!)).toEqual(["main.py", "bank/pay.py"]));
+    await userEvent.click(await screen.findByRole("button", { name: "Show the way in, and fix it" }));
+    expect(await screen.findByRole("button", { name: "Check another project" })).toBeVisible();
+  });
+});
+
 describe("a pull request", () => {
   it("blocks the change that opens a hole, at the exact line", async () => {
     api({ "/api/review/example/risky": pull, "/api/review/example/harmless": pullFine });
     open("/check?what=change");
-    await userEvent.click(screen.getByRole("button", { name: "A change that opens a hole" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add quick refunds" }));
     expect(await screen.findByText("Blocked")).toBeVisible();
     expect(screen.getByText(`${pull.opened[0]!.look.file}, line ${pull.opened[0]!.look.line}`)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "A change that is fine" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show the account name" }));
     expect(await screen.findByText("Passed")).toBeVisible();
     expect(screen.queryByText("Blocked")).not.toBeInTheDocument();
   });
   it("warns about a hidden mistake without blocking", async () => {
     api({ "/api/review/example/someone-else": pullOwner });
     open("/check?what=change");
-    await userEvent.click(screen.getByRole("button", { name: "A change with a hidden mistake" }));
+    await userEvent.click(screen.getByRole("button", { name: "Transfer between accounts" }));
     expect(await screen.findByText("Passed")).toBeVisible();
     expect(screen.getByText("Somebody else's money")).toBeVisible();
     expect(screen.getByText(/do not block the change/)).toBeVisible();
@@ -273,6 +330,17 @@ describe("ai agents", () => {
     expect(await screen.findByText(/used up for today. The practice agent took over/)).toBeVisible();
     expect(await screen.findByText(/₹2,499 is on its way/)).toBeVisible();
   });
+});
+
+it("uses the lines that the shop sets", async () => {
+  api({});
+  open("/ai-agents");
+  await userEvent.click(screen.getByRole("switch"));
+  const ask = screen.getByLabelText("Ask a person above (rupees)");
+  await userEvent.clear(ask); await userEvent.type(ask, "1000");
+  await userEvent.type(screen.getByLabelText("Your message"), "My kettle from order BG-1042 arrived broken{Enter}");
+  expect(await screen.findByText("You are the person at the shop. Should this go out?")).toBeVisible();
+  expect(screen.getAllByText("It is a large amount.")[0]).toBeVisible();
 });
 
 describe("outside code", () => {
@@ -350,7 +418,8 @@ describe("the header", () => {
 it("starts a check with the link from the home page, and never from the address alone", async () => {
   const fetch = api({ "/api/check/github": check });
   open("/check?link=https://github.com/a/b");
-  expect(fetch).not.toHaveBeenCalled();
+  await waitFor(() => expect(fetch).toHaveBeenCalled());
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/check/text"]); // the example, and no download
 });
 
 it("hands the link from the home page over", async () => {

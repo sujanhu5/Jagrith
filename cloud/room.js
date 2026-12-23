@@ -6,6 +6,7 @@
 export const RULES = { large_amount_paise: 2_500_000, new_recipient_paise: 500_000, speed_count: 5, speed_window_ms: 60_000, total_paise: 10_000_000, total_window_ms: 86_400_000 };
 export const KNOWN = [["Asha Traders", 180_000], ["Kiran Print House", 420_000], ["Meera Logistics", 950_000]];
 export const MAX_PAISE = 10 ** 12;
+const BOUNDS = { large_amount_paise: [100, MAX_PAISE], new_recipient_paise: [100, MAX_PAISE], speed_count: [1, 50], total_paise: [100, MAX_PAISE] };
 const KEEP = 500, ASKS_A_MINUTE = 60, MOST_SCREENS = 20, IDLE_MS = 3 * 86_400_000;
 
 export const rupees = (paise) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -68,8 +69,21 @@ export class Room {
   }
 
   // -- the rules, the same four as in api/moneypath_api/brake.py -------------
+  /** The numbers can be changed in each room. The two lengths of time stay. */
+  rules() { return { ...RULES, ...JSON.parse(this.fact("rules") ?? "{}") }; }
+  setRules(wanted, name) {
+    const next = {};
+    for (const [key, [least, most]] of Object.entries(BOUNDS)) {
+      const value = wanted?.[key];
+      if (!Number.isSafeInteger(value) || value < least || value > most) return "These numbers cannot be used.";
+      next[key] = value;
+    }
+    this.keep("rules", JSON.stringify(next)); this.keep("ruled", name); this.keep("last", Date.now());
+    return "";
+  }
+
   reasons(recipient, amount, now) {
-    const out = [], say = (rule, text) => out.push({ rule, text });
+    const RULES = this.rules(), out = [], say = (rule, text) => out.push({ rule, text });
     if (amount >= RULES.large_amount_paise) say("large_amount", `${rupees(amount)} is at or above the large payout line of ${rupees(RULES.large_amount_paise)}.`);
     const known = this.rows("SELECT 1 AS x FROM payouts WHERE recipient = ? AND (source = 'history' OR status = 'approved' OR status = 'allowed' AND amount >= ?) LIMIT 1", recipient, RULES.new_recipient_paise).length;
     if (!known && amount >= RULES.new_recipient_paise) say("new_recipient", `${recipient} has no trusted payout history here, and ${rupees(amount)} is at or above ${rupees(RULES.new_recipient_paise)}.`);
@@ -116,7 +130,7 @@ export class Room {
   state(self) {
     const here = this.ctx.getWebSockets().map((s) => s.deserializeAttachment()).filter((a) => a?.device);
     const people = [...new Map(here.map((a) => [a.device, a.name])).entries()].map(([device, name]) => ({ name, you: device === self.device }));
-    return { now_ms: Date.now(), people, payouts: this.rows("SELECT * FROM payouts WHERE source != 'history' ORDER BY id DESC LIMIT 50").map((p) => ({ ...this.show(p),
+    return { now_ms: Date.now(), people, rules: this.rules(), ruled_by: this.fact("ruled") ?? "", payouts: this.rows("SELECT * FROM payouts WHERE source != 'history' ORDER BY id DESC LIMIT 50").map((p) => ({ ...this.show(p),
       yours: this.rows("SELECT 1 AS x FROM answers WHERE payout = ? AND device = ?", p.id, self.device).length > 0 })) };
   }
 
@@ -160,6 +174,11 @@ export class Room {
     if (said.do === "test") {
       const result = this.ask(said, said.key, "Test shop");
       if (result.detail) sorry(result.detail); else if (result.again) sorry("The same request came twice. It was recognised, and not paid twice.");
+      return this.tell();
+    }
+    if (said.do === "rules") {
+      const problem = this.setRules(said.rules, self.name);
+      if (problem) sorry(problem);
       return this.tell();
     }
     sorry("This is not something the room can do.");

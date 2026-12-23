@@ -7,6 +7,7 @@ window.matchMedia = ((query: string) => ({
   addListener() {}, removeListener() {}, dispatchEvent: () => false,
 })) as typeof window.matchMedia;
 window.scrollTo = () => {};
+Element.prototype.scrollIntoView = () => {};
 class Observer { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
 Object.assign(globalThis, { ResizeObserver: Observer, IntersectionObserver: Observer });
 

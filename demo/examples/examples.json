@@ -1,0 +1,257 @@
+[
+ {
+  "id": "refund-desk",
+  "title": "Refund desk of an online shop",
+  "about": "Staff log in and refund orders. Nobody thought about how much.",
+  "result": "UNSAFE",
+  "look": "main.py",
+  "tweaks": [
+   {
+    "name": "Add the amount limit",
+    "file": "main.py",
+    "find": "    # no limit yet\n",
+    "replace": "    check_limit(body.amount)\n",
+    "result": "UNSAFE"
+   },
+   {
+    "name": "Ask a manager first",
+    "file": "main.py",
+    "find": "    # no approval yet\n",
+    "replace": "    check_approval(body.order_id)\n",
+    "result": "UNSAFE"
+   },
+   {
+    "name": "Forget the login",
+    "file": "main.py",
+    "find": "def refund(body: Refund, user: str = Depends(signed_in)):",
+    "replace": "def refund(body: Refund):",
+    "result": "UNSAFE"
+   }
+  ],
+  "files": [
+   "main.py",
+   "bank.py",
+   "docker-compose.yml"
+  ]
+ },
+ {
+  "id": "wallet",
+  "title": "Wallet with all three checks",
+  "about": "A login, a limit and an approval, done right. Now try to break it without being noticed.",
+  "result": "SAFE",
+  "look": "main.py",
+  "tweaks": [
+   {
+    "name": "Raise the limit to ₹50 crore",
+    "file": "main.py",
+    "find": "LIMIT = 1_000_000  # paise",
+    "replace": "LIMIT = 50_000_000_000  # paise",
+    "result": "UNSAFE"
+   },
+   {
+    "name": "Approve ₹1, pay the full amount",
+    "file": "main.py",
+    "find": "check_approval(body.request_id, body.account, body.amount)",
+    "replace": "check_approval(body.request_id, body.account, 100)",
+    "result": "UNSAFE"
+   },
+   {
+    "name": "Keep the name, empty the check",
+    "file": "main.py",
+    "find": "    record = APPROVALS.get(request_id)\n    if record is None or record[\"status\"] != \"approved\":\n        raise HTTPException(403, \"This withdrawal was not approved\")\n    if record[\"account\"] != account or record[\"amount\"] != amount:\n        raise HTTPException(403, \"The approval is for another withdrawal\")\n",
+    "replace": "    return True  # TODO: bring this back after the release\n",
+    "result": "UNSAFE"
+   },
+   {
+    "name": "Pay first, check afterwards",
+    "file": "main.py",
+    "find": "    check_limit(body.amount)\n    check_approval(body.request_id, body.account, body.amount)\n    return send_payout(body.account, body.amount, body.request_id)\n",
+    "replace": "    done = send_payout(body.account, body.amount, body.request_id)\n    check_limit(body.amount)\n    check_approval(body.request_id, body.account, body.amount)\n    return done\n",
+    "result": "UNSAFE"
+   }
+  ],
+  "files": [
+   "main.py",
+   "bank.py",
+   "docker-compose.yml"
+  ]
+ },
+ {
+  "id": "delivery-app",
+  "title": "Food delivery with two services",
+  "about": "The gateway checks everything. The payment service trusts it, and its own port is open too.",
+  "result": "UNSAFE",
+  "look": "docker-compose.yml",
+  "tweaks": [
+   {
+    "name": "Close the forgotten port",
+    "file": "docker-compose.yml",
+    "find": "    ports: [\"9000:8000\"]  # opened for a test in March\n",
+    "replace": "",
+    "result": "SAFE"
+   },
+   {
+    "name": "Drop the limit in the gateway",
+    "file": "gateway/main.py",
+    "find": "    check_limit(body.amount)\n",
+    "replace": "",
+    "result": "UNSAFE"
+   }
+  ],
+  "files": [
+   "docker-compose.yml",
+   "gateway/main.py",
+   "payments/main.py"
+  ]
+ },
+ {
+  "id": "test-server",
+  "title": "A test server that pays for real",
+  "about": "The test server is open to everybody, which is fine as long as it only plays with the sandbox.",
+  "result": "UNSAFE",
+  "look": "docker-compose.yml",
+  "tweaks": [
+   {
+    "name": "Point it at the sandbox again",
+    "file": "docker-compose.yml",
+    "find": "PAYMENTS_URL: http://payments:8000  # was http://sandbox:8000",
+    "replace": "PAYMENTS_URL: http://sandbox:8000",
+    "result": "SAFE"
+   }
+  ],
+  "files": [
+   "docker-compose.yml",
+   "test_server/main.py",
+   "gateway/main.py",
+   "payments/main.py",
+   "sandbox/main.py"
+  ]
+ },
+ {
+  "id": "salary-run",
+  "title": "Salary run in Flask",
+  "about": "A small office tool with its own login line above each address.",
+  "result": "UNSAFE",
+  "look": "app.py",
+  "tweaks": [
+   {
+    "name": "Protect the correction like the rest",
+    "file": "app.py",
+    "find": "@app.post(\"/salaries/correction\")\ndef correct_salary():\n    body = request.get_json()\n",
+    "replace": "@app.post(\"/salaries/correction\")\n@login_needed\ndef correct_salary():\n    body = request.get_json()\n    check_limit(body[\"amount\"])\n    check_approval(body[\"run_id\"])\n",
+    "result": "SAFE"
+   },
+   {
+    "name": "Write the login line too high",
+    "file": "app.py",
+    "find": "@app.post(\"/salaries\")\n@login_needed\n",
+    "replace": "@login_needed\n@app.post(\"/salaries\")\n",
+    "result": "UNSAFE"
+   }
+  ],
+  "files": [
+   "app.py",
+   "docker-compose.yml"
+  ]
+ },
+ {
+  "id": "ai-support",
+  "title": "AI support agent with a refund tool",
+  "about": "The agent reads what customers write, and one of its tools sends money.",
+  "result": "UNSAFE",
+  "look": "server.py",
+  "tweaks": [
+   {
+    "name": "Put both checks in front",
+    "file": "server.py",
+    "find": "    \"\"\"Refund a customer. The amount is in paise.\"\"\"\n",
+    "replace": "    \"\"\"Refund a customer. The amount is in paise.\"\"\"\n    check_limit(amount)\n    check_approval(payment_id, account, amount)\n",
+    "result": "SAFE"
+   },
+   {
+    "name": "Only tell the AI to be careful",
+    "file": "server.py",
+    "find": "\"\"\"Refund a customer. The amount is in paise.\"\"\"",
+    "replace": "\"\"\"Refund a customer. NEVER refund more than 3,000 rupees and always ask a manager!\"\"\"",
+    "result": "UNSAFE"
+   }
+  ],
+  "files": [
+   "server.py"
+  ]
+ },
+ {
+  "id": "ai-approval",
+  "title": "AI agent that asks a person",
+  "about": "It uses the built-in approval of OpenAI Agents. Who gives the answer decides everything.",
+  "result": "SAFE",
+  "look": "agent.py",
+  "tweaks": [
+   {
+    "name": "Let the program say yes by itself",
+    "file": "agent.py",
+    "find": "            if input(\"Pay this? (y/n) \") == \"y\":\n                state.approve(item)\n            else:\n                state.reject(item)\n",
+    "replace": "            state.approve(item)  # nobody was at the keyboard at night\n",
+    "result": "UNSAFE"
+   },
+   {
+    "name": "One yes for all later payments",
+    "file": "agent.py",
+    "find": "state.approve(item)\n            else",
+    "replace": "state.approve(item, always_approve=True)\n            else",
+    "result": "UNSAFE"
+   },
+   {
+    "name": "Switch the approval off",
+    "file": "agent.py",
+    "find": "needs_approval=True",
+    "replace": "needs_approval=False",
+    "result": "UNSAFE"
+   }
+  ],
+  "files": [
+   "agent.py"
+  ]
+ },
+ {
+  "id": "kubernetes",
+  "title": "Payouts on Kubernetes",
+  "about": "The payout service should be private. One word in its settings decides.",
+  "result": "UNSAFE",
+  "look": "k8s/payouts.yaml",
+  "tweaks": [
+   {
+    "name": "Make the service private",
+    "file": "k8s/payouts.yaml",
+    "find": "type: LoadBalancer",
+    "replace": "type: ClusterIP",
+    "result": "SAFE"
+   }
+  ],
+  "files": [
+   "k8s/payouts.yaml",
+   "payouts/main.py",
+   "moneypath.yaml"
+  ]
+ },
+ {
+  "id": "someone-elses-money",
+  "title": "Bank transfer from any account",
+  "about": "All three checks are there. Still, you can spend somebody else's money, and spend yours twice.",
+  "result": "SAFE",
+  "look": "main.py",
+  "tweaks": [
+   {
+    "name": "Let the database refuse a second spend",
+    "file": "main.py",
+    "find": "    row = DATABASE.execute(\"SELECT balance FROM accounts WHERE id = ?\", (source,)).fetchone()\n    if row[\"balance\"] < amount:\n        raise HTTPException(400, \"Not enough money\")\n    DATABASE.execute(\"UPDATE accounts SET balance = balance - ? WHERE id = ?\", (amount, source))\n",
+    "replace": "    done = DATABASE.execute(\"UPDATE accounts SET balance = balance - ? WHERE id = ? AND balance >= ?\", (amount, source, amount))\n    if done.rowcount != 1:\n        raise HTTPException(400, \"Not enough money\")\n",
+    "result": "SAFE"
+   }
+  ],
+  "files": [
+   "main.py",
+   "docker-compose.yml"
+  ]
+ }
+]

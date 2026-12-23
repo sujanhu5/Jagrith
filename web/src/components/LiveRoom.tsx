@@ -1,15 +1,22 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type FormEvent } from "react";
-import { invited, inviteLink, newKey, openRoom, savedPass, savePass, useRoom, type LivePayout, type Pass } from "../lib/live";
-import { rupees } from "../lib/format";
+import { invited, inviteLink, newKey, openRoom, savedPass, savePass, useRoom, type LivePayout, type LiveRules, type Pass } from "../lib/live";
+import { rupees, toPaise } from "../lib/format";
 import { ago, useNow } from "../lib/time";
 import { Button, Problem } from "./ui";
 
 const LOOK = { allowed: "bg-go text-white", approved: "bg-go text-white", paused: "bg-gold text-ink", rejected: "bg-stop text-white" };
 const WORD = { allowed: "Allowed", approved: "Approved", paused: "Waiting for a person", rejected: "Rejected" };
-const TESTS: [string, string, [string, number, number]][] = [
-  ["Everyday payout", "₹1,800 to a known name", ["Asha Traders", 180_000, 1]], ["Someone new", "₹9,000 to a new name", ["Quick Cash Desk", 900_000, 1]],
-  ["Large payout", "₹32,000, needs two people", ["Meera Logistics", 3_200_000, 1]], ["A thief in a hurry", "8 payouts at the same moment", ["Kiran Print House", 120_000, 8]]];
+type Test = [recipient: string, amount_paise: number, sameKey?: string];
+const TESTS: [string, string, Test[]][] = [
+  ["Everyday payout", "₹1,800 to a known name", [["Asha Traders", 180_000]]],
+  ["Someone new", "₹9,000 to a new name", [["Quick Cash Desk", 900_000]]],
+  ["Large payout", "₹32,000, needs two people", [["Meera Logistics", 3_200_000]]],
+  ["A thief in a hurry", "8 payouts at the same moment", Array.from({ length: 8 }, (): Test => ["Kiran Print House", 120_000])],
+  ["A small test, then the real thing", "₹10 and then ₹7,500 to the same new name", [["Nova Exports", 1_000], ["Nova Exports", 750_000]]],
+  ["The same request twice", "A nervous double click", [["Asha Traders", 50_000, "a"], ["Asha Traders", 50_000, "a"]]],
+  ["Salary day", "₹4,000 each to five people", ["Anil", "Bina", "Chitra", "Dev", "Esha"].map((n): Test => [n, 400_000])],
+  ["A decimal gone wrong", "₹1,80,000 in place of ₹1,800", [["Asha Traders", 18_000_000]]]];
 
 function Copy({ text, label }: { text: string; label: string }) {
   const [said, setSaid] = useState("");
@@ -50,6 +57,38 @@ function Connect({ pass }: { pass: Pass }) {
       <pre className="code mt-3 max-h-80 overflow-auto rounded-2xl bg-ink p-4 text-mist" tabIndex={0} aria-label={`${tab} example`}>{text}</pre>
       <div className="mt-3 mb-2"><Copy text={text} label="Copy" /></div>
     </details>
+  );
+}
+
+const field = "mt-1 min-h-11 w-full rounded-xl border border-quiet/60 bg-white px-4";
+
+function Own({ live, onSend }: { live: boolean; onSend: (to: string, paise: number) => void }) {
+  const [to, setTo] = useState(""), [amount, setAmount] = useState("");
+  const paise = toPaise(amount);
+  return (
+    <form className="glass mt-6 p-5" onSubmit={(e) => { e.preventDefault(); if (paise !== null && to.trim() && live) { onSend(to.trim(), paise); setAmount(""); } }}>
+      <h2 className="heading text-xl">Send your own</h2>
+      <label className="mt-3 block font-semibold" htmlFor="own-to">Who gets it</label><input id="own-to" className={field} value={to} maxLength={80} autoComplete="off" onChange={(e) => setTo(e.target.value)} placeholder="Any made-up name" />
+      <label className="mt-3 block font-semibold" htmlFor="own-amount">Amount in rupees</label><input id="own-amount" className={`nums ${field}`} value={amount} inputMode="decimal" autoComplete="off" onChange={(e) => setAmount(e.target.value)} placeholder="4,999" />
+      <Button type="submit" className="mt-4 w-full" disabled={!live || paise === null || !to.trim()}>Ask to pay</Button>
+    </form>
+  );
+}
+
+const LINES: [keyof LiveRules, string, string][] = [
+  ["large_amount_paise", "Two people from", "rupees"], ["new_recipient_paise", "Ask about a new name from", "rupees"], ["speed_count", "Most payments in a minute", ""], ["total_paise", "Most in a day", "rupees"]];
+function Rules({ rules, by, live, onSave }: { rules: LiveRules; by: string; live: boolean; onSave: (r: LiveRules) => void }) {
+  const [text, setText] = useState(() => Object.fromEntries(LINES.map(([k, , unit]) => [k, (unit ? rules[k] / 100 : rules[k]).toLocaleString("en-IN")])) as Record<keyof LiveRules, string>);
+  const read = (k: keyof LiveRules, unit: string) => unit ? toPaise(text[k]) : /^\d{1,2}$/.test(text[k].trim()) && +text[k] >= 1 && +text[k] <= 50 ? +text[k] : null;
+  const next = Object.fromEntries(LINES.map(([k, , unit]) => [k, read(k, unit)])) as Record<keyof LiveRules, number | null>;
+  const fine = LINES.every(([k]) => next[k] !== null), changed = LINES.some(([k]) => next[k] !== rules[k]);
+  return (
+    <details className="glass mt-6 px-5 py-3"><summary className="heading flex min-h-11 items-center text-xl">Your rules</summary>
+      <form onSubmit={(e) => { e.preventDefault(); if (fine && changed) onSave(next as LiveRules); }}>
+        <p className="mt-1 text-quiet">They count for everybody in this room, from the next payment on.{by && ` Last changed by ${by}.`}</p>
+        {LINES.map(([k, label, unit]) => <div key={k}><label className="mt-3 block font-semibold" htmlFor={k}>{label}{unit && ` (${unit})`}</label><input id={k} className={`nums ${field}`} value={text[k]} inputMode="decimal" autoComplete="off" aria-invalid={next[k] === null} onChange={(e) => setText({ ...text, [k]: e.target.value })} /></div>)}
+        <Button type="submit" className="mt-4 mb-2 w-full" disabled={!live || !fine || !changed}>Use these rules</Button>
+      </form></details>
   );
 }
 
@@ -99,11 +138,13 @@ function Inside({ pass, onLeave }: { pass: Pass; onLeave: () => void }) {
         </section>
         <section className="mt-6">
           <h2 className="heading text-2xl">Send a test</h2>
-          <div className="mt-2">{TESTS.map(([name, text, [recipient, amount_paise, times]]) => (
-            <button key={name} type="button" disabled={line !== "live"} onClick={() => { for (let i = 0; i < times; i++) say({ do: "test", key: newKey(), recipient, amount_paise }); }}
-              className="group flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl px-4 py-3 text-left transition-colors hover:bg-white disabled:opacity-60">
+          <div className="mt-2">{TESTS.map(([name, text, list]) => (
+            <button key={name} type="button" disabled={line !== "live"} onClick={() => { const once = newKey(); list.forEach(([recipient, amount_paise, same]) => say({ do: "test", key: same ? `${once}-${same}` : newKey(), recipient, amount_paise })); }}
+              className="group flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-4 py-2 text-left transition-colors hover:bg-white disabled:opacity-60">
               <span><span className="block font-semibold">{name}</span><span className="text-[0.95rem] text-quiet">{text}</span></span><span aria-hidden="true" className="font-semibold transition-transform group-hover:translate-x-1">Send</span></button>))}</div>
         </section>
+        <Own live={line === "live"} onSend={(recipient, amount_paise) => say({ do: "test", key: newKey(), recipient, amount_paise })} />
+        {state && <Rules key={JSON.stringify(state.rules)} rules={state.rules} by={state.ruled_by} live={line === "live"} onSave={(rules) => say({ do: "rules", rules })} />}
         <Connect pass={pass} />
         <button type="button" onClick={onLeave} className="mt-6 min-h-11 px-4 text-quiet underline underline-offset-4">Leave this room</button>
       </div>

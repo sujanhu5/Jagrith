@@ -61,7 +61,8 @@ const { loadPyodide } = await import(pathToFileURL(join(core, "pyodide.mjs")).hr
 const ask = await startPython(await loadPyodide({ packageCacheDir: cache }), app);
 const ready = join(site, "ready");
 mkdirSync(ready);
-for (const path of ["/results", "/outside", "/demo?system=compose", "/demo?system=cloud"]) {
+const EXAMPLES = ["risky", "lost-login", "raised-limit", "late-check", "someone-else", "harmless"];
+for (const path of ["/results", "/outside", "/demo?system=compose", "/demo?system=cloud", "/permits", ...EXAMPLES.map((n) => `/review/example/${n}`)]) {
   const reply = await ask("GET", `/api${path}`, {}, new Uint8Array());
   if (reply.status !== 200) throw new Error(`${path} answered ${reply.status}`);
   writeFileSync(join(ready, `${path.slice(1).replace(/\W+/g, "-")}.json`), reply.body);

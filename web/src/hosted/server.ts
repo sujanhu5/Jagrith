@@ -3,7 +3,8 @@ import { askGithub, pullOf, type Pull } from "../lib/github";
 
 export const HOSTED = import.meta.env.VITE_HOSTED === "1";
 /** Answers that never change. They let the first page open before Python has loaded. */
-export const READY = ["/results", "/outside", "/demo?system=compose", "/demo?system=cloud"];
+export const READY = ["/results", "/outside", "/demo?system=compose", "/demo?system=cloud", "/permits",
+  ...["risky", "lost-login", "raised-limit", "late-check", "someone-else", "harmless"].map((n) => `/review/example/${n}`)];
 const fileOf = (path: string) => `/ready/${path.replace(/^\//, "").replace(/\W+/g, "-")}.json`;
 
 type Waiting = { done: (r: Response) => void; fail: (e: Error) => void };

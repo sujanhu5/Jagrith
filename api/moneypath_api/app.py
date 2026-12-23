@@ -61,6 +61,11 @@ class LinkIn(Strict):
     link: Annotated[str, Field(min_length=1, max_length=400)]
 
 
+class TextIn(Strict):
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    files: Annotated[dict[Annotated[str, Field(max_length=120)], Annotated[str, Field(max_length=200_000)]], Field(min_length=1, max_length=40)]
+
+
 class ChoiceIn(Strict):
     payouts: Annotated[list[Function], Field(min_length=1, max_length=100)]
     guards: Annotated[dict[Function, Literal["authentication", "amount_limit", "approval"]], Field(max_length=100)]
@@ -213,6 +218,10 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     def check_github(body: LinkIn) -> dict:
         return checks.from_github(body.link).to_dict()
 
+    @app.post("/api/check/text", dependencies=own)
+    def check_text(body: TextIn) -> dict:
+        return checks.from_text(body.files, body.name).to_dict()
+
     @app.post("/api/check/zip", dependencies=own)
     async def check_zip(request: Request, name: Annotated[str, Field(max_length=200)] = "Uploaded project") -> dict:
         data = bytearray()
@@ -240,7 +249,7 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
         return await run_in_threadpool(pulls.from_zips, bytes(data[:first]), bytes(data[first:]), name, title)
 
     @app.get("/api/review/example/{name}")
-    def review_example(name: Literal["risky", "harmless", "someone-else"]) -> dict:
+    def review_example(name: Literal["risky", "lost-login", "raised-limit", "late-check", "someone-else", "harmless"]) -> dict:
         return pulls.example(root / "demo" / "pull-request", name)
 
     @app.get("/api/check/{check_id}")

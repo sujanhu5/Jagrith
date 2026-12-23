@@ -98,3 +98,6 @@ Each entry: what was chosen, and why.
 94. **A room needs no account.** Its link is the key. That is fine for trying and not for real money, and the page says so.
 95. **A missing script gets "not found", never the home page.** While a new version went online, browsers could keep the home page as a script for a year, and showed a blank page. A page that notices a missing script now loads it freshly and starts again.
 96. **An address counts together with its file when two versions are compared.** Before, an open address in one service hid the same new address in another, and the change passed.
+97. **Checks and payouts are proposed by what the code does, not only by their names.** A login called `signed_in` and a payout called `send_salary` were missed before, so correct code was called UNSAFE and one open address SAFE. The engine still reads every proposed check and has to confirm it.
+98. **The examples are real files with promised answers.** They live in `demo/examples`, and a test runs each one, and each change that the page offers.
+99. **More to do on each page, and no page fewer.** A smaller site with four tools was tried on 23 December 2026. The owner preferred all nine options, with the new examples added to them. The trial is kept in the branch `smaller-site`.
