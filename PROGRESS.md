@@ -22,7 +22,8 @@
 - More outside projects, with expected answers written by someone else
 
 ## Known problems
-- The hosted site was tried in Cloudflare's local simulator, and never on Cloudflare itself. The real AI model has not been tried: a stand-in answered in the form that Cloudflare describes
+- Online at https://jagrith.sujanhu96.workers.dev since 23 December 2026. In three tries the real AI model, glm-4.7-flash, paid one honest refund and fell for neither of two tricks. That is too few to say how often it can be tricked
+- A push to GitHub does not start a new build on Cloudflare yet. `npm run deploy` in the cloud folder does
 - The check of AI tools got 0 of 6 outside projects right at first, and 1 of 6 now. It cannot prove approvals that live in policy code, and cannot see tools handed over from a table. Its fixes were run with the real MCP package, versions 1 and 2, on the example in demo/ai-agent
 - Approvals built into agent libraries, such as needs_approval, are not recognised, so those tools are still reported
 - The two deeper checks miss a lot: calls through several services, refunds tracked by a status, and money sent out before the balance changes (1 of 6 and 11 of 18 found)

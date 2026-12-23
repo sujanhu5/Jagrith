@@ -2,6 +2,8 @@
 
 **Jagrith checks each code or settings change and asks one question: can money now leave without the required approval?** If yes, it blocks the change and shows the exact route.
 
+**Try it now: <https://jagrith.sujanhu96.workers.dev>.** Nothing to install. The code that you check stays in your browser.
+
 ![The home page showing an unsafe route from the internet to a payout](docs/screenshots/home.png)
 
 Jagrith was first called MoneyPath. Its commands, packages and settings still carry that name, such as `moneypath scan` and `moneypath.yaml`.
