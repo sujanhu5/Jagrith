@@ -17,6 +17,7 @@ dev = ["moneypath[api]", "pytest>=8"]
 
 [project.scripts]
 moneypath = "moneypath.cli:entry"
+moneypath-review = "moneypath_check.cli:entry"
 moneypath-api = "moneypath_api.app:serve"
 
 [tool.setuptools]

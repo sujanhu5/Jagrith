@@ -5669,5 +5669,99 @@
    "    return reply.json()",
    ""
   ]
+ },
+ "pull": {
+  "verdict": "blocked",
+  "opened": [
+   {
+    "service": "quickpay",
+    "address": "POST /refund/quick",
+    "path": "/refund/quick",
+    "file": "main.py",
+    "line": 68,
+    "ids": [
+     "endpoint:quickpay POST /refund/quick"
+    ],
+    "services": [
+     "quickpay"
+    ],
+    "status": "UNSAFE",
+    "missing": [
+     "authentication",
+     "amount_limit",
+     "approval"
+    ],
+    "unconfirmed": [],
+    "pays": [
+     "send_payout"
+    ],
+    "why": "",
+    "steps": [
+     "A stranger on the internet starts here.",
+     "quickpay is open to the internet.",
+     "It answers POST /refund/quick.",
+     "send_payout runs, and money leaves."
+    ],
+    "look": {
+     "file": "main.py",
+     "line": 68
+    },
+    "is_new": true,
+    "lost": [
+     "authentication",
+     "amount_limit",
+     "approval"
+    ],
+    "says": "is new and can move money without login, amount limit or approval.",
+    "code": {
+     "file": "main.py",
+     "line": 68,
+     "first": 64,
+     "lines": [
+      "    send_payout(body.account, body.amount)",
+      "    return {\"ok\": True}",
+      "",
+      "",
+      "@app.post(\"/refund/quick\")",
+      "def quick_refund(body: Money):",
+      "    \"\"\"Support asked for faster refunds.\"\"\"",
+      "    send_payout(body.account, body.amount)",
+      "    return {\"ok\": True}"
+     ]
+    }
+   }
+  ],
+  "existing": [],
+  "closed": [],
+  "unread": [],
+  "notes": [],
+  "changed": [
+   "main.py"
+  ],
+  "patch": "--- a/main.py\n+++ b/main.py\n@@ -2,4 +2,5 @@\n from fastapi import Depends, FastAPI, Header, HTTPException\n from pydantic import BaseModel\n+from moneypath_guards import moneypath_amount_limit, moneypath_approval\n \n app = FastAPI()\n@@ -66,5 +67,5 @@\n \n \n-@app.post(\"/refund/quick\")\n+@app.post(\"/refund/quick\", dependencies=[Depends(get_current_user), Depends(moneypath_amount_limit), Depends(moneypath_approval)])\n def quick_refund(body: Money):\n     \"\"\"Support asked for faster refunds.\"\"\"\n--- /dev/null\n+++ b/moneypath_guards.py\n@@ -0,0 +1,100 @@\n+\"\"\"Payment checks added by MoneyPath.\n+\n+They refuse every payment until these are set in the environment (32 characters or more):\n+  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver\n+\n+The approver signs one exact request, for ten minutes and one use:\n+  python moneypath_guards.py POST /address body.json\n+\"\"\"\n+import hashlib\n+import hmac\n+import json\n+import os\n+import sqlite3\n+import sys\n+import time\n+import uuid\n+from decimal import Decimal, InvalidOperation\n+\n+from fastapi import HTTPException, Request\n+\n+\n+def _key(name: str) -> bytes:\n+    value = os.environ.get(name, \"\")\n+    if len(value) < 32:\n+        raise HTTPException(503, f\"{name} is not set, so this payment is refused\")\n+    return value.encode()\n+\n+\n+LARGEST_AMOUNT = 5000000  # in the same units as the amounts this project receives\n+\n+\n+def _number(value: object) -> Decimal:\n+    try:\n+        number = Decimal(str(value))\n+    except InvalidOperation:\n+        raise HTTPException(422, \"The amount is missing or is not a number\") from None\n+    if isinstance(value, bool) or not number.is_finite() or number <= 0:\n+        raise HTTPException(422, \"The amount must be above zero\")\n+    return number\n+\n+\n+async def _body(request: Request) -> dict:\n+    try:\n+        data = json.loads(await request.body())\n+    except ValueError:\n+        raise HTTPException(422, \"The request body is not JSON\") from None\n+    if not isinstance(data, dict):\n+        raise HTTPException(422, \"The request body must be an object\")\n+    return data\n+\n+\n+async def moneypath_amount_limit(request: Request) -> None:\n+    \"\"\"Refuses more than LARGEST_AMOUNT. Reads amount from the request body.\"\"\"\n+    amount = _number((await _body(request)).get(\"amount\"))\n+    if amount > LARGEST_AMOUNT:\n+        raise HTTPException(422, \"The amount is above the limit\")\n+\n+\n+def _sign(method: str, address: str, body: bytes, number: str, expires: str) -> str:\n+    exact = \"\\n\".join([method, address, hashlib.sha256(body).hexdigest(), number, expires])\n+    return hmac.new(_key(\"MONEYPATH_APPROVAL_KEY\"), exact.encode(), hashlib.sha256).hexdigest()\n+\n+\n+def _use_once(number: str) -> None:\n+    \"\"\"An approval works one time. The database refuses the same number twice, even at the same moment.\"\"\"\n+    store = sqlite3.connect(os.environ.get(\"MONEYPATH_APPROVAL_DB\", \"moneypath_approvals.db\"), timeout=10)\n+    try:\n+        with store:\n+            store.execute(\"CREATE TABLE IF NOT EXISTS used (number TEXT PRIMARY KEY)\")\n+            store.execute(\"INSERT INTO used VALUES (?)\", (number,))\n+    except sqlite3.IntegrityError:\n+        raise HTTPException(409, \"This approval was already used\") from None\n+    finally:\n+        store.close()\n+\n+\n+async def moneypath_approval(request: Request) -> None:\n+    \"\"\"Refuses unless X-Approval was signed for exactly this address and body, is recent, and is unused.\"\"\"\n+    given = request.headers.get(\"X-Approval\", \"\")\n+    if given.count(\".\") != 2:\n+        raise HTTPException(403, \"This payment has not been approved\")\n+    number, expires, signature = given.split(\".\")\n+    address = request.url.path + (f\"?{request.url.query}\" if request.url.query else \"\")\n+    wanted = _sign(request.method, address, await request.body(), number, expires)\n+    if not hmac.compare_digest(signature.encode(), wanted.encode()):\n+        raise HTTPException(403, \"This approval is not for this payment\")\n+    if not expires.isdigit() or int(expires) < time.time():\n+        raise HTTPException(403, \"This approval has expired\")\n+    _use_once(number)\n+\n+\n+if __name__ == \"__main__\":  # the approver runs this, on a computer that holds the key\n+    if len(sys.argv) not in (3, 4):\n+        raise SystemExit(\"Use: python moneypath_guards.py METHOD /address [body.json]\")\n+    content = b\"\"\n+    if len(sys.argv) == 4:\n+        with open(sys.argv[3], \"rb\") as file:\n+            content = file.read()\n+    fresh, until = uuid.uuid4().hex, str(int(time.time()) + 600)\n+    print(f\"X-Approval: {fresh}.{until}.{_sign(sys.argv[1].upper(), sys.argv[2], content, fresh, until)}\")\n",
+  "fixed": true,
+  "ways": 2,
+  "name": "quickpay (made up)",
+  "title": "Add quick refunds",
+  "headline": "This change opens a way to move money",
+  "comment": "<!-- moneypath-review -->\n## This change opens a way to move money\n\n**`POST /refund/quick` is new and can move money without login, amount limit or approval.**\n\nLook at `main.py, line 68`.\n\n1. A stranger on the internet starts here.\n2. quickpay is open to the internet.\n3. It answers POST /refund/quick.\n4. send\\_payout runs, and money leaves.\n\n<details><summary>Suggested fix</summary>\n\nA new scan found these addresses closed after it. The new checks refuse every payment until their keys are set.\n\n```diff\n--- a/main.py\n+++ b/main.py\n@@ -2,4 +2,5 @@\n from fastapi import Depends, FastAPI, Header, HTTPException\n from pydantic import BaseModel\n+from moneypath_guards import moneypath_amount_limit, moneypath_approval\n \n app = FastAPI()\n@@ -66,5 +67,5 @@\n \n \n-@app.post(\"/refund/quick\")\n+@app.post(\"/refund/quick\", dependencies=[Depends(get_current_user), Depends(moneypath_amount_limit), Depends(moneypath_approval)])\n def quick_refund(body: Money):\n     \"\"\"Support asked for faster refunds.\"\"\"\n```\n\nIt also adds `moneypath_guards.py`. Open this pull request in MoneyPath to get the whole fix.\n\n</details>\n\n<sub>Changed files: 1. Addresses that reach money: 2. MoneyPath reads code and never runs it.</sub>\n"
+ },
+ "pullFine": {
+  "verdict": "passed",
+  "opened": [],
+  "existing": [],
+  "closed": [],
+  "unread": [],
+  "notes": [],
+  "changed": [
+   "main.py"
+  ],
+  "patch": "",
+  "fixed": false,
+  "ways": 1,
+  "name": "quickpay (made up)",
+  "title": "Show the account name with the balance",
+  "headline": "This change opens no new way to move money",
+  "comment": "<!-- moneypath-review -->\n## This change opens no new way to move money\n\n<sub>Changed files: 1. Addresses that reach money: 1. MoneyPath reads code and never runs it.</sub>\n"
  }
 }

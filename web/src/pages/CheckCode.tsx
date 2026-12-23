@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CodeView } from "../components/CodeView";
+import { PullRequest } from "../components/PullRequest";
 import { RouteGraph } from "../components/RouteGraph";
 import { Button, buttonLook, PageHead, Patch, Problem, Verdict } from "../components/ui";
 import { call, sendFile } from "../lib/api";
@@ -248,6 +250,8 @@ function NoAnswer({ check, children }: { check: CodeCheck; children?: ReactNode 
 }
 
 export function CheckCode() {
+  const [params, setParams] = useSearchParams();
+  const change = params.get("what") === "change";
   const [check, setCheck] = useState<CodeCheck | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -272,8 +276,15 @@ export function CheckCode() {
   const { report } = check ?? {};
   return (
     <>
-      <PageHead title="Check your own code."><p>Give MoneyPath a real project. It finds the functions that move money, shows every public address that reaches them, and writes the missing checks. Your code is only read, never run, and it stays on this computer.</p></PageHead>
-      <div ref={top} className="wrap scroll-mt-16 py-12 lg:py-16" aria-busy={!!busy}>
+      <PageHead title="Check your own code."><p>Give MoneyPath a real project. It finds the functions that move money, shows every public address that reaches them, and writes the missing checks. Your code is only read, never run, and it stays on this computer.</p>
+        <div role="group" aria-label="What to check" className="mt-7 flex flex-wrap gap-2">
+          {([[false, "A whole project"], [true, "A pull request"]] as const).map(([id, name]) => (
+            <button key={name} type="button" aria-pressed={id === change} onClick={() => setParams(id ? { what: "change" } : {}, { replace: true })}
+              className={`min-h-11 border px-4 font-semibold transition-colors ${id === change ? "border-gold bg-gold text-ink" : "border-mist text-white hover:border-gold hover:text-gold"}`}>{name}</button>))}
+        </div>
+      </PageHead>
+      {change && <div className="wrap py-12 lg:py-16"><PullRequest /></div>}
+      <div ref={top} hidden={change} className="wrap scroll-mt-16 py-12 lg:py-16" aria-busy={!!busy}>
         {error && <Problem message={error} />}
         {!check && <Start busy={busy} onFolder={(path) => work("Reading the folder…", () => call("/check/folder", { path }), true)}
           onZip={(file) => work("Reading the ZIP…", () => sendFile(`/check/zip?name=${encodeURIComponent(file.name)}`, file), true)}

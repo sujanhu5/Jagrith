@@ -1,6 +1,6 @@
-# Blocks a pull request that opens an unapproved route to a payout.
+# Blocks a pull request that opens a new way to move money.
 #
-# Safety: the checker is installed from the BASE branch, so a pull request cannot change the tool that
+# Safety: the checker is taken from the BASE branch, so a pull request cannot change the tool that
 # judges it. Pull request files are only read as text and are never run. No secrets are used, the token
 # can only read, and `pull_request` (not `pull_request_target`) is used on purpose.
 name: MoneyPath
@@ -16,42 +16,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  routes:
-    name: Routes to money
+  money:
+    name: Ways to money
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        project: [demo/paynest-safe, demo/paynest-cloud] # the projects to check
-    env:
-      PROJECT_PATH: ${{ matrix.project }}
+        project: [demo/paynest-safe, demo/paynest-cloud, demo/pull-request/before] # the projects to check
     steps:
-      - name: Get the base branch
+      - name: Get the checker from the base branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
           persist-credentials: false
-      - name: Get the result of merging the pull request
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Review
+        uses: ./base
         with:
-          path: change
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-      - name: Install MoneyPath from the base branch
-        run: python -m pip install ./base
-      - name: Compare
-        shell: bash
-        run: |
-          set +e
-          moneypath diff "base/$PROJECT_PATH" "change/$PROJECT_PATH" --format markdown > route.md 2> error.txt
-          code=$?
-          if [ "$code" -ge 2 ]; then
-            { echo "## MoneyPath"; echo; echo "The check could not run, so it fails."; echo; sed 's/^/    /' error.txt; } > route.md
-          fi
-          cat route.md >> "$GITHUB_STEP_SUMMARY"
-          cat route.md
-          exit "$code"
+          path: ${{ matrix.project }}

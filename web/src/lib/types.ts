@@ -86,3 +86,13 @@ export interface CodeCheck {
   choice: { payouts: string[]; guards: Record<string, Guard>; limit: number }; report: Report | null; doors: Door[]; fix: CodeFix | null;
 }
 export interface Snippet { file: string; line: number; first: number; lines: string[] }
+
+export interface OpenedDoor {
+  address: string; status: Status; missing: Guard[]; unconfirmed: Guard[]; lost: Guard[]; is_new: boolean; steps: string[]; why: string;
+  look: Loc; says: string; code: Snippet;
+}
+export interface PullReview {
+  name: string; title: string; headline: string; verdict: "blocked" | "passed" | "not_checked"; opened: OpenedDoor[];
+  existing: { address: string; missing: Guard[]; unconfirmed: Guard[] }[]; closed: string[]; unread: ({ message: string } & Loc)[];
+  notes: string[]; changed: string[]; patch: string; fixed: boolean; ways: number; comment: string;
+}

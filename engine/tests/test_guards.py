@@ -202,3 +202,17 @@ def test_async_guard_without_await_never_runs(tmp_path):
     assert check(tmp_path / "a", USER + AMOUNT + guard + PAY).status == "UNSAFE"
     awaited = PAY.replace("def pay", "async def pay").replace("    require_approval(", "    await require_approval(")
     assert check(tmp_path / "b", USER + AMOUNT + guard + awaited).status == "SAFE"
+
+
+def test_a_check_that_returns_itself_ends(tmp_path):
+    """Found in a real project: the engine followed `return check(...)` for ever."""
+    code = USER + AMOUNT + """
+def is_approved(payout_id, tries=3):
+    if tries == 0:
+        return APPROVALS.get(payout_id) == "approved"
+    return is_approved(payout_id, tries - 1)
+def require_approval(payout_id):
+    if not is_approved(payout_id):
+        raise HTTPException(403)
+""" + PAY
+    assert check(tmp_path, code).status == "UNKNOWN"

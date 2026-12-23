@@ -73,6 +73,8 @@ class GuardReader:
     def __init__(self, code: Code, max_amount: int, claims: dict[str, str]):
         self.code, self.max_amount, self.claims = code, max_amount, claims
         self._stack: list[str] = []
+        self._proving: list[str] = []
+        self._answers: dict[tuple, tuple] = {}
 
     # -- where does a value come from? ------------------------------------
     def origins(self, node: ast.expr | None, frame: Frame) -> frozenset[str]:
@@ -364,7 +366,13 @@ class GuardReader:
     # -- whole functions --------------------------------------------------
     def returns(self, kind: str, func: Func, outcome: bool, call: ast.Call | None, caller: Frame | None) -> Verdict:
         """If func gives back a true (or false) value, is the guard's condition proven?"""
-        return self._only_declared(self._returns(kind, func, outcome, call, caller), func)
+        if func.id in self._proving or len(self._proving) > 20:  # return check(...) inside check itself
+            return Verdict(MAYBE, "the check calls itself", func.loc)
+        self._proving.append(func.id)
+        try:
+            return self._only_declared(self._returns(kind, func, outcome, call, caller), func)
+        finally:
+            self._proving.pop()
 
     @staticmethod
     def _only_declared(verdict: Verdict, func: Func) -> Verdict:
@@ -415,15 +423,23 @@ class GuardReader:
     def _exits(self, kind, func, call, caller):
         if func.id in self._stack or len(self._stack) > 20:
             return None
+        frame = self.frame(func, call, caller)
+        # The same helper is often judged again with the same knowledge, so remember the answer.
+        key = (kind, func.id, id(func.node), id(func.owner), id(call), tuple(self._stack), tuple(self._proving), _known(frame))
+        mark, alive = len(frame.scope.used), (call, func, list(frame.scope.local.values()))
+        if key in self._answers:
+            exits, used, _ = self._answers[key]
+            frame.scope.used.extend(used)
+            return exits
         self._stack.append(func.id)
         try:
-            frame = self.frame(func, call, caller)
             start = Verdict(NO, "it can finish without refusing anything", func.loc)
             start = self._depends(kind, func, frame, start)
             exits: list = []
             end = self._walk(kind, func.node.body, frame, start, exits)
             if end is not None:
                 exits.append((end[0], None, end[1], Loc(func.module.file, func.node.body[-1].lineno)))
+            self._answers[key] = exits, frame.scope.used[mark:], alive  # kept, so that no id is given to something else
             return exits
         finally:
             self._stack.pop()
@@ -592,6 +608,19 @@ class GuardReader:
                 if other.aliases.get(name) is not out.aliases[name]:
                     del out.aliases[name]
         return out
+
+
+def _known(frame: Frame) -> tuple:
+    """Everything a function's answer can depend on when it starts, in a form that can be compared."""
+    def plain(value: object) -> object:
+        if isinstance(value, (tuple, list)):
+            return tuple(plain(v) for v in value)
+        if isinstance(value, dict):
+            return tuple((plain(k), plain(v)) for k, v in value.items())
+        return (type(value).__name__, value) if isinstance(value, (str, int, float, bool, type(None))) else id(value)
+
+    return (tuple((k, plain(v)) for k, v in frame.scope.local.items()), tuple(frame.origins.items()),
+            tuple(frame.amounts.items()), tuple(frame.terms.items()), tuple(frame.models.items()))
 
 
 def swallows(stmt: ast.With | ast.AsyncWith, scope: Scope) -> bool:

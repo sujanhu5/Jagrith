@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { brake, cheat, check, checkFixed, cloud, code, demo, fixed, outside, payout, permits, results, scan, together } from "./data";
+import { brake, cheat, check, checkFixed, cloud, code, demo, fixed, outside, payout, permits, pull, pullFine, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
 function api(answers: Record<string, Answer>) {
@@ -172,6 +172,28 @@ describe("check my code", () => {
     await load(() => undefined);
     expect(await screen.findByRole("alert")).toHaveTextContent("Not here");
     expect(screen.getByLabelText("Whole path")).toBeVisible();
+  });
+});
+
+describe("a pull request", () => {
+  it("blocks the change that opens a hole, at the exact line", async () => {
+    api({ "/api/review/example/risky": pull, "/api/review/example/harmless": pullFine });
+    open("/check?what=change");
+    await userEvent.click(screen.getByRole("button", { name: "A change that opens a hole" }));
+    expect(await screen.findByText("Blocked")).toBeVisible();
+    expect(screen.getByText(`${pull.opened[0]!.look.file}, line ${pull.opened[0]!.look.line}`)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "A change that is fine" }));
+    expect(await screen.findByText("Passed")).toBeVisible();
+    expect(screen.queryByText("Blocked")).not.toBeInTheDocument();
+  });
+  it("sends a link and shows GitHub's problem in plain words", async () => {
+    const fetch = api({});
+    open("/check");
+    await userEvent.click(screen.getByRole("button", { name: "A pull request" }));
+    await userEvent.type(screen.getByLabelText("Pull request link"), "https://github.com/a/b/pull/1");
+    await userEvent.click(screen.getByRole("button", { name: "Check this pull request" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not here");
+    expect(JSON.parse(fetch.mock.lastCall![1]!.body as string)).toEqual({ link: "https://github.com/a/b/pull/1" });
   });
 });
 

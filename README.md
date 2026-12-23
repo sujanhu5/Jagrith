@@ -47,6 +47,41 @@ How it avoids harm:
 
 The new checks live in one file, `moneypath_guards.py`. **They refuse every payment until you set their keys**, and every payment then needs a signed approval. If that does not suit your product, untick *Signed approval* and add only the login and the limit. Run your own tests before you use a fix.
 
+## Check every pull request
+
+Save this in your repository as `.github/workflows/moneypath.yml`. No setup file is needed:
+
+```yaml
+name: MoneyPath
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  money:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: sujanhu5/Moneypath@main
+```
+
+When a change opens a new way to move money, the check fails and marks the exact line. Holes that were already there are listed, but they do not block the change.
+
+![A pull request that adds a refund address without any check](docs/screenshots/pull-request.png)
+
+| Setting (`with:`) | What it does |
+| --- | --- |
+| `path` | Folder of the project, if it is not the whole repository |
+| `fail-on: any` | Also block on problems that were there before |
+| `limit` | Largest amount allowed, in the units your code uses |
+| `comment: "true"` | Also write a comment. The job then needs `pull-requests: write` |
+
+It reads both versions as text and never runs them. It needs read access only, and no secrets.
+
+You can try it without GitHub: open **Check my code**, then **A pull request**, and choose an example or paste a link. Or compare two folders:
+
+```powershell
+.\.venv\Scripts\moneypath-review demo/pull-request/before demo/pull-request/risky
+```
+
 ## Set up on Windows
 
 You need [Python 3.11 or newer](https://www.python.org/downloads/), [Node.js 22 or newer](https://nodejs.org/) and Git. Docker is not needed. Run these in PowerShell from the project folder:

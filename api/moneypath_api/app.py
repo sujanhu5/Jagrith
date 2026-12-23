@@ -16,6 +16,7 @@ from moneypath import __version__
 from moneypath.model import ToolError
 
 from .brake import MAX_PAISE, Brake, BrakeError
+from moneypath_check import pulls
 from moneypath_check.workspace import MAX_UPLOAD, CheckError, Checks
 
 from . import permits
@@ -160,6 +161,14 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
             if len(data) > MAX_UPLOAD:
                 raise HTTPException(413, "This ZIP is larger than 60 MB")
         return (await run_in_threadpool(checks.from_zip, bytes(data), name.removesuffix(".zip"))).to_dict()
+
+    @app.post("/api/review/github", dependencies=own)
+    def review_pull(body: LinkIn) -> dict:
+        return pulls.from_github(body.link)
+
+    @app.get("/api/review/example/{name}")
+    def review_example(name: Literal["risky", "harmless"]) -> dict:
+        return pulls.example(root / "demo" / "pull-request", name)
 
     @app.get("/api/check/{check_id}")
     def check_state(check_id: str) -> dict:

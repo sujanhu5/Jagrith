@@ -22,5 +22,5 @@ Then scan **Send the money to a different field** alone. "The approval check sti
 
 Then open **Outside code**. "Then I tried it on projects other people wrote. The first try found 2 of 26 ways to the money, and called one unsafe project safe. I fixed the causes, froze the tool, and tried three projects it had never seen: 7 of 7. It is a small test, but it is the most honest one I have."
 
-**4:40 to 5:00, close.** Show `.github/workflows/moneypath.yml`.
-"The same check runs on every pull request, using the tool from the base branch, so a change cannot edit its own judge. There is no AI in the decision. The same files always give the same answer."
+**4:40 to 5:00, close.** Open **Check my code**, then **A pull request**, and click **A change that opens a hole**.
+"Eight lines in a repository, and this runs on every pull request. It blocks the change and marks the line. There is no AI in the decision. The same files always give the same answer."

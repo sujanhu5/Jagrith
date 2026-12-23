@@ -19,8 +19,6 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
-import httpx
-
 from moneypath import policy
 from moneypath.fix import apply as write_files
 from moneypath.model import ToolError
@@ -130,6 +128,78 @@ def doors_of(report: dict) -> list[dict]:
     return sorted(rows.values(), key=lambda r: (order[r["status"]], -len(r["missing"]), r["file"], r["line"], r["id"]))
 
 
+def _room(count: int, total: int) -> None:
+    if count > MAX_FILES or total > MAX_COPY:
+        raise CheckError("This project is too large to check in one go. Choose a smaller part of it.", 413)
+
+
+def collect(path: Path) -> tuple[dict[str, bytes], Counter]:
+    """The files MoneyPath reads, and how many files of each language there are. Links are not followed."""
+    files, languages, total, seen = {}, Counter(), 0, 0
+    for here, folders, names in os.walk(path, followlinks=False):
+        folders[:] = sorted(d for d in folders if d not in SKIP and not (Path(here) / d).is_symlink())
+        for name in sorted(names):
+            seen += 1
+            if seen > MAX_SEEN:
+                raise CheckError("This folder holds too many files. Choose a smaller part of the project.", 413)
+            full = Path(here) / name
+            rel = PurePosixPath(full.relative_to(path).as_posix())
+            if language := LANGUAGES.get(rel.suffix.lower()):
+                languages[language] += 1
+            if not _wanted(rel) or full.is_symlink():
+                continue
+            size = full.stat().st_size
+            if size > MAX_FILE_BYTES:
+                continue
+            total += size
+            _room(len(files) + 1, total)
+            files[str(rel)] = full.read_bytes()
+    return files, languages
+
+
+def unpack(data: bytes) -> tuple[dict[str, bytes], Counter]:
+    """The same from a ZIP. Nothing is written to disk here, and paths that lead outside are refused."""
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        infos = [i for i in archive.infolist() if not i.is_dir()]
+    except (zipfile.BadZipFile, ValueError, NotImplementedError):
+        raise CheckError("This is not a ZIP file that can be opened.", 422) from None
+    if len(infos) > MAX_SEEN:
+        raise CheckError("This ZIP holds too many files.", 413)
+    paths = []
+    for info in infos:
+        path = PurePosixPath(info.filename.replace("\\", "/"))
+        if path.is_absolute() or ".." in path.parts or ":" in path.parts[0] or any(c in info.filename for c in "\0<>|?*\""):
+            raise CheckError("This ZIP holds a file path that points outside it, so it was refused.", 422)
+        paths.append(path)
+    tops = {p.parts[0] for p in paths}
+    strip = 1 if len(tops) == 1 and all(len(p.parts) > 1 for p in paths) else 0
+    files, languages, total, folded = {}, Counter(), 0, set()
+    for info, path in zip(infos, paths):
+        rel = PurePosixPath(*path.parts[strip:])
+        if SKIP & set(rel.parts[:-1]) or rel.parts[0] == "__MACOSX":
+            continue
+        if language := LANGUAGES.get(rel.suffix.lower()):
+            languages[language] += 1
+        if not _wanted(rel) or info.file_size > MAX_FILE_BYTES or (info.external_attr >> 28) == 0xA:
+            continue
+        if str(rel).lower() in folded:
+            continue
+        folded.add(str(rel).lower())
+        _room(len(files) + 1, total + info.file_size)
+        try:
+            with archive.open(info) as inside:  # the size in the header is only a claim
+                content = inside.read(MAX_FILE_BYTES + 1)
+        except (RuntimeError, zipfile.BadZipFile, NotImplementedError, EOFError, OSError):
+            raise CheckError("A file in this ZIP is damaged or has a password.", 422) from None
+        if len(content) > MAX_FILE_BYTES:
+            continue
+        total += len(content)
+        _room(len(files), total)
+        files[str(rel)] = content
+    return files, languages
+
+
 class Checks:
     def __init__(self, folder: Path, fetch: Callable[[str], bytes] | None = None):
         self.folder, self.items = folder, {}
@@ -183,66 +253,11 @@ class Checks:
         path = path.resolve()
         if path == Path(path.anchor) or path == Path.home() or path.is_relative_to(self.folder.resolve()):
             raise CheckError("Choose the folder of one project, not a whole drive or home folder.")
-        files, languages, total, seen = {}, Counter(), 0, 0
-        for here, folders, names in os.walk(path, followlinks=False):
-            folders[:] = sorted(d for d in folders if d not in SKIP and not (Path(here) / d).is_symlink())
-            for name in sorted(names):
-                seen += 1
-                if seen > MAX_SEEN:
-                    raise CheckError("This folder holds too many files. Choose a smaller part of the project.", 413)
-                full = Path(here) / name
-                rel = PurePosixPath(full.relative_to(path).as_posix())
-                if language := LANGUAGES.get(rel.suffix.lower()):
-                    languages[language] += 1
-                if not _wanted(rel) or full.is_symlink():
-                    continue
-                size = full.stat().st_size
-                if size > MAX_FILE_BYTES:
-                    continue
-                total += size
-                self._room(len(files) + 1, total)
-                files[str(rel)] = full.read_bytes()
+        files, languages = collect(path)
         return self._new(path.name, "folder", files, languages, path)
 
     def from_zip(self, data: bytes, name: str, kind: str = "zip") -> Check:
-        try:
-            archive = zipfile.ZipFile(io.BytesIO(data))
-            infos = [i for i in archive.infolist() if not i.is_dir()]
-        except (zipfile.BadZipFile, ValueError, NotImplementedError):
-            raise CheckError("This is not a ZIP file that can be opened.", 422) from None
-        if len(infos) > MAX_SEEN:
-            raise CheckError("This ZIP holds too many files.", 413)
-        paths = []
-        for info in infos:
-            path = PurePosixPath(info.filename.replace("\\", "/"))
-            if path.is_absolute() or ".." in path.parts or ":" in path.parts[0] or any(c in info.filename for c in "\0<>|?*\""):
-                raise CheckError("This ZIP holds a file path that points outside it, so it was refused.", 422)
-            paths.append(path)
-        tops = {p.parts[0] for p in paths}
-        strip = 1 if len(tops) == 1 and all(len(p.parts) > 1 for p in paths) else 0
-        files, languages, total, folded = {}, Counter(), 0, set()
-        for info, path in zip(infos, paths):
-            rel = PurePosixPath(*path.parts[strip:])
-            if SKIP & set(rel.parts[:-1]) or rel.parts[0] == "__MACOSX":
-                continue
-            if language := LANGUAGES.get(rel.suffix.lower()):
-                languages[language] += 1
-            if not _wanted(rel) or info.file_size > MAX_FILE_BYTES or (info.external_attr >> 28) == 0xA:
-                continue
-            if str(rel).lower() in folded:
-                continue
-            folded.add(str(rel).lower())
-            self._room(len(files) + 1, total + info.file_size)
-            try:
-                with archive.open(info) as inside:  # the size in the header is only a claim
-                    content = inside.read(MAX_FILE_BYTES + 1)
-            except (RuntimeError, zipfile.BadZipFile, NotImplementedError, EOFError, OSError):
-                raise CheckError("A file in this ZIP is damaged or has a password.", 422) from None
-            if len(content) > MAX_FILE_BYTES:
-                continue
-            total += len(content)
-            self._room(len(files), total)
-            files[str(rel)] = content
+        files, languages = unpack(data)
         return self._new(name, kind, files, languages)
 
     def from_github(self, link: str) -> Check:
@@ -254,11 +269,6 @@ class Checks:
             raise CheckError("That branch name is not valid.")
         data = self._fetch(f"https://codeload.github.com/{owner}/{project}/zip/{ref}")
         return self.from_zip(data, f"{owner}/{project}", "github")
-
-    @staticmethod
-    def _room(count: int, total: int) -> None:
-        if count > MAX_FILES or total > MAX_COPY:
-            raise CheckError("This project is too large to check in one go. Choose a smaller part of it.", 413)
 
     # -- scanning ---------------------------------------------------------
     @staticmethod
@@ -486,12 +496,15 @@ class Checks:
 
 
 def _download(url: str) -> bytes:
-    """Fetch one ZIP from GitHub's own download server, and stop if it grows too large."""
+    """Fetch one file from GitHub, and stop if it grows too large."""
+    import httpx  # only needed here, so that the command line tool works without it
     data = bytearray()
     try:
         with httpx.stream("GET", url, timeout=30, follow_redirects=False, headers={"User-Agent": "moneypath"}) as reply:
             if reply.status_code == 404:
-                raise CheckError("GitHub has no public project or branch with that name.", 404)
+                raise CheckError("GitHub has no public project, branch or pull request with that name.", 404)
+            if reply.status_code in (403, 429):
+                raise CheckError("GitHub allows only so many questions an hour from one computer. Try again later.", 429)
             if reply.status_code != 200:
                 raise CheckError(f"GitHub answered with an error ({reply.status_code}). Try again later.", 502)
             for piece in reply.iter_bytes():

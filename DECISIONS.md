@@ -41,3 +41,9 @@ Each entry: what was chosen, and why.
 37. **Approvals are tied to the method, address and body, last ten minutes, and work once.** The used ones are kept in SQLite, so several processes on one server share them. Several servers would need a shared database.
 38. **Requests that read or write files need the header `X-MoneyPath`.** Another website cannot send it, so it cannot use this local program.
 39. **`.env` files are never copied.** What they set counts as unknown.
+40. **The pull request check needs no setup file and blocks only what a change opens.** A project with old holes would otherwise fail on every change, and people would switch the check off.
+41. **It marks lines instead of commenting by default.** Marks need read access only. A comment needs write access, so it is a choice.
+42. **The Action works from an empty folder with Python in isolated mode.** Otherwise a file such as `yaml.py` in a pull request could be imported and run.
+43. **A pull request is compared with the point where its work started**, so newer work on the main branch is not blamed on it.
+44. **A change that MoneyPath can no longer read is blocked.** If it finds nothing it can read before or after, it says "not checked", never "safe".
+45. **Two engine changes came from a large real project.** A helper that returns a call to itself no longer sends the engine round for ever, and answers about the same helper with the same inputs are remembered. The full reports of all 124 benchmark cases and 12 projects were compared before and after the second change, and are identical.

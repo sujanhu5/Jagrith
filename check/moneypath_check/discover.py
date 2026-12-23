@@ -27,7 +27,7 @@ NOT_MONEY = re.compile(r"^_*(from|to|screen|open|get|list|show|read|fetch|find|i
 # A login proves who is asking. require_user_exists or require_not_blocked do not, whatever they refuse.
 LOGIN = re.compile(r"current_(active_|verified_)?(user|admin|account|merchant|app|customer|staff|superuser|principal)|"
                    r"^_*(require|verify|check|validate|authenticate|ensure|need|get|decode)_(\w+_)?"
-                   r"(user|auth|authenticated|authentication|login|token|api_?key|admin|supervisor|jwt|credentials?|merchant|"
+                   r"(user|auth|authenticated|authentication|login|token|(\w*_)?key|admin|supervisor|jwt|credentials?|merchant|"
                    r"employee|staff|role|pin|password|bearer)$|^(authenticate|authorize|auth|login_required|protected)$")
 NOT_LOGIN = re.compile(r"exist|blocked|found|active_token|refresh|not_|reset|hash|create|new_|confirm")
 LIMIT = re.compile(r"(limit|max|cap|ceiling).*(amount|payout|transfer)|(amount|payout|transfer).*(limit|max|cap)")
@@ -36,7 +36,7 @@ PROVIDER = re.compile(r"\.(payouts?|refunds?|transfers?|disbursements?|fund_acco
                       r"^stripe\.(Refund|Payout|Transfer)\.create(_async)?$", re.I)
 BALANCE = re.compile(r"(^|_)balance(s|_minor|_paise|_cents)?$|^(available|current|account|wallet)_balance", re.I)
 GENERIC = {"create", "update", "execute", "run", "post", "send", "process", "save", "add", "handle", "call", "submit",
-           "perform", "do", "apply", "main", "__init__", "__call__", "commit", "get", "put", "patch", "delete"}
+           "status", "perform", "do", "apply", "main", "__init__", "__call__", "commit", "get", "put", "patch", "delete"}
 LANGUAGES = {".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript", ".jsx": "JavaScript",
              ".java": "Java", ".kt": "Kotlin", ".go": "Go", ".rb": "Ruby", ".php": "PHP", ".cs": "C#", ".rs": "Rust",
              ".scala": "Scala"}
@@ -191,7 +191,8 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
                 reasons.append("Its name is about paying, and it handles an amount.")
             elif named and PAYS.search(name.lower()) and _calls(func):
                 reasons.append("Its name says that it pays.")
-            strong = bool(provider) or change in ("out", "some")
+            reads = bool(re.match(r"_*(get|list|show|read|fetch|find|count)_", name))
+            strong = bool(provider) or change == "out" or change == "some" and not reads
             passes_on = "" if strong or not reasons else _forwards(tree, func, services)
             if passes_on:  # MoneyPath follows the call, and finds the payout where it really happens
                 add(name, file, func, [*reasons, f"It only passes the request on to {passes_on}."], False, False)

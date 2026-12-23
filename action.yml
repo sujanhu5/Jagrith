@@ -1,0 +1,103 @@
+# Checks a pull request for new ways to move money. No setup file is needed.
+#
+# Safety: both versions are read as text and never run. Every command works from an empty folder with
+# Python in isolated mode, so files in the pull request cannot be imported by accident. Values from the
+# event reach the scripts only as environment variables. Reading is enough, unless you ask for a comment.
+name: MoneyPath
+description: Finds pull requests that let money leave without a login, an amount limit or approval.
+branding: { icon: shield, color: yellow }
+
+inputs:
+  path:
+    description: Folder of the project inside the repository
+    default: "."
+  fail-on:
+    description: "new: block only what the pull request opens. any: block old problems too"
+    default: new
+  limit:
+    description: Largest amount allowed, in the units the code uses
+    default: "5000000"
+  comment:
+    description: "true: also write a comment. The job then needs pull-requests: write"
+    default: "false"
+  token:
+    description: Used only to write the comment
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the event
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+      run: |
+        if [ "$EVENT" != "pull_request" ]; then
+          echo "::error::MoneyPath runs on pull_request events only"
+          exit 2
+        fi
+    - name: Get the version before the change
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        ref: ${{ github.event.pull_request.base.sha }}
+        path: .moneypath/before
+        persist-credentials: false
+    - name: Get the version after the change
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        path: .moneypath/after
+        persist-credentials: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      with:
+        python-version: "3.13"
+    - name: Install MoneyPath
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        TOOL: ${{ github.action_path }}
+      run: python -I -m pip install --quiet "$TOOL"
+    - name: Review
+      id: review
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        VERSIONS: ${{ github.workspace }}/.moneypath
+        PROJECT_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        LIMIT: ${{ inputs.limit }}
+      run: |
+        set +e
+        mkdir -p "$VERSIONS/before/$PROJECT_PATH" "$VERSIONS/after/$PROJECT_PATH"
+        moneypath-review "$VERSIONS/before/$PROJECT_PATH" "$VERSIONS/after/$PROJECT_PATH" --format github \
+          --prefix "$PROJECT_PATH" --fail-on "$FAIL_ON" --limit "$LIMIT" --comment-file moneypath.md 2> moneypath-error.txt
+        code=$?
+        if [ "$code" -ge 2 ] || [ ! -s moneypath.md ]; then
+          code=2
+          { echo "<!-- moneypath-review -->"; echo "## MoneyPath could not run, so the check fails"; echo; sed 's/^/    /' moneypath-error.txt; } > moneypath.md
+        fi
+        cat moneypath.md >> "$GITHUB_STEP_SUMMARY"
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+    - name: Comment
+      if: inputs.comment == 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REPOSITORY: ${{ github.repository }}
+        NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        # One comment for each pull request: change the old one if it is there. A pull request from a fork
+        # gets a token that can only read, so the comment fails there and the summary has to do.
+        old=$(gh api "repos/$REPOSITORY/issues/$NUMBER/comments" --paginate --jq \
+          '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- moneypath-review -->"))) | .id' | head -n 1)
+        if [ -n "$old" ]; then
+          gh api --method PATCH "repos/$REPOSITORY/issues/comments/$old" -F body=@moneypath.md > /dev/null
+        else
+          gh api --method POST "repos/$REPOSITORY/issues/$NUMBER/comments" -F body=@moneypath.md > /dev/null
+        fi || echo "::warning::The comment could not be written. Give the job 'pull-requests: write'. The result is in the job summary."
+    - name: Result
+      shell: bash
+      env:
+        CODE: ${{ steps.review.outputs.code }}
+      run: exit "${CODE:-2}"

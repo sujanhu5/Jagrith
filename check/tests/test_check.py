@@ -263,10 +263,13 @@ def require_user_exists(user):
     if user is None: raise HTTPException(404)
 def require_user(token):
     if token not in ACCOUNTS: raise HTTPException(401)
+def require_admin_key(key):
+    if key not in ACCOUNTS: raise HTTPException(401)
+def get_balance_page(): Account.balance = 0
 '''})))
     assert {c.function for c in found.payouts if c.chosen} == {"transfer_money", "pay_out"}
-    assert [c.function for c in found.payouts if not c.chosen] == ["deposit"]
-    assert [c.function for c in found.guards] == ["require_user"]
+    assert [c.function for c in found.payouts if not c.chosen] == ["deposit", "get_balance_page"]
+    assert [c.function for c in found.guards] == ["require_user", "require_admin_key"]
     assert "treated as open to the internet" in found.notes[0]
 
 

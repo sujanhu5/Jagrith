@@ -51,6 +51,12 @@ The page reads folders and can write to one, so it only answers this computer, a
 
 The checks it writes are simple on purpose. The login is one shared token, so it proves "somebody trusted", not who. The approval key must not be on the approver's screen of the same person who asks for the payment. Use your own login and approval system where you have one.
 
+## The pull request check
+
+A pull request is written by somebody else, so nothing in it is trusted. It is read and never run, its names cannot act as Markdown or as commands to GitHub, and the checker comes from outside the pull request.
+
+One limit remains. With `on: pull_request`, GitHub uses the workflow file from the pull request itself, so somebody who can edit that file can switch the check off. Protect `.github/` with required reviews, or make the check required for the whole organisation.
+
 ## What permits can and cannot do
 
 They stop a changed amount or name, a second use, forged signatures, self-approval, and large payouts with one approval, even if an unsafe route is open. They do not help if:

@@ -12,6 +12,8 @@ It works without internet.
 
 Open **Check my code** and give it a folder, a ZIP or a public GitHub link. It finds the money functions by itself, shows the open addresses, and writes fixes. Try a fix on a copy of the project first.
 
+**A pull request** on the same page shows what people would see on GitHub. The README has the eight lines that switch it on.
+
 ## Say this in one breath
 
 "MoneyPath checks each code or settings change and asks: can money now leave without the required approval? If yes, it blocks the change and shows the exact route."

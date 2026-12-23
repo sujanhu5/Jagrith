@@ -5,10 +5,11 @@
 - Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
+- Step 1 of 5: pull request check without a setup file, as a GitHub Action, a command and a page
 - Check my code: folder, ZIP or GitHub link, automatic finding, fixes with a new scan, apply and undo
 
 ## In progress
-- Nothing
+- The plan of five steps. Next is step 2: an approval screen that joins the fixes, permits and brake
 
 ## Next step
 - More outside projects, with expected answers written by someone else
@@ -19,6 +20,7 @@
 - Python 3.12 f-strings with nested quotes cannot be read on Python 3.11. Those files are reported, and the answer is not SAFE
 - Check my code reads FastAPI only. Other frameworks and languages get no verdict
 - An amount that is not in the request, such as a refund by order number, cannot be limited automatically
+- Very large projects are slow. One with 438 files took two and a half minutes, and a pull request needs several such scans
 - Terraform modules and AWS load balancers are not followed
-- The GitHub workflow has not run on GitHub, and the Dockerfiles have not been built
+- The GitHub Action and workflows have not run on GitHub, and the Dockerfiles have not been built
 - The PayNest demos use ordinary approvals. Permits are shown separately
