@@ -36,6 +36,6 @@ The full script is in docs/DEMO_SCRIPT.md, and likely questions are in docs/INTE
 
 ## Where things are
 
-- Version 1: `git switch v1-saved`. Version 2: `git switch v2`. Nothing was pushed.
+- The newest version is on `main`. Version 1: `git switch v1-saved`.
 - The nine outside projects are in `external/`, which Git ignores. Delete that folder any time. The app does not need it.
-- No licence was added. That is your choice.
+- The licence is MIT. See LICENSE.

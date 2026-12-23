@@ -149,3 +149,7 @@ Version 1 is kept as it was: `git switch v1-saved`.
 ## Folders
 
 `engine/` checker and command line tool, `permit/` signed permits and audit log, `api/` web API and payout brake, `web/` website, `demo/` fake company, `benchmark/` cases and results, `docs/` documents. [DECISIONS.md](DECISIONS.md) says why things are the way they are.
+
+## Licence
+
+[MIT](LICENSE)
