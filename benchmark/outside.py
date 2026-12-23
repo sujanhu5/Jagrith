@@ -4,7 +4,7 @@
 
 The projects and the expected answers live in external/, which Git ignores: some of the
 projects have no licence, and naming a stranger's weak spots in public would be unfair.
-Only neutral names (A to I) and counts are written to benchmark/results.
+Only neutral names (A to N) and counts are written to benchmark/results.
 The code is read and never run.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -26,7 +27,7 @@ from moneypath.report import to_dict  # noqa: E402
 from moneypath.scan import scan  # noqa: E402
 
 OUTSIDE = ROOT / "external"
-SETS = {"first": "expected.json", "second": "expected_second.json"}
+SETS = {"first": "expected.json", "second": "expected_second.json", "flask": "expected_flask.json"}
 
 
 def doors_found(report: dict) -> dict[str, str]:
@@ -44,16 +45,31 @@ def doors_found(report: dict) -> dict[str, str]:
     return found
 
 
-def check(name: str, facts: dict) -> tuple[dict, dict]:
+def scan_without_setup(folder: Path) -> dict:
+    """As a person would use it: no moneypath.yaml, so the money functions have to be found first."""
+    from moneypath_check.workspace import CheckError, Checks
+    with tempfile.TemporaryDirectory(prefix="moneypath-outside-") as work:
+        try:
+            check = Checks(Path(work)).from_folder(str(folder))
+        except CheckError as error:
+            raise ToolError(error.message) from None
+        if check.report is None:
+            raise ToolError(f"no verdict: {check.found.problem}")
+        print(f"{folder.name}: looked for {check.choice['payouts']}, checks {sorted(check.choice['guards'])}", file=sys.stderr)
+        return check.report
+
+
+def check(name: str, facts: dict, auto: bool = False) -> tuple[dict, dict]:
     """(what may be published, details that stay on this computer)"""
     start = time.perf_counter()
     try:
-        report = to_dict(scan(OUTSIDE / facts["folder"]))
+        report = scan_without_setup(OUTSIDE / facts["folder"]) if auto else to_dict(scan(OUTSIDE / facts["folder"]))
         answer, found, issues = report["result"], doors_found(report), report["issues"]
     except ToolError as error:
         answer, found, issues = "ERROR", {}, [{"message": str(error)}]
     took = (time.perf_counter() - start) * 1000
     truth = facts["doors"]
+    found = {d: v for d, v in found.items() if d not in facts.get("either", ())}
     hit = [d for d in truth if d in found]
     public = {
         "id": name, "kind": facts["kind"], "expected": facts["result"], "result": answer,
@@ -87,8 +103,9 @@ def main() -> int:
         return 2
     raw = expected.read_bytes()
     rows, notes = [], {}
-    for name, facts in json.loads(raw)["projects"].items():
-        public, notes[name] = check(name, facts)
+    data = json.loads(raw)
+    for name, facts in data["projects"].items():
+        public, notes[name] = check(name, facts, data.get("auto", False))
         rows.append(public)
     out = {"engine_fingerprint": engine_fingerprint(), "expected_sha256": hashlib.sha256(raw).hexdigest(),
            "total": total(rows), "projects": rows}
