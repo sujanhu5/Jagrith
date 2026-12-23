@@ -126,7 +126,7 @@ export function Brake() {
   const { loaded, reload, replace } = useApi<BrakeState>("/brake");
   return (
     <>
-      <PageHead title="A stolen login still has to get past the brake.">
+      <PageHead title="A stolen login still has to get past the brake." about="payout-brake">
         <p>Here the route is approved and the login is real, but the person may not be. Four fixed rules decide: allow, or pause and ask a human. All payouts are fake.</p>
       </PageHead>
       {loaded.state === "ready" ? <Panel state={loaded.data} onState={replace} />

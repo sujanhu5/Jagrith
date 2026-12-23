@@ -125,7 +125,7 @@ export function Agents() {
 
   return (
     <>
-      <PageHead title="This agent can send money. Trick it."><p>Mitra answers customers of a made-up shop. She looks up orders, reads the rules and sends refunds by herself. Write to her as a customer, or as a thief.</p></PageHead>
+      <PageHead title="This agent can send money. Trick it." about="ai-agents"><p>Mitra answers customers of a made-up shop. She looks up orders, reads the rules and sends refunds by herself. Write to her as a customer, or as a thief.</p></PageHead>
       <div className="wrap py-10 lg:py-14">
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 glass px-5 py-4 md:px-7">
           <button type="button" role="switch" aria-checked={guarded} onClick={() => setGuarded(!guarded)} className="flex min-h-11 items-center gap-3 text-left text-lg font-semibold">

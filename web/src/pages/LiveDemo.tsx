@@ -124,7 +124,7 @@ export default function LiveDemo() {
   const { loaded, reload } = useApi<DemoStart>(`/demo?system=${system}`);
   return (
     <>
-      <PageHead title="Change one line. See where money can go.">
+      <PageHead title="Change one line. See where money can go." about="settings-map">
         <p>PayNest is a fictional payments company. Each choice below edits a temporary copy of its real project files and runs the real engine on it.</p>
         <div role="group" aria-label="Choose how PayNest is set up" className="mt-7 flex flex-wrap justify-center gap-2">
           {[{ id: "cloud", title: "Kubernetes" }, { id: "compose", title: "Docker Compose" }].map((s) => (

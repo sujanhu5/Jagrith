@@ -5,6 +5,7 @@
 - Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
+- A page for each of the nine options, with a playing example, its limits and a way to try it
 - The whole site can be hosted on Cloudflare's free plan: Python runs in the visitor's browser, and a small worker asks an open AI model
 - A working support agent to talk to and trick, with a real AI model or a practice agent
 - Tools of AI agents as doors to the money: found, fixed, proven, shown in pull requests

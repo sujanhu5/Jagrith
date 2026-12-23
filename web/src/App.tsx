@@ -8,6 +8,8 @@ import { Agents } from "./pages/Agents";
 import { Approvals } from "./pages/Approvals";
 import { Brake } from "./pages/Brake";
 import { CheckCode } from "./pages/CheckCode";
+import { FeaturePage } from "./pages/FeaturePage";
+import { Features } from "./pages/Features";
 import { Home } from "./pages/Home";
 import { How } from "./pages/How";
 import { Outside } from "./pages/Outside";
@@ -16,7 +18,7 @@ import { Results } from "./pages/Results";
 
 const LiveDemo = lazy(() => import("./pages/LiveDemo"));
 /** Reached from the Approvals page, not from the menu. */
-const MORE = [{ to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Payout brake" }];
+const MORE = [{ to: "/features", name: "All options" }, { to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Payout brake" }];
 const PAGES = [
   { to: "/check", name: "Check my code" }, { to: "/approvals", name: "Approvals" }, { to: "/ai-agents", name: "AI agents" }, { to: "/live-demo", name: "Live demo" },
   { to: "/results", name: "Results" }, { to: "/outside-code", name: "Outside code" }, { to: "/how-it-works", name: "How it works" },
@@ -46,7 +48,7 @@ export function App() {
   const first = useRef(true);
   useEffect(() => {
     const page = [...PAGES, ...MORE].find((p) => p.to === pathname);
-    document.title = page ? `${page.name} | Jagrith` : "Jagrith";
+    if (!pathname.startsWith("/features/")) document.title = page ? `${page.name} | Jagrith` : "Jagrith";
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
@@ -68,6 +70,8 @@ export function App() {
             <Suspense fallback={<p role="status" className="wrap py-20">Loading page…</p>}>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/features" element={<Features />} />
+                <Route path="/features/:id" element={<FeaturePage />} />
                 <Route path="/check" element={<CheckCode />} />
                 <Route path="/approvals" element={<Approvals />} />
                 <Route path="/ai-agents" element={<Agents />} />

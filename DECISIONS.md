@@ -87,3 +87,5 @@ Each entry: what was chosen, and why.
 83. **The link box on the home page hands its link over inside the page, not in the address.** Otherwise a link from somewhere else could start a download.
 84. **The product is now called Jagrith. It was MoneyPath.** Only what people read has changed. The commands, packages, `moneypath.yaml`, the generated files and the `MONEYPATH_` settings keep their names, because projects that were already fixed depend on them.
 85. **`wrangler deploy` builds the site itself.** Cloudflare's GitHub connection first uploaded the unbuilt files, and visitors saw a blank page. With the build in `wrangler.jsonc` it needs no settings in the dashboard.
+86. **Every option has its own page: how it works, what you get, an example, its limits, and a way to try it.** The limits get as much room as the strengths. All texts live in one file, `web/src/lib/features.ts`, and a test makes sure that each option has a page and a scene.
+87. **Whatever moves by itself can be paused, and stands still for people who ask for less motion.** The scenes are drawn by the page, not videos, so they stay sharp, small and readable for screen readers.

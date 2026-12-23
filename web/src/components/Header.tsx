@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { FEATURES } from "../lib/features";
 import { buttonLook } from "./ui";
 
 export const REPO = "https://github.com/sujanhu5/Jagrith";
 interface Item { to: string; name: string; text: string }
 export const MENUS: { name: string; items: Item[]; note: Item }[] = [
-  { name: "Product", items: [
-    { to: "/check", name: "Check my code", text: "Find every way to your money, and close the open ones" },
-    { to: "/check?what=change", name: "Pull requests", text: "Stop a risky change before it is merged" },
-    { to: "/ai-agents", name: "AI agents", text: "Talk to an agent that can pay, and try to trick it" },
-    { to: "/approvals", name: "Approvals", text: "Unusual payments wait here for your yes" },
-    { to: "/permits", name: "Permits", text: "A signed yes that fits one exact payment" },
-    { to: "/payout-brake", name: "Payout brake", text: "Slows down a thief with a stolen login" },
-  ], note: { to: "/live-demo", name: "See it work", text: "Change one setting of a made-up company and watch the money find a new way out." } },
+  { name: "Features", items: FEATURES.map((f) => ({ to: `/features/${f.id}`, name: f.name, text: f.short })),
+    note: { to: "/features", name: "See all options", text: "Start with what you want to do, and find the part that does it." } },
+  { name: "Try it", items: [
+    { to: "/check", name: "Check a project", text: "A ZIP file or a public GitHub link" },
+    { to: "/check?what=change", name: "See a blocked change", text: "What a pull request check says" },
+    { to: "/ai-agents", name: "Trick an AI agent", text: "Talk to Mitra, who can send refunds" },
+    { to: "/live-demo", name: "Change a setting", text: "Watch money find a new way out" },
+    { to: "/approvals", name: "Approve payments", text: "Decide on unusual ones yourself" },
+    { to: "/permits", name: "Cheat a permit", text: "Change a signed payment and see" },
+    { to: "/payout-brake", name: "Step on the brake", text: "Send payouts like a thief" },
+  ], note: { to: "/ai-agents", name: "Start with Mitra", text: "The quickest way to see why this matters." } },
   { name: "Proof", items: [
-    { to: "/live-demo", name: "Live demo", text: "Real scans of a made-up payment company" },
     { to: "/results", name: "Results", text: "124 test cases, with every mistake listed" },
     { to: "/outside-code", name: "Outside code", text: "Twenty projects by other people, bad first tries included" },
   ], note: { to: "/outside-code", name: "The first try went badly", text: "It found 2 of 26 ways to the money. We publish that, and what we learned." } },
@@ -62,7 +65,7 @@ export function Header() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setOpen(name), wait);
   };
-  const here = (items: Item[]) => items.some((i) => i.to.split(/[?#]/)[0] === place.pathname);
+  const here = (items: Item[]) => place.pathname !== "/" && items.some((i) => i.to.split(/[?#]/)[0] === place.pathname);
   return (
     <header ref={box} className="sticky top-0 z-40 px-3 pt-3 md:px-5" onPointerLeave={rest("", 220)}
       onKeyDown={(e) => { if (e.key === "Escape") { const back = box.current?.querySelector<HTMLElement>('[aria-expanded="true"]'); close(); back?.focus(); } }}
@@ -80,7 +83,7 @@ export function Header() {
                 </button>
                 <div id={`menu-${name}`} hidden={open !== name} className="menu lg:absolute lg:inset-x-0 lg:top-full lg:pt-2.5">
                   <div className="grid gap-1 rounded-3xl p-1 lg:grid-cols-[1fr_18rem] lg:gap-4 lg:border lg:border-white lg:bg-[#fbfaff] lg:p-4 lg:shadow-glass">
-                    <ul className={`grid content-start gap-1 ${items.length > 3 ? "sm:grid-cols-2" : ""}`}>{items.map((i) => (
+                    <ul className={`grid content-start gap-1 ${items.length > 7 ? "sm:grid-cols-2 lg:grid-cols-3" : items.length > 3 ? "sm:grid-cols-2" : ""}`}>{items.map((i) => (
                       <li key={i.name}><Go to={i.to} onClick={close} className="group block rounded-2xl px-4 py-3 transition-colors hover:bg-violet-soft">
                         <span className="block font-semibold">{i.name}</span><span className="block text-[0.95rem] text-quiet">{i.text}</span></Go></li>))}
                     </ul>
@@ -100,7 +103,7 @@ export function Footer({ hosted }: { hosted: boolean }) {
   return (
     <footer className="on-ink px-3 pt-24 pb-3 md:px-5 md:pb-5">
       <div className="stage mx-auto max-w-[84rem] p-7 md:p-12">
-        <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1fr]">
           <div><p className="heading flex items-center gap-2.5 text-2xl"><Mark />Jagrith</p><p className="mt-4 max-w-[30ch] text-mist">Finds the ways money can leave your system without a yes.</p></div>
           {MENUS.map((m) => (
             <nav key={m.name} aria-label={`${m.name}, at the end of the page`}><h2 className="font-semibold">{m.name}</h2>

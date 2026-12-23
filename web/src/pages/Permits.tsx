@@ -105,7 +105,7 @@ export function Permits() {
   const { loaded, reload } = useApi<PermitLab>("/permits");
   return (
     <>
-      <PageHead title="A yes that works once, for one payout.">
+      <PageHead title="A yes that works once, for one payout." about="permits">
         <p>The scan stops unsafe routes before they ship. Permits are for the day one slips through: a payout service that checks permits pays only with a signed approval for that exact payment, even when the door is open.</p>
       </PageHead>
       {loaded.state === "ready" ? <Lab lab={loaded.data} />

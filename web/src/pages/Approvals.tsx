@@ -191,7 +191,7 @@ export function Approvals() {
   const { loaded, reload } = useApi<DeskState>("/desk");
   return (
     <>
-      <PageHead title="Who said yes to this payment?"><p>Apps that Jagrith has fixed ask here before money moves. Ordinary payments pass at once. Unusual ones wait for you.</p></PageHead>
+      <PageHead title="Who said yes to this payment?" about="approvals"><p>Apps that Jagrith has fixed ask here before money moves. Ordinary payments pass at once. Unusual ones wait for you.</p></PageHead>
       {loaded.state === "ready" ? <Desk start={loaded.data} /> : <div className="wrap py-10"><Load loaded={loaded} reload={reload} what="the approval desk">{() => null}</Load></div>}
     </>
   );

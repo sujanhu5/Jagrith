@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { PLAYS } from "../components/scenes";
+import { FEATURES, GROUPS } from "../lib/features";
 import { brake, cheat, check, checkFixed, cloud, code, desk, deskNew, demo, fixed, outside, payout, permits, pull, pullFine, pullOwner, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
@@ -325,7 +327,7 @@ describe("the header", () => {
   it("opens one menu at a time, and Escape closes it and goes back to its button", async () => {
     api({});
     open("/how-it-works");
-    const product = screen.getByRole("button", { name: "Product" }), learn = screen.getByRole("button", { name: "Learn" });
+    const product = screen.getByRole("button", { name: "Features" }), learn = screen.getByRole("button", { name: "Learn" });
     await userEvent.click(product);
     expect(product).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(learn);
@@ -337,10 +339,10 @@ describe("the header", () => {
   it("goes to a page and closes", async () => {
     api({});
     open("/how-it-works");
-    await userEvent.click(screen.getByRole("button", { name: "Product" }));
-    await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^AI agents/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: /Trick it/ })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Product" })).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(screen.getByRole("button", { name: "Features" }));
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^Guard AI agents/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: /Your AI can be talked into/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Features" })).toHaveAttribute("aria-expanded", "false");
   });
 });
 
@@ -354,9 +356,51 @@ it("hands the link from the home page over", async () => {
   const fetch = api({ "/api/check/github": check });
   open("/");
   await userEvent.type(screen.getByLabelText("Link of a public GitHub project"), "https://github.com/a/b");
-  await userEvent.click(screen.getByRole("button", { name: "Find open routes" }));
+  await userEvent.click(screen.getByRole("button", { name: "Check this project" }));
   expect(await screen.findByRole("heading", { name: check.name })).toBeVisible();
   const asked = fetch.mock.calls.filter(([url]) => url === "/api/check/github");
   expect(asked).toHaveLength(1);
   expect(JSON.parse(asked[0]![1]!.body as string)).toEqual({ link: "https://github.com/a/b" });
+});
+
+describe("the options", () => {
+  it.each(FEATURES)("explains $id on its own page, with its limits and a way to try it", async (f) => {
+    api({});
+    open(`/features/${f.id}`);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(f.title);
+    for (const [name] of [...f.steps, ...f.get]) expect(screen.getByRole("heading", { level: 3, name })).toBeInTheDocument();
+    for (const limit of f.limits) expect(screen.getByText(limit)).toBeVisible();
+    expect(screen.getAllByRole("link", { name: f.action })[0]).toHaveAttribute("href", f.to);
+    expect(screen.getByRole("img", { name: new RegExp(PLAYS[f.id]!.says.slice(0, 30)) })).toBeInTheDocument();
+    expect(document.title).toBe(`${f.name} | Jagrith`);
+  });
+  it("covers every group, and has a scene for each option and no other", () => {
+    expect(Object.keys(PLAYS).sort()).toEqual(FEATURES.map((f) => f.id).sort());
+    for (const g of Object.keys(GROUPS)) expect(FEATURES.filter((f) => f.group === g)).toHaveLength(3);
+  });
+  it("starts with what somebody wants", async () => {
+    api({});
+    open("/features");
+    await userEvent.click(screen.getByRole("button", { name: "What if somebody steals a login?" }));
+    expect(screen.getByText("Then you want").nextSibling).toHaveTextContent("Payout brake");
+  });
+  it("lets people pick a stop on the home page", async () => {
+    api({});
+    open("/");
+    await userEvent.click(within(screen.getByRole("group", { name: "Everything Jagrith can do" })).getByRole("button", { name: "Permits" }));
+    expect(screen.getByRole("heading", { level: 3, name: "Permits" })).toBeVisible();
+    expect(screen.getByText("8 of 9")).toBeVisible();
+  });
+  it("says so when there is no such option", () => {
+    api({});
+    open("/features/nothing");
+    expect(screen.getByRole("link", { name: "See all options" })).toHaveAttribute("href", "/features");
+  });
+  it("has one switch for everything that moves", async () => {
+    api({});
+    open("/features/permits");
+    await userEvent.click(screen.getByRole("button", { name: "Play movement" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pause movement" }));
+    expect(screen.getByRole("button", { name: "Play movement" })).toBeVisible();
+  });
 });

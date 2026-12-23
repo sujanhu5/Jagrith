@@ -1,7 +1,9 @@
 import { motion, useReducedMotion } from "framer-motion";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { Loaded } from "../lib/api";
 import type { Status } from "../lib/types";
+import { Rise } from "./motion";
 
 /** Slides content into place. It never starts invisible, so nothing is lost if the animation does not run. */
 export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -27,11 +29,13 @@ export function Button({ look = "ink", className = "", ...rest }: ButtonHTMLAttr
   return <button type="button" className={`${buttonLook(look)} ${className}`} {...rest} />;
 }
 
-export function PageHead({ title, children }: { title: string; children: ReactNode }) {
+/** about: the page that explains this tool. */
+export function PageHead({ title, children, about }: { title: string; children: ReactNode; about?: string }) {
   return (
     <header className="wrap pt-14 pb-10 text-center md:pt-20 md:pb-14">
-      <h1 tabIndex={-1} className="display mx-auto max-w-[19ch] text-[clamp(2.4rem,6vw,4.75rem)] outline-none">{title}</h1>
+      <h1 tabIndex={-1} className="display mx-auto max-w-[19ch] text-[clamp(2.4rem,6vw,4.75rem)] outline-none"><Rise>{title}</Rise></h1>
       <div className="mx-auto mt-6 max-w-[60ch] text-lg text-quiet">{children}</div>
+      {about && <Link to={`/features/${about}`} className="mt-5 inline-flex min-h-9 items-center font-semibold text-violet-deep underline underline-offset-4">What this does, step by step</Link>}
     </header>
   );
 }

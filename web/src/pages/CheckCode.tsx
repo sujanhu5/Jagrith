@@ -335,7 +335,7 @@ export function CheckCode() {
   const { report } = check ?? {};
   return (
     <>
-      <PageHead title="Check your own code."><p>Give Jagrith a real project. It finds the functions that move money, shows every public address that reaches them, and writes the missing checks. Your code is only read, never run, and it stays {HOSTED ? "in your browser" : "on this computer"}.</p>
+      <PageHead title="Check your own code." about={change ? "pull-requests" : "find-open-routes"}><p>Give Jagrith a real project. It finds the functions that move money, shows every public address that reaches them, and writes the missing checks. Your code is only read, never run, and it stays {HOSTED ? "in your browser" : "on this computer"}.</p>
         <div role="group" aria-label="What to check" className="mt-7 flex flex-wrap justify-center gap-2">
           {([[false, "A whole project"], [true, "A pull request"]] as const).map(([id, name]) => (
             <button key={name} type="button" aria-pressed={id === change} onClick={() => setParams(id ? { what: "change" } : {}, { replace: true })}
