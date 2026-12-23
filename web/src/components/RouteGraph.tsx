@@ -13,7 +13,7 @@ const KIND: Record<string, string> = { internet: "outside", agent: "reads what s
 
 function Station({ data }: NodeProps<Node<Data>>) {
   return (
-    <div className={`w-[172px] border-2 px-3 py-2 text-left leading-tight ${TONE[data.tone]}`}>
+    <div className={`w-[172px] rounded-xl border-2 px-3.5 py-2.5 text-left leading-tight ${TONE[data.tone]}`}>
       <Handle type="target" position={data.down ? Position.Top : Position.Left} />
       <span className="block text-[15px] font-semibold">{data.kind === "endpoint" ? data.service : data.label}</span>
       <span className={`block break-words ${data.kind === "endpoint" ? "code text-[12px]" : "text-[13px]"}`}>{data.kind === "endpoint" ? data.label : KIND[data.kind]}</span>
@@ -56,9 +56,9 @@ export function RouteGraph({ report }: { report: Report }) {
     };
   }, [report, wide]);
   return (
-    <div className="on-ink h-[520px] bg-ink md:h-[380px]" role="group" aria-label="Map of routes. The same route is written out as a list below.">
+    <div className="on-ink h-[520px] stage overflow-hidden rounded-3xl! md:h-[380px]" role="group" aria-label="Map of routes. The same route is written out as a list below.">
       <ReactFlow key={`${wide}-${nodes.length}-${report.result}`} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView
-        fitViewOptions={{ padding: 0.08 }} minZoom={0.25} maxZoom={1.6} nodesDraggable={false} nodesConnectable={false} nodesFocusable={false}
+        fitViewOptions={{ padding: wide ? "36px" : "20px" }} minZoom={0.25} maxZoom={1.6} nodesDraggable={false} nodesConnectable={false} nodesFocusable={false}
         edgesFocusable={false} elementsSelectable={false} zoomOnScroll={false} preventScrolling={false} panOnDrag={wide}>
         <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="#35524b" />
         <Controls showInteractive={false} />

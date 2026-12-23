@@ -48,7 +48,7 @@ function Demo({ demo }: { demo: DemoStart }) {
         <fieldset>
           <legend className="heading mb-4 text-2xl">Pick one or more changes</legend>
           {demo.changes.map((c) => (
-            <label key={c.id} className={`relative block cursor-pointer border-t border-line py-3 pr-2 pl-4 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-ink ${picked.includes(c.id) ? "border-l-4 border-l-gold bg-sheet" : "border-l-4 border-l-transparent hover:bg-sheet"}`}>
+            <label key={c.id} className={`relative mt-1.5 block cursor-pointer rounded-2xl py-3 pr-2 pl-4 transition-colors has-focus-visible:outline-3 has-focus-visible:outline-ink ${picked.includes(c.id) ? "border-l-4 border-l-violet bg-white shadow-glass" : "border-l-4 border-l-transparent hover:bg-sheet"}`}>
               <input type="checkbox" value={c.id} checked={picked.includes(c.id)} onChange={() => pick(c.id)} className="absolute top-4 right-2 size-5 accent-ink" />
               <span className="block pr-8 font-semibold">{c.title}</span>
               <span className="block text-[0.95rem] text-quiet">{c.detail}</span>
@@ -72,15 +72,15 @@ function Demo({ demo }: { demo: DemoStart }) {
           <h2 className="mb-2 font-semibold">{says}</h2>
           <Verdict status={report.result} note={time === null ? undefined : `Scanned in ${Math.round(time)} ms`} />
         </div>
-        <RouteGraph report={report} />
+        <div className="mt-3"><RouteGraph report={report} /></div>
         <p className="flex flex-wrap gap-x-6 gap-y-1 py-3 text-[0.95rem] text-quiet">
           {[["bg-go", "all three checks"], ["bg-stop", "unsafe route"], ["bg-gold", "not confirmed"], ["bg-line", "open, but leads to no payout"]].map(([look, text]) => (
-            <span key={text} className="flex items-center gap-2"><span aria-hidden="true" className={`size-3 ${look}`} />{text}</span>
+            <span key={text} className="flex items-center gap-2"><span aria-hidden="true" className={`size-3 rounded-full ${look}`} />{text}</span>
           ))}
         </p>
         <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6">
           {stage.name === "scanned" && report.result !== "SAFE" && stage.scan.alone.length > 0 && stage.scan.alone.every((a) => a.result === "SAFE") && (
-            <p className="heading border-l-8 border-gold bg-sheet p-5 text-2xl md:p-7">Each of these changes is SAFE alone. Only together do they open the route.</p>
+            <p className="heading callout text-2xl md:p-7">Each of these changes is SAFE alone. Only together do they open the route.</p>
           )}
           {bad.map((r, i) => <RouteSteps key={i} route={r} />)}
           {report.issues.map((i) => <Problem key={i.message + i.line} message={`Could not check: ${i.message} (${i.file}:${i.line})`} />)}
@@ -104,7 +104,7 @@ function Demo({ demo }: { demo: DemoStart }) {
             </section>
           )}
           {suggestion && (
-            <section className="border-t-4 border-gold bg-sheet p-5 md:p-7">
+            <section className="glass p-5 md:p-7">
               <h3 className="heading text-2xl">{stage.name === "fixed" ? "Fix applied" : "Suggested fix"}</h3>
               <p className="mt-2 mb-4">{suggestion.description}</p>
               <Patch text={suggestion.patch} />
@@ -126,10 +126,10 @@ export default function LiveDemo() {
     <>
       <PageHead title="Change one line. See where money can go.">
         <p>PayNest is a fictional payments company. Each choice below edits a temporary copy of its real project files and runs the real engine on it.</p>
-        <div role="group" aria-label="Choose how PayNest is set up" className="mt-7 flex flex-wrap gap-2">
+        <div role="group" aria-label="Choose how PayNest is set up" className="mt-7 flex flex-wrap justify-center gap-2">
           {[{ id: "cloud", title: "Kubernetes" }, { id: "compose", title: "Docker Compose" }].map((s) => (
             <button key={s.id} type="button" aria-pressed={s.id === system} onClick={() => setSystem(s.id)}
-              className={`min-h-11 border px-4 font-semibold transition-colors ${s.id === system ? "border-gold bg-gold text-ink" : "border-mist text-white hover:border-gold hover:text-gold"}`}>{s.title}</button>
+              className={`min-h-11 rounded-full px-5 font-semibold transition-colors ${s.id === system ? "bg-ink text-white" : "bg-white/70 hover:bg-white"}`}>{s.title}</button>
           ))}
         </div>
       </PageHead>

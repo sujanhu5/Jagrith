@@ -15,13 +15,13 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
 }
 
 const LOOKS = {
-  gold: "bg-gold text-ink hover:bg-white",
-  ink: "bg-ink text-white hover:bg-go",
-  line: "border border-current hover:bg-ink hover:text-white",
-  lineOnInk: "border border-mist text-white hover:border-gold hover:text-gold",
+  gold: "bg-violet text-ink hover:bg-mint",
+  ink: "bg-ink text-white hover:bg-violet-deep",
+  line: "border border-ink/70 bg-white/50 text-ink hover:bg-ink hover:text-white",
+  lineOnInk: "border border-white/40 bg-white/5 text-white hover:border-mint hover:text-mint",
 };
 export const buttonLook = (look: keyof typeof LOOKS) =>
-  `inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 font-semibold transition-colors duration-200 disabled:opacity-55 ${LOOKS[look]}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 font-semibold transition-colors duration-200 disabled:opacity-55 ${LOOKS[look]}`;
 
 export function Button({ look = "ink", className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: keyof typeof LOOKS }) {
   return <button type="button" className={`${buttonLook(look)} ${className}`} {...rest} />;
@@ -29,11 +29,9 @@ export function Button({ look = "ink", className = "", ...rest }: ButtonHTMLAttr
 
 export function PageHead({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <header className="on-ink bg-ink text-white">
-      <div className="wrap pt-14 pb-14 md:pt-24 md:pb-20">
-        <h1 tabIndex={-1} className="display max-w-[18ch] text-[clamp(2.4rem,6.4vw,5.25rem)] outline-none">{title}</h1>
-        <div className="mt-6 max-w-[58ch] text-lg text-mist">{children}</div>
-      </div>
+    <header className="wrap pt-14 pb-10 text-center md:pt-20 md:pb-14">
+      <h1 tabIndex={-1} className="display mx-auto max-w-[19ch] text-[clamp(2.4rem,6vw,4.75rem)] outline-none">{title}</h1>
+      <div className="mx-auto mt-6 max-w-[60ch] text-lg text-quiet">{children}</div>
     </header>
   );
 }
@@ -49,7 +47,7 @@ export function Load<T>({ loaded, reload, what, children, onInk = false }:
 
 export function Problem({ message, onRetry, onInk = false }: { message: string; onRetry?: () => void; onInk?: boolean }) {
   return (
-    <div role="alert" className={`my-4 border-l-4 p-4 ${onInk ? "border-stop-bright bg-ink-2 text-white" : "border-stop bg-sheet"}`}>
+    <div role="alert" className={`my-4 rounded-2xl border p-4 ${onInk ? "border-stop-bright bg-ink-2 text-white" : "border-stop/40 bg-stop-soft"}`}>
       <p>{message}</p>
       {onRetry && <Button look={onInk ? "lineOnInk" : "line"} className="mt-3" onClick={onRetry}>Try again</Button>}
     </div>
@@ -64,7 +62,7 @@ const VERDICT: Record<Status, { text: string; look: string }> = {
 export function Verdict({ status, note }: { status: Status; note?: string }) {
   const { text, look } = VERDICT[status];
   return (
-    <div className={`flex flex-wrap items-baseline gap-x-5 gap-y-1 px-5 py-4 ${look}`}>
+    <div className={`flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-2xl px-6 py-4 ${look}`}>
       <strong className="heading text-2xl">{status}</strong>
       <span>{text}</span>
       {note && <span className="nums ml-auto text-sm">{note}</span>}
@@ -74,7 +72,7 @@ export function Verdict({ status, note }: { status: Status; note?: string }) {
 
 export function Patch({ text }: { text: string }) {
   return (
-    <pre className="code overflow-x-auto bg-ink p-4 leading-relaxed text-mist" tabIndex={0} aria-label="Change to the file">
+    <pre className="code overflow-x-auto rounded-2xl bg-ink p-4 leading-relaxed text-mist" tabIndex={0} aria-label="Change to the file">
       {text.trimEnd().split("\n").map((line, i) => (
         <span key={i} className={`block whitespace-pre-wrap ${/^\+(?!\+)/.test(line) ? "text-go-bright" : /^-(?!-)/.test(line) ? "text-stop-bright" : ""}`}>
           {line || " "}

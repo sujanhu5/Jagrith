@@ -31,8 +31,8 @@ function Copy({ text, label }: { text: string; label: string }) {
 function Review({ r }: { r: PullReview }) {
   const [word, look] = LOOK[r.verdict];
   return (
-    <article className="border-2 border-ink bg-white" aria-label="The comment on the pull request">
-      <header className="border-b border-line bg-sheet px-5 py-4">
+    <article className="glass overflow-hidden" aria-label="The comment on the pull request">
+      <header className="border-b border-line px-5 py-4">
         <p className="heading text-xl [overflow-wrap:anywhere]">{r.title || "Pull request"}</p>
         <p className="text-quiet [overflow-wrap:anywhere]">{r.name}, {r.changed.length} changed {r.changed.length === 1 ? "file" : "files"}</p>
       </header>
@@ -42,8 +42,8 @@ function Review({ r }: { r: PullReview }) {
           <section key={d.address}>
             <h3 className="text-lg"><strong className="code">{d.address}</strong> {d.says}</h3>
             <figure className="mt-3">
-              <figcaption className="code bg-ink-2 px-4 py-2 text-white">{d.look.file}, line {d.look.line}</figcaption>
-              <pre className="code overflow-x-auto bg-ink py-3 leading-relaxed text-mist" tabIndex={0} aria-label={`Code in ${d.look.file}`}>
+              <figcaption className="code rounded-t-2xl bg-ink-2 px-5 py-3 text-white">{d.look.file}, line {d.look.line}</figcaption>
+              <pre className="code overflow-x-auto rounded-b-2xl bg-ink py-3 leading-relaxed text-mist" tabIndex={0} aria-label={`Code in ${d.look.file}`}>
                 {d.code.lines.map((text, i) => {
                   const n = d.code.first + i, here = n === d.look.line;
                   return <span key={n} className={`block w-max min-w-full pr-4 ${here ? "bg-stop text-white" : ""}`}><span aria-hidden="true" className={`mr-4 inline-block w-12 text-right select-none ${here ? "text-white" : "text-[#8fa79f]"}`}>{n}</span>{text || " "}</span>;
@@ -54,7 +54,7 @@ function Review({ r }: { r: PullReview }) {
             {d.why && <p className="mt-2 text-quiet">{d.why}</p>}
           </section>
         ))}
-        {r.risks.length > 0 && <section className="border-t-4 border-gold pt-4"><h3 className="heading text-xl">Worth a look</h3>
+        {r.risks.length > 0 && <section className="glass p-5 md:p-7"><h3 className="heading text-xl">Worth a look</h3>
           <p className="mt-1 text-quiet">These do not block the change. MoneyPath reads the code and can be wrong here.</p>
           <ul>{r.risks.map((x) => <li key={x.kind + x.door} className="mt-4"><p><strong>{RISK[x.kind]}</strong> <span className="code [overflow-wrap:anywhere]">{x.door}</span></p>
             <p className="mt-1">{x.text}</p><p className="mt-1">{x.advice}</p><p className="code mt-1 text-quiet">{x.file}, line {x.line}</p></li>)}</ul></section>}
@@ -65,7 +65,7 @@ function Review({ r }: { r: PullReview }) {
         {r.closed.length > 0 && <p><strong>Closed by this change:</strong> <span className="code">{r.closed.join(", ")}</span></p>}
         {r.existing.length > 0 && <details><summary className="flex min-h-11 items-center font-semibold">Already open before this change: {r.existing.length}. They do not block it</summary>
           <ul className="list-disc pl-6">{r.existing.map((d) => <li key={d.address}><span className="code">{d.address}</span> without {[...d.missing, ...d.unconfirmed].map((g) => WORD[g]).join(", ")}</li>)}</ul></details>}
-        {r.notes.map((n) => <p key={n} className="border-l-4 border-gold pl-4">{n}</p>)}
+        {r.notes.map((n) => <p key={n} className="callout">{n}</p>)}
         {r.verdict === "passed" && !r.opened.length && <p>{r.ways} {r.ways === 1 ? "address reaches" : "addresses reach"} money, and this change opens no new one.</p>}
       </div>
     </article>
@@ -96,7 +96,7 @@ export function PullRequest() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[24rem_minmax(0,1fr)]">
       <div className="grid content-start gap-10">
-        <section className="border-t-4 border-ink pt-5">
+        <section className="glass p-5 md:p-7">
           <h2 className="heading text-2xl">See an example</h2>
           <p className="mt-2 mb-4 text-quiet">Three small changes to a made-up wallet.</p>
           <div className="grid gap-3">
@@ -105,14 +105,14 @@ export function PullRequest() {
             <Button look="line" disabled={!!busy} onClick={() => example("harmless")}>A change that is fine</Button>
           </div>
         </section>
-        {!HOSTED && <form onSubmit={send} className="border-t-4 border-ink pt-5">
+        {!HOSTED && <form onSubmit={send} className="glass p-5 md:p-7">
           <h2 className="heading text-2xl">A public pull request</h2>
           <p className="mt-2 mb-4 text-quiet">Reads both versions from GitHub. It writes nothing there.</p>
           <label className="mb-1 block font-semibold" htmlFor="pull">Pull request link</label>
-          <input id="pull" className="min-h-11 w-full border border-quiet bg-white px-3" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://github.com/owner/project/pull/12" spellCheck={false} />
+          <input id="pull" className="min-h-11 w-full rounded-xl border border-quiet/60 bg-white px-4" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://github.com/owner/project/pull/12" spellCheck={false} />
           <Button type="submit" className="mt-3 w-full" disabled={!!busy || !link.trim()}>Check this pull request</Button>
         </form>}
-        <section className="border-t-4 border-gold pt-5">
+        <section className="glass p-5 md:p-7">
           <h2 className="heading text-2xl">Do this on every pull request</h2>
           <p className="mt-2 mb-3">Save this in your repository as <span className="code font-semibold">.github/workflows/moneypath.yml</span>. No setup file is needed.</p>
           <Patch text={WORKFLOW} />

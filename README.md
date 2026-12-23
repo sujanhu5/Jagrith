@@ -85,6 +85,8 @@ So MoneyPath treats every tool that an AI can call as a door to the money:
 
 Open **AI agents** and talk to Mitra, the support agent of a made-up shop. She looks up orders, reads the rules and sends refunds by herself. Write to her as a customer or as a thief, hide a trick in the note of an order, and watch every tool she uses. Then switch the checks on and try again. Unusual payments wait for you to approve them.
 
+![The agent was tricked by a message, and the money is gone](docs/screenshots/ai-agent.png)
+
 - **With a real AI:** on Cloudflare the page uses an open model, for free. On your own computer it uses [Ollama](https://ollama.com), if a model is installed there.
 - **Without one**, a practice agent answers. It follows rules, is easy to trick, and the page says that it is not an AI.
 

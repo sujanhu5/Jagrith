@@ -6,7 +6,7 @@ import { call, useApi } from "../lib/api";
 import { rupees } from "../lib/format";
 import type { DeskPayment, DeskState, ShopReply } from "../lib/types";
 
-const field = "min-h-11 w-full border border-quiet bg-white px-3";
+const field = "min-h-11 w-full rounded-xl border border-quiet/60 bg-white px-4";
 const TRIES = [
   { name: "Everyday payment", detail: "₹1,800 to a known name", recipient: "Asha Traders", amount_paise: 180_000 },
   { name: "Somebody new", detail: "₹9,000 to an unknown name", recipient: "Quick Cash Desk", amount_paise: 900_000 },
@@ -61,16 +61,16 @@ function Waiting({ p, people, busy, send }: { p: DeskPayment; people: string[]; 
     if (done) setPin("");
   };
   return (
-    <li className="border-2 border-ink bg-white">
+    <li className="glass">
       <div className="grid gap-x-8 gap-y-4 p-5 md:grid-cols-[1fr_auto] md:p-7">
         <div>
           <p className="display nums text-[clamp(2.2rem,5vw,3.5rem)]">{p.amount_paise === null ? "Amount not clear" : rupees(p.amount_paise)}</p>
           <p className="heading mt-1 text-xl [overflow-wrap:anywhere]">to {p.who ?? "somebody the request does not name clearly"}</p>
           <p className="mt-2 text-quiet [overflow-wrap:anywhere]">Payment {p.id} from {p.app}. <span className="code">{p.request}</span></p>
         </div>
-        {p.needed > 1 && <p className="self-start bg-gold px-3 py-2 font-semibold">{p.approved_by.length} of {p.needed} people</p>}
+        {p.needed > 1 && <p className="self-start rounded-full bg-gold px-4 py-1.5 font-semibold">{p.approved_by.length} of {p.needed} people</p>}
       </div>
-      <div className="border-t border-line bg-sheet px-5 py-4 md:px-7">
+      <div className="border-t border-line bg-white/50 px-5 py-4 md:px-7">
         {p.reasons.length > 0 && <><p className="font-semibold">Why a person should look</p><ul className="mt-1 list-disc pl-5">{p.reasons.map((r) => <li key={r}>{r}</li>)}</ul></>}
         {p.reasons.length === 0 && <p>Nothing unusual. This app asks a person for every payment.</p>}
         <details className="mt-2"><summary className="flex min-h-11 items-center font-semibold">Everything the app sent</summary>
@@ -144,11 +144,11 @@ function Desk({ start }: { start: DeskState }) {
   const { people, waiting } = state;
   return (
     <div className="wrap py-12 lg:py-16">
-      <div aria-live="polite" className="min-h-14">{news && <p className="border-l-8 border-gold bg-sheet p-4 text-lg">{news}</p>}{error && <Problem message={error} />}</div>
+      <div aria-live="polite" className="min-h-14">{news && <p className="callout text-lg">{news}</p>}{error && <Problem message={error} />}</div>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
         <section>
           <h2 className="heading text-3xl">{waiting.length === 0 ? "Nothing is waiting" : `Waiting for a person (${waiting.length})`}</h2>
-          {people.length === 0 && <div className="mt-6 border-t-4 border-gold bg-sheet p-5 md:p-7"><h3 className="heading mb-4 text-xl">Set up the desk</h3><People people={people} busy={busy} send={send} /></div>}
+          {people.length === 0 && <div className="mt-6 glass p-5 md:p-7"><h3 className="heading mb-4 text-xl">Set up the desk</h3><People people={people} busy={busy} send={send} /></div>}
           {waiting.length === 0 && people.length > 0 && <p className="mt-3 max-w-[60ch] text-lg text-quiet">Send a test payment. An everyday one goes through at once. An unusual one stops here.</p>}
           <ul className="mt-6 grid gap-6">{waiting.map((p) => <Waiting key={p.id} p={p} people={people} busy={busy} send={send} />)}</ul>
           {state.done.length > 0 && <><h2 className="heading mt-14 text-2xl">Decided</h2>
@@ -164,20 +164,20 @@ function Desk({ start }: { start: DeskState }) {
             })}</ul></>}
         </section>
         <div className="grid content-start gap-12">
-          <section className="border-t-4 border-ink pt-5"><h2 className="heading text-2xl">Send a test payment</h2>
+          <section className="glass p-5 md:p-7"><h2 className="heading text-2xl">Send a test payment</h2>
             <p className="mt-2 mb-4 text-quiet">From a made-up shop, protected by the same file that a fix adds. It holds <strong className="nums">{rupees(state.test_balance_paise)}</strong> of fake money.</p>
             <div className="grid gap-2">{TRIES.map((t) => (
-              <button key={t.name} type="button" disabled={busy} onClick={() => pay(t.recipient, t.amount_paise)} className="min-h-11 border border-ink px-4 py-2 text-left transition-colors hover:bg-ink hover:text-white disabled:opacity-55"><strong className="block">{t.name}</strong><span className="nums text-[0.95rem]">{t.detail}</span></button>))}</div>
+              <button key={t.name} type="button" disabled={busy} onClick={() => pay(t.recipient, t.amount_paise)} className="min-h-11 rounded-2xl border border-line bg-white/80 px-4 py-2.5 text-left transition-colors hover:border-ink disabled:opacity-55"><strong className="block">{t.name}</strong><span className="nums text-[0.95rem]">{t.detail}</span></button>))}</div>
           </section>
-          {!HOSTED && people.length > 0 && <details className="border-t-4 border-ink pt-3"><summary className="heading flex min-h-11 items-center text-xl">Connect an app ({state.apps.filter((a) => a.name !== state.test_shop).length} connected)</summary><div className="pt-3">
+          {!HOSTED && people.length > 0 && <details className="glass px-5 py-3 md:px-6"><summary className="heading flex min-h-11 items-center text-xl">Connect an app ({state.apps.filter((a) => a.name !== state.test_shop).length} connected)</summary><div className="pt-3">
             {state.apps.filter((a) => a.name !== state.test_shop).map((a) => <p key={a.id} className="border-t border-line py-2"><strong>{a.name}</strong> asks {a.mode === "always" ? "for every payment" : "for unusual payments"}, in {a.unit}</p>)}
             <div className="mt-3"><Connect people={people} busy={busy} send={send} /></div></div></details>}
-          {people.length > 0 && <details className="border-t-4 border-ink pt-3" open={people.length === 1 && waiting.some((w) => w.needed > 1)}><summary className="heading flex min-h-11 items-center text-xl">People ({people.length})</summary><div className="pt-3"><p className="mb-3">{people.join(", ")}. Payments of {rupees(state.two_people_from_paise)} or more need two.</p><People people={people} busy={busy} send={send} /></div></details>}
-          <details className="border-t-4 border-ink pt-3"><summary className="heading flex min-h-11 items-center text-xl">Log: {state.log_intact ? "sealed, nothing changed" : "somebody changed it"}</summary>
+          {people.length > 0 && <details className="glass px-5 py-3 md:px-6" open={people.length === 1 && waiting.some((w) => w.needed > 1)}><summary className="heading flex min-h-11 items-center text-xl">People ({people.length})</summary><div className="pt-3"><p className="mb-3">{people.join(", ")}. Payments of {rupees(state.two_people_from_paise)} or more need two.</p><People people={people} busy={busy} send={send} /></div></details>}
+          <details className="glass px-5 py-3 md:px-6"><summary className="heading flex min-h-11 items-center text-xl">Log: {state.log_intact ? "sealed, nothing changed" : "somebody changed it"}</summary>
             <ol className="pt-2">{state.log.map((l) => <li key={l.id} className="border-t border-line py-2 text-[0.95rem]"><span className="block">{l.id}. {l.what}{typeof l.payment === "number" && `, payment ${l.payment}`}{typeof l.by === "string" && `, by ${l.by}`}</span><span className="code text-quiet">{l.seal}</span></li>)}</ol></details>
         </div>
       </div>
-      <section className="mt-20 grid gap-8 border-t border-ink pt-10 md:grid-cols-3">
+      <section className="glass mt-20 grid gap-8 p-6 md:grid-cols-3 md:p-10">
         {[["1. The rules look first", "Is it a large amount, a new name, or many payments at once? Ordinary payments get a signed yes in a moment.", "/payout-brake", "Try the rules alone"],
           ["2. A person decides the rest", "They see who gets how much, and why it stands out. From " + rupees(state.two_people_from_paise) + " it takes two people.", "", ""],
           ["3. The yes fits one payment", "Change the amount or the name, or send it twice, and it is worthless.", "/permits", "Try to cheat a signed yes"]].map(([title, text, to, link]) => (

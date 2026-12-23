@@ -2,7 +2,7 @@ import type { Route } from "../lib/types";
 
 export function RouteSteps({ route }: { route: Route }) {
   return (
-    <article className="border-t-4 border-ink bg-sheet p-5 md:p-7">
+    <article className="glass p-5 md:p-7">
       <h3 className="heading text-2xl">{route.title}</h3>
       <p className="mt-2 max-w-[70ch] text-quiet">{route.summary}</p>
       <ol className="mt-5">
@@ -16,7 +16,7 @@ export function RouteSteps({ route }: { route: Route }) {
       </ol>
       {route.responsible && (
         <p className="mt-2 border-t border-line pt-4">
-          Look first at <strong className="code bg-gold px-1.5 py-0.5">{route.responsible.file}:{route.responsible.line}</strong>
+          Look first at <strong className="code rounded-lg bg-gold px-2 py-1">{route.responsible.file}:{route.responsible.line}</strong>
         </p>
       )}
     </article>

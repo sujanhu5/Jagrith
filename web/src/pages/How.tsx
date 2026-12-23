@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { buttonLook, PageHead, Reveal } from "../components/ui";
 
 const PARTS = [
-  { name: "Your files", text: "Kubernetes, Docker Compose, Terraform, FastAPI or Flask code and moneypath.yaml", tone: "border-ink" },
+  { name: "Your files", text: "Kubernetes, Docker Compose, Terraform, FastAPI, Flask or AI tool code", tone: "border-ink" },
   { name: "Readers", text: "Turn each file into facts, and remember the file and line", tone: "border-ink" },
   { name: "Guard check", text: "Confirms in the code that a check can really refuse", tone: "border-ink" },
   { name: "Map", text: "Internet, services, keys, endpoints and payouts, joined by who can reach what", tone: "border-ink" },
@@ -18,6 +18,18 @@ const IDEAS: [string, string][] = [
   ["No AI in the decision", "The same files always give the same answer. The explanations are fixed templates. You can plug in an AI to reword them, but it gets a copy and cannot change the result."],
 ];
 
+const WORDS: [string, string][] = [
+  ["Payout", "The line of code that really sends money: a refund, a withdrawal, a transfer."],
+  ["Route", "Every step from the internet to a payout. Address, service, function, money."],
+  ["Address", "A place on the web that your app answers, such as POST /refund."],
+  ["Check", "Code that can say no before money leaves. MoneyPath wants three: a login, an amount limit and an approval."],
+  ["Login", "Proof of who is asking. It does not say whether they may do this."],
+  ["Amount limit", "The most that one payment may be. It keeps a mistake small."],
+  ["Approval", "A yes from a person or a written rule, for one exact payment."],
+  ["AI tool", "A function that an AI agent may call by itself. If it pays, it is a door to your money."],
+  ["Pull request", "A proposed change on GitHub that others look at before it counts."],
+];
+
 export function How() {
   return (
     <>
@@ -26,23 +38,28 @@ export function How() {
       </PageHead>
       <section className="wrap py-16 md:py-24">
         <h2 className="heading text-3xl">From files to an answer</h2>
-        <ol className="mt-8 grid gap-0 md:grid-cols-3 lg:grid-cols-6">
+        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PARTS.map((p, i) => (
-            <li key={p.name} className="relative border-l-4 border-ink py-5 pl-6 md:border-t-4 md:border-l-0 md:pt-8 md:pr-5 md:pl-0">
-              <span aria-hidden="true" className={`absolute top-6 -left-[12px] size-5 rounded-full border-4 bg-paper md:-top-[12px] md:left-0 ${p.tone}`} />
-              <h3 className="font-bold">{i + 1}. {p.name}</h3><p className="mt-1 text-[0.98rem] text-quiet">{p.text}</p>
+            <li key={p.name} className="glass p-6">
+              <span className={`nums grid size-10 place-items-center rounded-full font-semibold ${p.tone === "border-gold" ? "bg-violet" : "bg-ink text-white"}`}>{i + 1}</span>
+              <h3 className="heading mt-5 text-xl">{p.name}</h3><p className="mt-1 text-quiet">{p.text}</p>
             </li>
           ))}
         </ol>
       </section>
-      <section className="bg-sheet py-16 md:py-28">
-        <div className="wrap">
+      <section className="wrap">
+        <div className="glass px-6 py-4 md:px-12 md:py-8">
           {IDEAS.map(([name, text]) => (
-            <Reveal key={name} className="grid gap-3 border-t border-ink py-8 md:grid-cols-[1fr_1.4fr] md:gap-12 md:py-10">
+            <Reveal key={name} className="grid gap-3 border-t border-line py-8 first:border-0 md:grid-cols-[1fr_1.4fr] md:gap-12 md:py-10">
               <h2 className="heading max-w-[18ch] text-3xl">{name}</h2><p className="max-w-[60ch] text-lg">{text}</p>
             </Reveal>
           ))}
         </div>
+      </section>
+      <section id="words" className="wrap scroll-mt-28 pt-20 md:pt-28">
+        <h2 className="heading text-3xl">Words explained</h2>
+        <p className="mt-3 max-w-[56ch] text-lg text-quiet">The words you meet on this site, without the jargon.</p>
+        <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{WORDS.map(([w, text]) => <div key={w} className="glass p-6"><dt className="heading text-xl">{w}</dt><dd className="mt-2">{text}</dd></div>)}</dl>
       </section>
       <section className="wrap grid gap-12 py-16 md:grid-cols-2 md:py-28">
         <div>
@@ -51,7 +68,7 @@ export function How() {
         </div>
         <div>
           <h2 className="heading text-3xl">What it cannot catch</h2>
-          <ul className="mt-5">{["A stolen login on an approved route. That is the payout brake's job", "Payout code that moneypath.yaml does not name", "Settings changed by hand on a live machine", "Code that is not FastAPI. It gives UNKNOWN"].map((t) => <li key={t} className="border-t border-line py-3">{t}</li>)}</ul>
+          <ul className="mt-5">{["A stolen login on an approved route. That is the payout brake's job", "Payout code that moneypath.yaml does not name", "Settings changed by hand on a live machine", "Apps that are not built with FastAPI, Flask or Python AI tools. They give UNKNOWN"].map((t) => <li key={t} className="border-t border-line py-3">{t}</li>)}</ul>
         </div>
         <Link to="/live-demo" className={`${buttonLook("ink")} justify-self-start`}>Try it in the live demo</Link>
       </section>

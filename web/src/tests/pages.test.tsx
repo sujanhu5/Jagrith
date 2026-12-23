@@ -22,9 +22,10 @@ describe("home", () => {
   it("shows the first held-out numbers from the results file", async () => {
     api({ "/api/demo?system=compose": demo, "/api/demo/scan": scan, "/api/results": results });
     open("/");
-    expect(await screen.findByText(/unsafe changes caught/)).toBeVisible();
+    expect(await screen.findByText(/Unsafe changes caught, of/i)).toBeVisible();
     const { caught, unsafe_cases } = results.round2_first_run!.engine;
-    expect(screen.getByText((_, e) => e?.tagName === "P" && e.textContent === `${caught} / ${unsafe_cases}`)).toBeVisible();
+    expect(screen.getByRole("heading", { name: `Unsafe changes caught, of ${unsafe_cases}` })).toBeVisible();
+    expect(screen.getByText("MoneyPath", { selector: "dt" }).nextSibling).toHaveTextContent(String(caught));
   });
   it("shows the finished picture when motion is reduced, and lets people step", async () => {
     api({ "/api/demo?system=compose": demo, "/api/demo/scan": scan, "/api/results": results });
@@ -318,4 +319,44 @@ describe("results", () => {
 it("handles an unknown address", () => {
   open("/nope");
   expect(screen.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+});
+
+describe("the header", () => {
+  it("opens one menu at a time, and Escape closes it and goes back to its button", async () => {
+    api({});
+    open("/how-it-works");
+    const product = screen.getByRole("button", { name: "Product" }), learn = screen.getByRole("button", { name: "Learn" });
+    await userEvent.click(product);
+    expect(product).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(learn);
+    expect(product).toHaveAttribute("aria-expanded", "false");
+    await userEvent.keyboard("{Escape}");
+    expect(learn).toHaveAttribute("aria-expanded", "false");
+    expect(learn).toHaveFocus();
+  });
+  it("goes to a page and closes", async () => {
+    api({});
+    open("/how-it-works");
+    await userEvent.click(screen.getByRole("button", { name: "Product" }));
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^AI agents/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: /Trick it/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Product" })).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+it("starts a check with the link from the home page, and never from the address alone", async () => {
+  const fetch = api({ "/api/check/github": check });
+  open("/check?link=https://github.com/a/b");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("hands the link from the home page over", async () => {
+  const fetch = api({ "/api/check/github": check });
+  open("/");
+  await userEvent.type(screen.getByLabelText("Link of a public GitHub project"), "https://github.com/a/b");
+  await userEvent.click(screen.getByRole("button", { name: "Find open routes" }));
+  expect(await screen.findByRole("heading", { name: check.name })).toBeVisible();
+  const asked = fetch.mock.calls.filter(([url]) => url === "/api/check/github");
+  expect(asked).toHaveLength(1);
+  expect(JSON.parse(asked[0]![1]!.body as string)).toEqual({ link: "https://github.com/a/b" });
 });

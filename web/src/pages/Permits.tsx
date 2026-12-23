@@ -31,7 +31,7 @@ function Outcome({ data }: { data: PermitTry }) {
     <div>
       {data.payments.map((p, i) => (
         <motion.div key={i} initial={still ? false : { x: 40 }} animate={{ x: 0 }} transition={{ duration: 0.4, delay: i * 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className={`mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 px-5 py-4 text-white ${p.paid ? "bg-go" : "bg-stop"}`}>
+          className={`mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-2xl px-6 py-4 text-white ${p.paid ? "bg-go" : "bg-stop"}`}>
           <strong className="heading text-2xl">{p.paid ? "Paid" : "Refused"}</strong><span>{p.message}</span>
           {data.payments.length > 1 && <span className="ml-auto">Try {i + 1}</span>}
         </motion.div>
@@ -43,7 +43,7 @@ function Outcome({ data }: { data: PermitTry }) {
       <p className="mt-4 border-t border-line pt-4">Asked for by {data.approved.requested_by}. Signed in the name of {data.signed_by.join(" and ")}.</p>
       <details className="mt-4 border-t border-line pt-4">
         <summary className="font-semibold">See the signed permit</summary>
-        <p className="code mt-3 bg-ink p-4 break-all text-mist">{data.token}</p>
+        <p className="code mt-3 rounded-2xl bg-ink p-4 break-all text-mist">{data.token}</p>
         <p className="mt-3 max-w-[64ch] text-quiet">Made just now with Ed25519 signatures. The first part is the payout, the rest are signatures. The payout service holds public keys only, so it can check a permit but never make one.</p>
       </details>
     </div>
@@ -77,7 +77,7 @@ function Lab({ lab }: { lab: PermitLab }) {
       <div className="mt-4">
         {lab.attempts.filter((a) => a.cheat === cheat).map((a) => (
           <button key={a.id} type="button" onClick={() => run(a.id)} aria-pressed={data?.id === a.id}
-            className={`block min-h-14 w-full border-t border-l-4 border-t-line py-3 pl-4 text-left transition-colors ${data?.id === a.id ? "border-l-gold bg-sheet" : "border-l-transparent hover:bg-sheet"}`}>
+            className={`block min-h-14 w-full rounded-2xl border-l-4 py-3 pl-4 text-left transition-colors ${data?.id === a.id ? "border-l-violet bg-white shadow-glass" : "border-l-transparent hover:bg-sheet"}`}>
             <span className="block font-semibold">{a.title}</span>
             <span className="block text-[0.95rem] text-quiet">{busy === a.id ? "Trying…" : a.detail}</span>
           </button>
@@ -91,7 +91,7 @@ function Lab({ lab }: { lab: PermitLab }) {
       <div ref={answer} aria-live="polite" className="min-w-0 scroll-mt-20 max-lg:order-first">
         {error && <Problem message={error} />}
         {data ? <Outcome key={data.id + data.token} data={data} /> : !error && (
-          <div className="border-t-4 border-ink pt-6">
+          <div className="glass p-5 md:p-7">
             <p className="display max-w-[16ch] text-4xl md:text-5xl">Pick a trick and see if money moves</p>
             <p className="mt-5 max-w-[56ch] text-lg">An ordinary approval is a row that says "approved". Anyone who reaches the payout service can use it for something else. A permit names the payout, the person and the amount, and the approver signs it. From {rupees(lab.two_people_from_paise)}, two people must sign.</p>
           </div>

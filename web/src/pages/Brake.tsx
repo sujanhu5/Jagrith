@@ -60,19 +60,19 @@ function Panel({ state, onState }: { state: BrakeState; onState: (s: BrakeState)
         <div className="mt-4">
           {TRIALS.map((t) => (
             <button key={t.name} type="button" disabled={busy} onClick={() => run(async () => describe(await t.run()))}
-              className="group flex min-h-14 w-full items-center justify-between gap-4 border-t border-line py-3 text-left transition-colors hover:bg-sheet disabled:opacity-60">
+              className="group flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl px-4 py-3 text-left transition-colors hover:bg-white disabled:opacity-60">
               <span><span className="block font-semibold">{t.name}</span><span className="text-[0.95rem] text-quiet">{t.detail}</span></span>
               <span aria-hidden="true" className="pr-2 font-semibold transition-transform group-hover:translate-x-1">Send</span>
             </button>
           ))}
         </div>
-        <form onSubmit={submit} className="mt-8 border-t-4 border-ink bg-sheet p-5">
+        <form onSubmit={submit} className="glass mt-8 p-5 md:p-7">
           <h2 className="heading text-2xl">Or write your own</h2>
           <label className="mt-4 block font-semibold" htmlFor="to">Recipient</label>
-          <input id="to" list="known" value={recipient} onChange={(e) => setRecipient(e.target.value)} maxLength={80} required className="mt-1 min-h-11 w-full border border-quiet bg-white px-3" />
+          <input id="to" list="known" value={recipient} onChange={(e) => setRecipient(e.target.value)} maxLength={80} required className="mt-1 min-h-11 w-full rounded-xl border border-quiet/60 bg-white px-4" />
           <datalist id="known">{[...new Set(state.payouts.filter((p) => p.is_history).map((p) => p.recipient))].map((n) => <option key={n} value={n} />)}</datalist>
           <label className="mt-4 block font-semibold" htmlFor="amount">Amount in rupees</label>
-          <input id="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required aria-invalid={paise === null} aria-describedby="amount-help" className="nums mt-1 min-h-11 w-full border border-quiet bg-white px-3" />
+          <input id="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required aria-invalid={paise === null} aria-describedby="amount-help" className="nums mt-1 min-h-11 w-full rounded-xl border border-quiet/60 bg-white px-4" />
           <p id="amount-help" className={`mt-1 text-[0.95rem] ${paise === null ? "text-stop" : "text-quiet"}`}>
             {paise === null ? "Enter an amount above zero, like 2,500 or 2,500.50." : `Sent and stored as ${paise.toLocaleString("en-IN")} paise.`}</p>
           <Button type="submit" className="mt-4 w-full" disabled={busy || paise === null || !recipient.trim()}>{busy ? "Sending…" : "Send fake payout"}</Button>
@@ -105,7 +105,7 @@ function Panel({ state, onState }: { state: BrakeState; onState: (s: BrakeState)
             ))}
           </AnimatePresence>
         </ul>
-        <section className="mt-12 bg-ink p-6 text-white md:p-8">
+        <section className="stage on-ink mt-12 p-6 md:p-8">
           <h2 className="heading text-2xl">The rules, in full</h2>
           <dl className="mt-4 text-mist">
             {[["Large amount", `${rupees(rules.large_amount_paise)} or more`],

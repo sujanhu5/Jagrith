@@ -15,10 +15,10 @@ export function CodeView({ check, at }: { check: string; at: Loc }) {
   }, [check, at.file, at.line]);
   return (
     <figure>
-      <figcaption className="code bg-ink-2 px-4 py-2 text-white">{at.file}, line {at.line}</figcaption>
-      {failed && <p className="bg-ink p-4 text-mist">{failed}</p>}
+      <figcaption className="code rounded-t-2xl bg-ink-2 px-5 py-3 text-white">{at.file}, line {at.line}</figcaption>
+      {failed && <p className="rounded-b-2xl bg-ink p-4 text-mist">{failed}</p>}
       {code && (
-        <pre className="code overflow-x-auto bg-ink py-3 leading-relaxed text-mist" tabIndex={0} aria-label={`Code in ${at.file}`}>
+        <pre className="code overflow-x-auto rounded-b-2xl bg-ink py-3 leading-relaxed text-mist" tabIndex={0} aria-label={`Code in ${at.file}`}>
           {code.lines.map((text, i) => {
             const number = code.first + i, here = number === code.line;
             return (

@@ -17,13 +17,13 @@ const ROWS: [string, (m: Measure) => string][] = [
 
 function Table({ part }: { part: Part }) {
   return (
-    <table className="nums w-full border-collapse text-left">
+    <div className="glass overflow-x-auto px-5 py-2 md:px-7"><table className="nums w-full border-collapse text-left">
       <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Measure</th><th className="heading py-3 pr-4 sm:text-lg">MoneyPath</th><th className="py-3 font-semibold">Simple checker</th></tr></thead>
       <tbody>{ROWS.map(([name, show]) => (
         <tr key={name} className="border-t border-line"><th scope="row" className="py-3 pr-3 font-normal">{name}</th>
           <td className="heading py-3 pr-3 text-lg">{show(part.engine)}</td><td className="py-3">{show(part.baseline)}</td></tr>))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 
@@ -46,11 +46,11 @@ function Body({ data }: { data: Data }) {
   const rows = filter === "wrong" ? wrong : chosen.part.cases.filter((c) => filter === "all" || c.label === filter);
   return (
     <div className="wrap py-12 lg:py-16">
-      <p className="max-w-[70ch] border-l-4 border-gold pl-5 text-lg">{data.warning}</p>
+      <p className="max-w-[70ch] callout text-lg">{data.warning}</p>
       <div role="group" aria-label="Choose a set of cases" className="mt-10 flex flex-wrap gap-2">
         {sets.map((s) => (
           <button key={s.id} type="button" aria-pressed={s.id === open} onClick={() => setOpen(s.id)}
-            className={`min-h-11 border border-ink px-4 font-semibold transition-colors ${s.id === open ? "bg-ink text-white" : "hover:bg-sheet"}`}>{s.name}</button>
+            className={`min-h-11 rounded-full border border-ink/60 px-5 font-semibold transition-colors ${s.id === open ? "bg-ink text-white" : "hover:bg-sheet"}`}>{s.name}</button>
         ))}
       </div>
       <section aria-live="polite" className="mt-6 grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:gap-16">

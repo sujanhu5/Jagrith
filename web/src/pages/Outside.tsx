@@ -70,7 +70,7 @@ function Body({ data }: { data: OutsideReply }) {
 
       <section className="mt-20">
         <h2 className="heading text-3xl">All three runs</h2>
-        <div className="mt-6">
+        <div className="glass mt-6 overflow-x-auto px-5 py-2 md:px-7">
           <table className="nums w-full border-collapse text-left text-sm sm:text-base">
             <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Measure</th>
               {runs.slice(0, 3).map((r) => <th key={r.id} className="py-3 pl-3 sm:pl-4"><span className="heading block sm:text-lg">{r.name}</span><span className="hidden font-normal text-quiet sm:block">{r.detail}</span></th>)}</tr></thead>
@@ -83,7 +83,7 @@ function Body({ data }: { data: OutsideReply }) {
         <p className="mt-4 max-w-[70ch] text-quiet">The middle column flatters MoneyPath, because it was fixed using those six projects. Of its extra addresses, two look real: a doubly encoded slash can slip past a forwarding gateway. The expected answers had missed them and were left as written.</p>
       </section>
 
-      <section className="mt-20 border-t-4 border-gold bg-sheet p-5 md:p-8">
+      <section className="mt-20 glass p-5 md:p-8">
         <h2 className="heading text-3xl">Then Flask, with no setup at all</h2>
         <div className="mt-4 grid gap-6 md:grid-cols-[auto_1fr] md:gap-12">
           <p className="display nums whitespace-nowrap text-[clamp(3.5rem,8vw,6.5rem)]">{data.flask.total.found}<span className="text-quiet"> / {data.flask.total.doors}</span></p>
@@ -97,26 +97,26 @@ function Body({ data }: { data: OutsideReply }) {
       <section className="mt-20">
         <h2 className="heading text-3xl">Then two harder questions</h2>
         <p className="mt-4 max-w-[70ch]">A login, a limit and an approval do not say whose money is spent, or whether two requests at once can spend it twice. MoneyPath looked for both in all fourteen projects.</p>
-        <table className="nums mt-6 w-full border-collapse text-left text-sm sm:text-base">
+        <div className="glass mt-6 overflow-x-auto px-5 py-2 md:px-7"><table className="nums w-full border-collapse text-left text-sm sm:text-base">
           <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Mistake</th><th className="heading py-3 pl-3 sm:text-lg">First try</th><th className="heading py-3 pl-3 sm:text-lg">After the fixes</th></tr></thead>
           <tbody>{(["owner", "twice"] as const).map((kind) => (
             <tr key={kind} className="border-t border-line"><th scope="row" className="py-3 pr-3 font-normal">{RISK[kind]}</th>
               {[data.risks, data.risks_today].map((run, i) => { const n = run.total[kind]; return <td key={i} className="py-3 pl-3"><span className="heading block sm:text-lg">{n.found} of {n.real} found</span><span className="text-quiet">False alarms: {n.false_alarms}</span></td>; })}</tr>))}
           </tbody>
-        </table>
+        </table></div>
         <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. The second flatters MoneyPath, because it was fixed using these projects. It still misses calls that pass through several services, refunds that are tracked by a status, and money sent out before the balance changes. That is why these findings warn and never block, and why an empty list proves nothing.</p>
       </section>
 
       <section className="mt-20">
         <h2 className="heading text-3xl">Then the tools of AI agents</h2>
         <p className="mt-4 max-w-[70ch]">Six projects that let an AI handle refunds or transfers. The first try got none of them right. It called no unsafe project safe, but it told careful projects that they had no checks at all.</p>
-        <table className="nums mt-6 w-full border-collapse text-left text-sm sm:text-base">
+        <div className="glass mt-6 overflow-x-auto px-5 py-2 md:px-7"><table className="nums w-full border-collapse text-left text-sm sm:text-base">
           <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Measure</th><th className="heading py-3 pl-3 sm:text-lg">First try</th><th className="heading py-3 pl-3 sm:text-lg">After the fixes</th></tr></thead>
           <tbody>{TOOLS.map(([name, show]) => (
             <tr key={name} className="border-t border-line"><th scope="row" className="py-3 pr-3 font-normal">{name}</th>
               {[data.tools, data.tools_today].map((run, i) => <td key={i} className="heading py-3 pl-3 sm:text-lg">{show(run)}</td>)}</tr>))}
           </tbody>
-        </table>
+        </table></div>
         <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. Three of these projects hold large refunds back for a person, in ways that MoneyPath cannot prove. It now says "not proven", which still stops a change, and that counts as wrong here. One project hands over 69 tools from a table. MoneyPath cannot see them, and says so.</p>
       </section>
 
@@ -125,7 +125,7 @@ function Body({ data }: { data: OutsideReply }) {
         <div role="group" aria-label="Choose a run" className="mt-6 flex flex-wrap gap-2">
           {runs.map((r) => (
             <button key={r.id} type="button" aria-pressed={r.id === open} onClick={() => setOpen(r.id)}
-              className={`min-h-11 border border-ink px-4 font-semibold transition-colors ${r.id === open ? "bg-ink text-white" : "hover:bg-sheet"}`}>{r.name}</button>
+              className={`min-h-11 rounded-full border border-ink/60 px-5 font-semibold transition-colors ${r.id === open ? "bg-ink text-white" : "hover:bg-sheet"}`}>{r.name}</button>
           ))}
         </div>
         <ul aria-live="polite" className="mt-6">{chosen.run.projects.map((p) => <Project key={p.id} p={p} />)}</ul>

@@ -6,44 +6,83 @@
 @theme {
   --font-sans: "Archivo Variable", "Segoe UI", sans-serif;
   --font-mono: "Spline Sans Mono Variable", Consolas, monospace;
-  --color-ink: #0d1f1c;
-  --color-ink-2: #17302b;
-  --color-ink-line: #35524b;
-  --color-mist: #b9cbc4;
-  --color-paper: #eaf0ea;
-  --color-sheet: #f8faf7;
-  --color-line: #b7c5bb;
-  --color-quiet: #465a53;
-  --color-gold: #ffb31a;
-  --color-stop: #b4231a;
-  --color-stop-bright: #ff7a66;
-  --color-go: #0a6b50;
-  --color-go-bright: #6fd6b0;
+  --color-ink: #14191b;
+  --color-ink-2: #1f2629;
+  --color-ink-line: #3b4549;
+  --color-mist: #c5cbd6;
+  --color-paper: #f4f3fb;
+  --color-sheet: rgb(255 255 255 / 0.6);
+  --color-line: #d5d6e4;
+  --color-quiet: #505866;
+  --color-violet: #b996ff;
+  --color-violet-deep: #5f35c4;
+  --color-violet-soft: #ebe3ff;
+  --color-mint: #3fe3bd;
+  --color-mint-soft: #dcf3ec;
+  --color-gold: #ffc857;
+  --color-stop: #bb2039;
+  --color-stop-bright: #ff8494;
+  --color-stop-soft: #ffe3e6;
+  --color-go: #086a51;
+  --color-go-bright: #5fe6c4;
+  --shadow-glass: 0 1px 1px rgb(40 30 90 / 0.04), 0 18px 48px -20px rgb(64 44 140 / 0.28);
 }
 
 @layer base {
-  html { background: var(--color-paper); color: var(--color-ink); scrollbar-gutter: stable; }
+  html { background: #f1eefc; color: var(--color-ink); scrollbar-gutter: stable; }
+  /* One wash behind everything, so that every page has the same light. */
+  body { background: linear-gradient(180deg, #d9efea 0, #e9e2ff 44rem, #f1eefc 96rem) no-repeat, #f1eefc; min-height: 100vh; }
   body { font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
   button, [role="radio"], summary, select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--focus, var(--color-ink)); outline-offset: 3px; }
-  .on-ink { --focus: var(--color-gold); }
-  ::selection { background: var(--color-gold); color: var(--color-ink); }
+  .on-ink { --focus: var(--color-mint); }
+  ::selection { background: var(--color-violet); color: var(--color-ink); }
 }
 
 @utility display {
-  font-stretch: 122%;
-  font-weight: 780;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
+  font-stretch: 100%;
+  font-weight: 640;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
 }
 @utility heading {
-  font-stretch: 112%;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.08;
+  font-stretch: 100%;
+  font-weight: 640;
+  letter-spacing: -0.028em;
+  line-height: 1.14;
+}
+/* Glass: light comes through, the edge catches it. Without support, or when somebody asks for less, it is simply white. */
+@utility glass {
+  border-radius: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.5));
+  box-shadow: var(--shadow-glass), inset 0 1px 0 #fff;
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+@utility glass-dark {
+  border-radius: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+/* A dark stage with light behind it, for maps and numbers. */
+@utility stage {
+  border-radius: 2rem;
+  color: white;
+  background:
+    radial-gradient(60rem 26rem at 88% -12%, rgb(140 92 255 / 0.55), transparent 65%),
+    radial-gradient(46rem 24rem at 4% 112%, rgb(34 208 168 / 0.36), transparent 65%), var(--color-ink);
+}
+/* Something worth knowing, beside the main text. */
+@utility callout {
+  border-radius: 1.25rem;
+  background: rgb(185 150 255 / 0.26);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  padding: 1rem 1.35rem;
 }
 @utility wrap {
   width: 100%;
@@ -61,10 +100,11 @@
 }
 
 .react-flow { --xy-edge-stroke: var(--color-ink-line); background: transparent; }
+.react-flow__attribution { background: transparent !important; } .react-flow__attribution a { color: var(--color-mist) !important; }
 .react-flow__handle { opacity: 0; pointer-events: none; }
 .react-flow__controls { display: flex; gap: 2px; }
 .react-flow__controls-button {
-  width: 2.25rem; height: 2.25rem; display: grid; place-items: center;
+  width: 2.25rem; height: 2.25rem; border-radius: 0.7rem; display: grid; place-items: center;
   background: var(--color-ink-2); border: 1px solid var(--color-ink-line); color: white;
 }
 .react-flow__controls-button:hover { background: var(--color-ink-line); }
@@ -73,3 +113,21 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: #fff; backdrop-filter: none; }
+  .glass-dark { background: var(--color-ink-2); backdrop-filter: none; }
+}
+
+details > summary { display: flex; align-items: center; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+/* Every fold-out has the same small arrow. */
+details > summary::after {
+  content: ""; flex: none; margin-left: auto; width: 0.55rem; height: 0.55rem; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg); transition: transform 0.25s;
+}
+details[open] > summary::after { transform: translateY(25%) rotate(225deg); }
+summary { gap: 0.9rem; }
+
+.rise { animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes rise { from { transform: translateY(16px); } }

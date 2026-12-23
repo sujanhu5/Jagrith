@@ -82,3 +82,6 @@ Each entry: what was chosen, and why.
 78. **Hosted, Python runs in the visitor's browser.** Cloudflare's free plan allows 10 ms of work for each request, and a scan needs more. This way code is not sent anywhere either.
 79. **The worker brings its own instructions and tools to the model, and takes only messages from the page.** Otherwise strangers could use the free AI of this account for anything.
 80. **Pyodide stays on 0.29.** In 314.0.8 its cryptography package crashes, and scrypt, which protects the PINs, is missing.
+81. **A new look: one mint to lavender wash, glass cards, a violet accent and drop-down menus.** The mood follows a site that the owner likes. Its logo, pictures, words and fonts were not used.
+82. **Glass gives way when somebody asks for less transparency or motion**, and text on it is checked for contrast.
+83. **The link box on the home page hands its link over inside the page, not in the address.** Otherwise a link from somewhere else could start a download.
