@@ -5,7 +5,7 @@
 - Version 2 on branch `v2`: approval binding, Kubernetes, SARIF, strict mode, signed permits, audit log, combined changes in the live demo, permit page, 24 new benchmark cases with the first run kept
 - Nine outside projects read: six to learn from, three unseen. Results on the Outside code page
 
-- Step 4 of 5: Flask, with logins, fixes and proof tests
+- Step 4 of 5: Flask, with logins, fixes and proof tests, tried on five outside projects
 - Step 3 of 5: tests that prove each hole, before and after a fix
 - Step 2 of 5: approval desk that joins the fixes, permits and brake
 - Step 1 of 5: pull request check without a setup file, as a GitHub Action, a command and a page
@@ -21,7 +21,7 @@
 - Misses H008, H009, R009 and false blocks H026, D054 (see benchmark/results/RESULTS.md)
 - A login that is optional in one place and required in another is read as missing (outside project I)
 - Python 3.12 f-strings with nested quotes cannot be read on Python 3.11. Those files are reported, and the answer is not SAFE
-- Check my code reads FastAPI and Flask. Flask was tested only on code written here. Other frameworks and languages get no verdict
+- Check my code reads FastAPI and Flask. Other frameworks and languages get no verdict
 - An amount that is not in the request, such as a refund by order number, cannot be limited automatically
 - Very large projects are slow. One with 438 files took two and a half minutes, and a pull request needs several such scans
 - Proof tests need an app that can be imported. Apps built inside a function, or with injection libraries, get none or are skipped

@@ -255,3 +255,63 @@ def pay():
     send_money(amount)
 '''
     assert flask(tmp_path, code).status == "SAFE"
+
+
+# -- first met in other people's projects ---------------------------------
+TOKEN = '''
+import jwt
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        token = request.headers.get("x-access-token")
+        if not token: return "no", 401
+        try:
+            data = DECODE
+        except: return "bad", 401
+        return view(*args, **kwargs)
+    return wrapped
+'''
+
+
+@pytest.mark.parametrize("decode,status", [
+    ('jwt.decode(token, os.environ["KEY"], algorithms=["HS256"])', "SAFE"),
+    ('jwt.decode(token, options={"verify_signature": False})', "not"), ('jwt.decode(token, "k", verify=False)', "not"),
+    ('jwt.decode(token, request.headers["key"], algorithms=["HS256"])', "not"), ('jwt.decode(token, "", algorithms=["none"])', "not")])
+def test_a_signed_token(tmp_path, decode, status):
+    result = flask(tmp_path, TOKEN.replace("DECODE", decode) + REST + '\n@app.post("/pay")\n@login_required\ndef pay():\n' + BODY)
+    assert (result.status == "SAFE") is (status == "SAFE")
+
+
+ONLY = '''
+from flask import current_app
+class Denied(Exception): pass
+@app.before_request
+def check_login():
+    if not current_app.config.get("AUTH", True): return
+    if not request.path.startswith("/v1/"): return
+    if USERS.get(request.headers.get("X-Key")) is None: raise Denied()
+'''
+
+
+@pytest.mark.parametrize("setting,path,status", [
+    ('app.config["AUTH"] = True', "/v1/pay", "SAFE"), ('app.config["AUTH"] = True', "/pay", "UNSAFE"), ('app.config["AUTH"] = True', "/v1x/pay", "UNSAFE"),
+    ('app.config["AUTH"] = True', "/<kind>/pay", "UNSAFE"), ('app.config["AUTH"] = False', "/v1/pay", "UNSAFE"),
+    ('app.config.from_mapping(AUTH=os.getenv("AUTH", "true") == "true")', "/v1/pay", "SAFE"),
+    ('app.config["AUTH"] = True\napp.config.update(load())', "/v1/pay", "UNKNOWN"), ("", "/v1/pay", "UNKNOWN")])
+def test_a_login_for_some_addresses_only(tmp_path, setting, path, status):
+    args = "kind" if "<" in path else ""
+    code = f"\ndef load(): return dict(x=1)\n{setting}\n" + ONLY + REST + f'\n@app.post("{path}")\ndef pay({args}):\n' + BODY
+    assert flask(tmp_path, code).status == status
+
+
+@pytest.mark.parametrize("url,status", [('f"{one}/health"', "SAFE"), ('f"{one}/pay"', "UNKNOWN"), ('f"{request.args[\'to\']}/health"', "UNKNOWN")])
+def test_calls_to_a_list_of_addresses(tmp_path, url, status):
+    """The end of the address counts, unless the caller wrote the start and could cut the end off."""
+    watch = f'from flask import Flask, request\nimport requests\napp = Flask(__name__)\nALL = load()\n@app.get("/all")\ndef every():\n    for one in ALL:\n        requests.post({url})\n    return ""\n'
+    shop = HEAD + LOGIN + REST + '\n@app.post("/pay")\n@login_required\ndef pay():\n' + BODY + '\n@app.post("/health")\ndef health(): return ""\n@app.post("/inner/pay")\ndef inner(): send_money(1)\n'
+    shop = shop[:shop.index('@app.post("/inner/pay")')] if status == "SAFE" or "request" in url else shop
+    compose = 'services:\n  watch:\n    build: ./watch\n    ports: ["80:80"]\n  shop:\n    build: ./shop\n'
+    if "request" in url:
+        shop = shop.replace("@login_required\ndef pay", "def pay")
+    result = scan(write(tmp_path, {"moneypath.yaml": RULES, "docker-compose.yml": compose, "watch/main.py": watch, "shop/main.py": shop}))
+    assert (result.status == "SAFE") is (status == "SAFE")

@@ -18,11 +18,15 @@ from moneypath.project import SKIP_DIRS, Project
 from moneypath.pycode import _older_syntax
 
 MONEY = re.compile(r"(^|_)(pay|payout|payouts|payment|transfer|withdraw|withdrawal|refund|disburse|disbursement|remit|"
-                   r"settle|settlement|reverse|payoff|cashout|charge|send_money|send_funds|debit|deduct|redeem)(_|$)")
+                   r"payoff|cashout|charge|send_money|send_funds|debit|deduct|redeem|"
+                   # the same words in Spanish, Portuguese, French and German
+                   r"transferencia|transferir|retiro|retirar|pago|pagar|reembolso|reembolsar|saque|sacar|pagamento|virement|retrait|"
+                   r"paiement|payer|rembourser|remboursement|ueberweisung|ueberweisen|auszahlung|auszahlen|zahlung)(_|$)")
+AMOUNT = re.compile(r"amount|ammount|monto|importe|montant|betrag|quantia", re.I)
 PAYS = re.compile(r"^(refund|reverse|settle|withdraw|payout|transfer|disburse|remit|pay)(_|$)")
-NOT_MONEY = re.compile(r"^_*(from|to|screen|open|get|list|show|read|fetch|find|is|has|can|check|validate|verify|require|format|calculate|"
+NOT_MONEY = re.compile(r"^_*(from|to|screen|open|serialize|serialise|dump|convert|hash|queue|dispatch|enqueue|sync|query|select|load|view|get|list|show|read|fetch|find|is|has|can|check|validate|verify|require|format|calculate|"
                        r"preview|test|notify|email|log|parse|render|build|count|search|export|simulate|handle|on|"
-                       r"cancel|reject|init|initiate|ensure|assert)_|_(qr|email|alert|notification|status|history|schema|"
+                       r"cancel|reject|init|initiate|ensure|assert)_|_(qr|email|alert|notification|status|history|intent|payload|schema|"
                        r"response|request|url|link|webhook|handler|exception|error|fee|report|summary|service|provider|repository|schema|model)s?$")
 # A login proves who is asking. require_user_exists or require_not_blocked do not, whatever they refuse.
 LOGIN = re.compile(r"current_(active_|verified_)?(user|admin|account|merchant|app|customer|staff|superuser|principal)|"
@@ -36,7 +40,7 @@ LIMIT = re.compile(r"(limit|max|cap|ceiling).*(amount|payout|transfer)|(amount|p
 APPROVAL = re.compile(r"(require|check|verify|ensure|enforce|assert|need).*(approv|permit|second_person|maker_checker|four_eyes)")
 PROVIDER = re.compile(r"\.(payouts?|refunds?|transfers?|disbursements?|fund_accounts?)\.(create|send|initiate|execute)$|"
                       r"^stripe\.(Refund|Payout|Transfer)\.create(_async)?$", re.I)
-BALANCE = re.compile(r"(^|_)balance(s|_minor|_paise|_cents)?$|^(available|current|account|wallet)_balance", re.I)
+BALANCE = re.compile(r"(^|_)(balance|saldo|solde|guthaben|kontostand)(s|_minor|_paise|_cents)?$|^(available|current|account|wallet)_balance", re.I)
 GENERIC = {"create", "update", "execute", "run", "post", "send", "process", "save", "add", "handle", "call", "submit",
            "status", "perform", "do", "apply", "main", "__init__", "__call__", "commit", "get", "put", "patch", "delete"}
 LANGUAGES = {".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript", ".jsx": "JavaScript",
@@ -135,8 +139,16 @@ def _balance_change(func: ast.AST) -> str:
             ops = {type(n.op) for part in parts for n in ast.walk(part) if isinstance(n, ast.BinOp)}
             seen.add("out" if ast.Sub in ops else "in" if ast.Add in ops else "some")
         elif isinstance(node, ast.Constant) and isinstance(node.value, str) \
-                and re.search(r"\bupdate\b.*\bset\b.*balance", node.value, re.I | re.S):
-            seen.add("out" if re.search(r"balance\s*-", node.value) else "in" if re.search(r"balance\s*\+", node.value) else "some")
+                and re.search(r"\bupdate\b.*\bset\b.*(balance|saldo|solde)", node.value, re.I | re.S):
+            seen.add("out" if re.search(r"(balance|saldo|solde)\s*-", node.value) else "in" if re.search(r"(balance|saldo|solde)\s*\+", node.value) else "some")
+    for node in ast.walk(func):  # MongoDB: {"$inc": {"balance": -amount}}
+        if isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values):
+                if isinstance(key, ast.Constant) and key.value in ("$inc", "$set") and isinstance(value, ast.Dict):
+                    for inner, change in zip(value.keys, value.values):
+                        if isinstance(inner, ast.Constant) and BALANCE.search(str(inner.value)):
+                            minus = isinstance(change, ast.UnaryOp) and isinstance(change.op, ast.USub)
+                            seen.add("some" if key.value == "$set" else "out" if minus else "in")
     return next((kind for kind in ("out", "some", "in") if kind in seen), "")
 
 
@@ -193,7 +205,7 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
             handles = {_word(n).lower() for n in ast.walk(func)} | {a.arg.lower() for a in ast.walk(func) if isinstance(a, ast.arg)} \
                 | {str(n.value).lower() for n in ast.walk(func) if isinstance(n, ast.Constant) and isinstance(n.value, str) and len(n.value) < 40}
             named = bool(MONEY.search(name.lower())) and not NOT_MONEY.search(name.lower())
-            if named and any("amount" in word for word in handles):
+            if named and any(AMOUNT.search(word) for word in handles):
                 reasons.append("Its name is about paying, and it handles an amount.")
             elif named and PAYS.search(name.lower()) and _calls(func):
                 reasons.append("Its name says that it pays.")

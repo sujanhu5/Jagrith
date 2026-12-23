@@ -351,3 +351,16 @@ def test_old_copies_are_removed_and_scanned_code_is_never_run(checks, tmp_path):
     assert sorted(p.name for p in checks.folder.iterdir()) == sorted(ids[-6:])
     with pytest.raises(CheckError, match="no longer here"):
         checks.get(ids[0])
+
+
+def test_money_in_other_words_and_in_mongodb(tmp_path):
+    found = discover(Project(make(tmp_path / "p", {"main.py": '''from flask import Flask
+app = Flask(__name__)
+def realizar_transferencia(cuenta, monto): cuenta.saldo -= monto
+def take(user, amount): db.wallets.update_one({"id": user}, {"$inc": {"balance": -amount}})
+def give(user, amount): db.wallets.update_one({"id": user}, {"$inc": {"balance": amount}})
+def serialize_refund(refund): return {"amount": refund.amount}
+def query_transfer(cur): cur.execute("SELECT amount FROM transfers")
+def withdraw_all(cur, ammount): cur.execute("UPDATE accounts SET balance = balance - %s", ammount)
+'''})))
+    assert {c.function for c in found.payouts if c.chosen} == {"realizar_transferencia", "take", "withdraw_all"}

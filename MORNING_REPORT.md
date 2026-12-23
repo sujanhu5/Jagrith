@@ -25,7 +25,7 @@ Open **Check my code** and give it a folder, a ZIP or a public GitHub link. It f
 1. **Home.** One harmless-looking line opens a route to real payouts.
 2. **Live demo, Kubernetes.** Scan "Point the partner sandbox at live payouts" alone: SAFE. Scan "Let the partner team connect to payouts" alone: SAFE. Scan both: UNSAFE. This is the best moment.
 3. **Permits.** Click "Raise the amount after approval". The signature refuses it.
-4. **Outside code.** First try on other people's code: 2 of 26. After fixing, on three new projects: 7 of 7.
+4. **Outside code.** First try on other people's code: 2 of 26. After fixing, on three new projects: 7 of 7. On five Flask projects with no setup: 7 of 8 at the first try.
 
 The full script is in docs/DEMO_SCRIPT.md, and likely questions are in docs/INTERVIEW_GUIDE.md.
 
@@ -45,5 +45,5 @@ The full script is in docs/DEMO_SCRIPT.md, and likely questions are in docs/INTE
 ## Where things are
 
 - The newest version is on `main`. Version 1: `git switch v1-saved`.
-- The nine outside projects are in `external/`, which Git ignores. Delete that folder any time. The app does not need it.
+- The outside projects are in `external/`, which Git ignores. Delete that folder any time. The app does not need it.
 - The licence is MIT. See LICENSE.

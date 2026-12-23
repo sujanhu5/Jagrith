@@ -15,8 +15,9 @@ from .pycode import CONFIG_HOLE, HOLE, Code, Scope, hidden
 from .services import Service
 
 INTERNET = "internet"
-# Well-known data stores. They answer requests but do not call other services.
-PASSIVE_IMAGES = {"postgres", "mysql", "mariadb", "redis", "mongo", "memcached", "valkey"}
+# Well-known data stores, message brokers and test mail boxes. They answer requests but do not call other services.
+PASSIVE_IMAGES = {"postgres", "mysql", "mariadb", "redis", "mongo", "memcached", "valkey",
+                  "activemq", "rabbitmq", "kafka", "cp-kafka", "zookeeper", "nats", "elasticsearch", "mailhog", "mailpit"}
 SECRET_NAME = re.compile(r"KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL", re.I)
 
 
@@ -272,6 +273,9 @@ def _edges(src: str, sink: Sink, service: Service, services: dict[str, Service],
     url = sink.url if isinstance(sink.url, str) else HOLE
     match = re.match(r"^[A-Za-z]*://([^/?#]*)(.*)$", url, re.S)
     host, path = (match[1], match[2]) if match else (HOLE, HOLE)
+    if not match and sink.own_host and re.match(f"^[{HOLE}{CONFIG_HOLE}]/", url):
+        # f"{url}/health" for a url from the project's own list. A caller could cut the end off with "?", so only then.
+        path = url
     found: list[Edge] = []
     if HOLE in host or CONFIG_HOLE in host:
         reason = ("the address of this call is chosen while running" if HOLE in host

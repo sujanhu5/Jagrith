@@ -307,7 +307,8 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     def outside() -> dict:
         """Counts from projects written by other people. Their names are never stored here."""
         files = {"first": "first_outside_run.json", "today": "outside_today.json",
-                 "unseen": "first_outside_second_run.json"}
+                 "unseen": "first_outside_second_run.json", "flask": "first_outside_flask_run.json",
+                 "flask_today": "outside_flask_today.json"}
         folder = root / "benchmark" / "results"
         if not all((folder / name).is_file() for name in files.values()):
             raise HTTPException(404, "No outside results yet. See benchmark/README.md")

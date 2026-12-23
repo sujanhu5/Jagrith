@@ -194,7 +194,7 @@ You can also list `payout_hosts` (outside addresses that move money) and `servic
 
 ### On other people's code
 
-MoneyPath then read nine public projects from GitHub that move money. It never ran them. A "way to the money" is a web address open to the internet that can reach a payout function.
+MoneyPath then read public projects from GitHub that move money. It never ran them. A "way to the money" is a web address open to the internet that can reach a payout function.
 
 | | First try, 6 projects | After fixes, same 6 | 3 new projects, first try |
 | --- | --- | --- | --- |
@@ -206,6 +206,8 @@ MoneyPath then read nine public projects from GitHub that move money. It never r
 
 ![The first try beside the later one](docs/screenshots/outside-code.png)
 
+**Flask, with no setup.** For five more projects, built with Flask, MoneyPath also had to find the money functions by itself. The first try found **7 of 8** ways to the money and called no unsafe project safe, but flagged 8 addresses too many. The miss was a project in Spanish. After fixing the causes it finds all 8 in these same projects, which is no longer a fair test.
+
 Project names are left out, because it would be unfair to list strangers' weak spots in public.
 
 Version 1 is kept as it was: `git switch v1-saved`.
@@ -216,7 +218,7 @@ Version 1 is kept as it was: `git switch v1-saved`.
 
 ## Limits
 
-- Flask support is new. It was tested on code written by the builder of MoneyPath, and not yet on projects written by others.
+- Words for money are known in English, Spanish, Portuguese, French and German. In other languages, add the functions yourself.
 - Finding money functions is a guess from names and code. Payouts with unusual names can be missed, so look at the list.
 - It reads plain Kubernetes files, Docker Compose, a small part of Terraform, and Python apps built with FastAPI or Flask. Render Helm and Kustomize to plain files first. Other web frameworks give UNKNOWN.
 - It can prove what an approval is about only when values come straight from the request. Otherwise it says "not proven" and passes, unless you use `--strict-approvals`.

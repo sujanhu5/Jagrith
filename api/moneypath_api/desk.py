@@ -21,6 +21,7 @@ from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from moneypath_check.discover import AMOUNT
 from moneypath_permit.audit import AuditLog
 
 from .brake import MAX_PAISE, Brake, rupees
@@ -32,7 +33,7 @@ AGAIN_MS = 10 * MINUTE
 TOKEN_SECONDS, CLOCK_SECONDS = 120, 300
 WRONG_PINS, LOCK_MS = 5, MINUTE
 MAX_BODY = 100_000
-WHO = re.compile(r"recipient|payee|beneficiary|receiver|vpa|iban|^to($|_)|destination|account", re.I)
+WHO = re.compile(r"recipient|payee|beneficiary|receiver|vpa|iban|^to($|_)|destination|destino|account|cuenta", re.I)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS services (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, key TEXT NOT NULL,
@@ -69,7 +70,7 @@ def read_body(body: bytes, unit: str) -> tuple[int | None, str | None, dict]:
     if not isinstance(data, dict):
         return None, None, {}
     plain = {str(k)[:60]: str(v)[:200] for k, v in data.items() if isinstance(v, (str, int, float)) and not isinstance(v, bool)}
-    amounts = [v for k, v in plain.items() if "amount" in k.lower()]
+    amounts = [v for k, v in plain.items() if AMOUNT.search(k)]
     amount = None
     if len(amounts) == 1:
         try:
@@ -78,7 +79,7 @@ def read_body(body: bytes, unit: str) -> tuple[int | None, str | None, dict]:
                 amount = int(number)
         except InvalidOperation:
             pass
-    people = [v for k, v in plain.items() if WHO.search(k) and "amount" not in k.lower() and not re.match(r"from|sender|source", k, re.I)]
+    people = [v for k, v in plain.items() if WHO.search(k) and not AMOUNT.search(k) and not re.match(r"from|sender|source|.*origen", k, re.I)]
     return amount, people[0].strip() or None if len(people) == 1 else None, plain
 
 

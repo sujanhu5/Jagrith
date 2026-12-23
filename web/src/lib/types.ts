@@ -66,7 +66,7 @@ export interface OutsideRun {
   engine_fingerprint: string; projects: OutsideProject[];
   total: { projects: number; results_right: number; doors: number; found: number; false_alarms: number; login_right: number };
 }
-export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun }
+export interface OutsideReply { first: OutsideRun; today: OutsideRun; unseen: OutsideRun; flask: OutsideRun; flask_today: OutsideRun }
 
 export type Guard = "authentication" | "amount_limit" | "approval";
 export interface Candidate { function: string; file: string; line: number; reasons: string[]; chosen: boolean; kind: "payout" | Guard }

@@ -178,6 +178,7 @@ class Code:
         self.service = service
         self.modules: dict[str, Module] = {}
         self.issues: set[tuple[str, Loc]] = set()
+        self.request: tuple[str, str] | None = None  # (method, path) of the Flask address being followed
         self._absent: set[str] = set()  # libraries, so that the disk is asked only once
         self.project = project
         self.overrides: dict[str, tuple[ast.expr, Module, Loc]] = {}  # FastAPI dependency_overrides
@@ -302,6 +303,25 @@ class Scope:
             return self.code.lookup(self.module, node.value.id) == External("os")
         return isinstance(node, ast.Name) and self.code.lookup(self.module, node.id) == External("os.environ")
 
+    def _app_config(self, node: ast.expr) -> bool:
+        """Is this expression Flask's app.config?"""
+        return isinstance(node, ast.Attribute) and node.attr == "config" and self.eval(node) == External("flask.current_app.config")
+
+    def _config_value(self, key: object) -> object:
+        """A setting of the Flask app, if the project writes it in one place only. Otherwise it counts as unknown."""
+        found = []
+        for module in self.code.modules.values():
+            for node in module.nodes:
+                if isinstance(node, ast.Assign):
+                    found += [(module, node.value) for t in node.targets if isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant)
+                              and t.slice.value == key and isinstance(t.value, ast.Attribute) and t.value.attr == "config"]
+                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Attribute) \
+                        and node.func.value.attr == "config":
+                    if node.func.attr.startswith("from_") and node.func.attr != "from_mapping" or node.func.attr == "update" and node.args:
+                        return CONFIG
+                    found += [(module, k.value) for k in node.keywords if k.arg == key]
+        return Scope(self.code, found[0][0], {}, self.used).eval(found[0][1]) if len(found) == 1 else CONFIG
+
     # -- names ------------------------------------------------------------
     def constant(self, module: Module, name: str, expr: ast.expr) -> object:
         key = (module.file, name)
@@ -337,6 +357,8 @@ class Scope:
                 return self.constant(found[0], attr, found[1])
             return RUNTIME if found is None else found
         if isinstance(base, External):
+            if base.name == "flask.request" and attr in ("path", "method") and self.code.request:
+                return self.code.request[attr == "path"]
             return External(f"{base.name}.{attr}")
         if isinstance(base, Incoming):
             return base.method if attr == "method" else RUNTIME
@@ -489,6 +511,8 @@ class Scope:
                 return RUNTIME
             return {self.eval(k): self.eval(v) for k, v in zip(node.keys, node.values)}
         if isinstance(node, ast.Subscript):
+            if self._app_config(node.value):
+                return self._config_value(self.eval(node.slice))
             if self._env_name(node.value):
                 key = self.eval(node.slice)
                 return RUNTIME if hidden(key) else self.setting(str(key), None)
@@ -521,6 +545,8 @@ class Scope:
     def _call(self, node: ast.Call) -> object:
         func = node.func
         args = node.args
+        if isinstance(func, ast.Attribute) and func.attr == "get" and args and self._app_config(func.value):
+            return self._config_value(self.eval(args[0]))
         if isinstance(func, ast.Attribute) and func.attr == "get" and self._env_name(func.value):
             return self._getenv(args)
         if isinstance(func, ast.Attribute) and func.attr in _TEXT:
@@ -532,6 +558,18 @@ class Scope:
                 return RUNTIME
             if isinstance(base, Hidden):
                 return base
+        if isinstance(func, ast.Attribute) and func.attr in ("startswith", "endswith") and len(args) == 1:
+            text, part = self.eval(func.value), self.eval(args[0])
+            parts = part if isinstance(part, tuple) else (part,)
+            if isinstance(text, str) and parts and all(isinstance(p, str) and not hidden(p) for p in parts):
+                # Only the part before (or after) the first unknown piece is certain.
+                pieces = re.split(f"[{HOLE}{CONFIG_HOLE}]", text)
+                known = pieces[0] if func.attr == "startswith" else pieces[-1]
+                if len(pieces) == 1 or any(getattr(known, func.attr)(p) for p in parts):
+                    return getattr(known, func.attr)(parts)
+                if not any(p.startswith(known) if func.attr == "startswith" else p.endswith(known) for p in parts):
+                    return False
+            return weakest(text) if hidden(text) else RUNTIME
         if isinstance(func, ast.Attribute) and func.attr in ("read", "read_text"):
             for inner in ast.walk(func.value):
                 if isinstance(inner, ast.Constant) and isinstance(inner.value, str):

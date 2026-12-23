@@ -16,6 +16,7 @@ from moneypath.model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION
 from moneypath.project import Project
 from moneypath.pycode import Code, Scope
 
+from .discover import AMOUNT
 from .repair import _amount, _flask_amount, _route_call, is_flask
 
 FILE = "tests/test_moneypath.py"
@@ -54,6 +55,7 @@ APPS = {apps}  # (module, name) of every FastAPI app here
 PAYOUTS = {payouts}  # (module, name) of the functions that move money
 LOGINS = {logins}
 LIMIT = {limit}
+AMOUNT = {words}  # how a field with an amount is called
 DOORS = {doors}
 
 for name, value in SETTINGS.items():  # before the app is imported, and stronger than a .env file
@@ -245,7 +247,7 @@ def _value(schema, spec, name="", depth=0):
     known = {{"uuid": str(uuid.UUID(int=5, version=4)), "email": "test@example.com", "date": "2030-01-01", "date-time": "2030-01-01T00:00:00Z"}}
     if schema.get("format") in known:
         return known[schema["format"]]
-    return "test".ljust(schema.get("minLength", 0), "x")[: schema.get("maxLength", 200)] if kind == "string" else 1 if "amount" in name.lower() else "test"
+    return "test".ljust(schema.get("minLength", 0), "x")[: schema.get("maxLength", 200)] if kind == "string" else 1 if re.search(AMOUNT, name, re.I) else "test"
 
 
 def _send(app, door, login, approval, amount):
@@ -281,7 +283,7 @@ def _send(app, door, login, approval, amount):
         if kind == "application/json":
             body = _value(content["schema"], spec)
     if door["keys"] and (body is None or isinstance(body, dict)):  # a plain dict says nothing about its fields
-        body = {{**{{k: 1 if "amount" in k.lower() else "test" for k in door["keys"]}}, **(body or {{}})}}
+        body = {{**{{k: 1 if re.search(AMOUNT, k, re.I) else "test" for k in door["keys"]}}, **(body or {{}})}}
     if door["amount_in"] and isinstance(body, dict):
         inner = body
         for key in door["amount_in"][:-1]:
@@ -473,7 +475,7 @@ def _own_checks(func: ast.AST) -> list[str]:
         if isinstance(node, (ast.If, ast.IfExp, ast.Assert)):
             test = ast.unparse(node.test)
             out |= {kind for kind, words in (("login", r"session|user|token|auth|login|cookie|header|\bpin\b|password|role|key"),
-                                             ("limit", r"amount"), ("approval", r"approv|permit|confirm")) if re.search(words, test, re.I)}
+                                             ("limit", AMOUNT.pattern), ("approval", r"approv|permit|confirm")) if re.search(words, test, re.I)}
     return sorted(out)
 
 
@@ -613,7 +615,7 @@ def write(project: Project, rules: policy.Policy, doors: list[dict], calls: dict
         out[prefix + FILE] = TEMPLATE.format(
             mark=MARK, settings=show(_settings(code)), apps=show(apps),
             payouts=show([list(p) for p in _definitions(code, box["pays"])]),
-            logins=show(sorted(n for n, k in rules.guards.items() if k == AUTHENTICATION)), limit=rules.max_amount, doors=show(box["doors"]),
+            logins=show(sorted(n for n, k in rules.guards.items() if k == AUTHENTICATION)), limit=rules.max_amount, words=repr(AMOUNT.pattern), doors=show(box["doors"]),
             framework=FLASK.format(session=show(_session_keys(code))) if box.get("flask") else FASTAPI.format())
         used = {m for d in box["doors"] for m in d["missing"]}
         out[prefix + FILE] += "".join(TESTS[n] for n in ("login", "limit", "approval") if n in used)

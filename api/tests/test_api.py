@@ -123,7 +123,7 @@ def test_website_does_not_serve_other_files(tmp_path):
 
 def test_outside_results_hold_counts_and_no_project_names(client):
     reply = client.get("/api/outside").json()
-    assert set(reply) == {"first", "today", "unseen"}
+    assert set(reply) == {"first", "today", "unseen", "flask", "flask_today"}
     allowed = {"id", "kind", "expected", "result", "doors", "found", "false_alarms", "login_right", "login_unsure",
                "login_wrong", "said_login_but_none", "could_not_check", "ms"}
     for run in reply.values():

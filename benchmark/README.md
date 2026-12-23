@@ -36,6 +36,9 @@ for the app. One project's own Compose file was copied to the usual name.
 - `outside_today.json` the same six with the engine as it is now. Not a clean test.
 - `first_outside_second_run.json` three other projects, first scan, engine frozen.
 
+- `first_outside_flask_run.json` five Flask projects, first scan, engine frozen, and no setup written: the money functions had to be found too.
+- `outside_flask_today.json` the same five now. Not a clean test.
+
 Two of the extra addresses flagged in project A look real: a doubly encoded slash in a path value passes a forwarding
 gateway and becomes a deeper address. This was checked with toy code, not on that project. The expected answers had
 missed it and were not edited.

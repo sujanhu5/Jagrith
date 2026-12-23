@@ -265,3 +265,19 @@ def test_a_check_inside_the_payout_itself_is_never_called_a_hole(tmp_path):
     found = run(source)
     assert found["money_does_not_move_without_a_login[POST /transfer]"] == "SKIPPED"
     assert found["money_does_not_move_above_the_limit[POST /transfer]"] == "FAILED"
+
+
+def test_a_shop_in_spanish(tmp_path):
+    code = """from flask import Flask, request, jsonify
+app = Flask(__name__)
+class Cuenta: saldo = 900
+@app.route('/transferencias', methods=['POST'])
+def realizar_transferencia():
+    data = request.get_json()
+    if not data or 'monto' not in data: return jsonify(error='falta monto'), 400
+    mover(float(data['monto']), data['destino'])
+    return jsonify(ok=True)
+def mover(monto, destino): Cuenta.saldo -= monto
+"""
+    (before,), (after,) = both(tmp_path, {"main.py": code}, "")
+    assert len(before) == 3 and set(before.values()) == {"FAILED"} and set(after.values()) == {"PASSED"}

@@ -5,6 +5,7 @@ For every payout or outgoing call it records which guards have definitely run fi
 from __future__ import annotations
 
 import ast
+import re
 from dataclasses import dataclass, field
 
 from . import binding, flask
@@ -48,6 +49,7 @@ class Sink:
     url: object = ""
     evidence: tuple[Loc, ...] = ()
     ties: tuple[tuple[str, str], ...] = ()  # (field, tied or loose) for the approval
+    own_host: bool = False  # the unknown start of this address does not come from the caller
 
 
 @dataclass
@@ -392,6 +394,7 @@ class Flow:
     def _follow(self, endpoint: Endpoint) -> list[Sink]:
         self.sinks, self._stack, self._work, self._claimed = [], [], 0, []
         self._method = endpoint.method if endpoint.method.lower() in METHODS else ""
+        self.code.request = (endpoint.method, re.sub(r"\{[^}]*\}", HOLE, endpoint.path)) if self._method else None
         frame = self.reader.frame(endpoint.func)
         state = State(frame)
         for node, module in endpoint.before:
@@ -1018,6 +1021,7 @@ class Flow:
         state = state.copy()  # what this one call carries says nothing about later calls
         ties = self._bind(paid, state, loc)
         self._sink("http", state, loc, method=method.upper(), url=url, ties=ties,
+                   own_host=url_node is not None and "param" not in self.reader.origins(url_node, state.frame),
                    evidence=tuple(dict.fromkeys(s.loc for s in used)))
 
     def _sink(self, kind: str, state: State, loc: Loc, unsure: bool = False, **extra) -> None:

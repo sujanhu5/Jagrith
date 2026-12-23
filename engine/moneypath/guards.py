@@ -7,6 +7,7 @@ when every way of leaving it normally happens after such a test.
 from __future__ import annotations
 
 import ast
+import re
 from dataclasses import dataclass, field
 
 from .model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, MAYBE, NO, SERVICE_KEY, YES, Loc
@@ -15,6 +16,8 @@ from .pycode import CONFIG, RUNTIME, Client, Code, External, Func, Hidden, Insta
 from .services import Setting
 
 PARAM, OUTSIDE = "param", "outside"
+TOKEN_READERS = {"jwt.decode", "jose.jwt.decode"}  # they raise when the signature is wrong
+_AMOUNT = re.compile(r"amount|ammount|monto|importe|montant|betrag|quantia")
 # Library code that only transforms its input. It proves nothing about who is asking.
 PURE = ("re.", "json.", "base64.", "logging.", "math.", "time.", "datetime.", "typing.", "uuid.", "string.")
 QUIET = ("logging", "logger", "structlog", "fastapi", "starlette", "flask.", "quart.", "werkzeug.", "print", "warnings", "time", "datetime", "json", "re.")
@@ -237,7 +240,7 @@ class GuardReader:
     def is_amount(self, node: ast.expr, frame: Frame) -> bool:
         if isinstance(node, ast.Name) and node.id in frame.amounts:
             return frame.amounts[node.id]
-        return "amount" in last_word(node)
+        return _AMOUNT.search(last_word(node)) is not None
 
     # -- what does a test prove? ------------------------------------------
     def known(self, kind: str, test: ast.expr, outcome: bool, frame: Frame, inline: bool = False) -> Verdict:
@@ -456,7 +459,7 @@ class GuardReader:
             return None
         frame = self.frame(func, call, caller)
         # The same helper is often judged again with the same knowledge, so remember the answer.
-        key = (kind, func.id, id(func.node), id(func.owner), id(call), tuple(self._stack), tuple(self._proving), _known(frame))
+        key = (kind, func.id, id(func.node), id(func.owner), id(call), tuple(self._stack), tuple(self._proving), self.code.request, _known(frame))
         mark, alive = len(frame.scope.used), (call, func, list(frame.scope.local.values()))
         if key in self._answers:
             exits, used, _ = self._answers[key]
@@ -608,6 +611,14 @@ class GuardReader:
                 level = min((e[0] for e in ends), key=lambda v: v.level)
         return level, frame
 
+    def _checks_token(self, node: ast.Call, frame: Frame) -> bool:
+        """jwt.decode(token, SECRET) raises unless somebody with the secret signed it. Not when that is switched off."""
+        text = " ".join(ast.unparse(k) for k in node.keywords)
+        key = node.args[1] if len(node.args) > 1 else next((k.value for k in node.keywords if k.arg == "key"), None)
+        return bool(node.args) and key is not None and PARAM in self.origins(node.args[0], frame) and PARAM not in self.origins(key, frame) \
+            and not (isinstance(key, ast.Constant) and not key.value) and "verify" not in text and "options" not in text \
+            and not any(k.arg is None for k in node.keywords)
+
     def _calls(self, kind: str, expr: ast.expr, frame: Frame, level: Verdict) -> Verdict:
         """Calls that may refuse by raising an error of their own."""
         awaited = {id(n.value) for n in ast.walk(expr) if isinstance(n, ast.Await)}
@@ -618,6 +629,8 @@ class GuardReader:
             if isinstance(target, Func):
                 if not (isinstance(target.node, ast.AsyncFunctionDef) and id(node) not in awaited):
                     level = self._raise(level, self.confirm(kind, target, node, frame))
+            elif isinstance(target, External) and target.name in TOKEN_READERS and kind == AUTHENTICATION and self._checks_token(node, frame):
+                level = self._raise(level, Verdict(YES, loc=self._loc(node, frame)))
             elif isinstance(target, External) and not target.name.startswith(QUIET) and kind != AMOUNT_LIMIT:
                 if PARAM in self.origins(node, frame) and "compare_digest" not in target.name:
                     level = self._raise(level, Verdict(

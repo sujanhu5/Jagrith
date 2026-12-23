@@ -62,3 +62,6 @@ Each entry: what was chosen, and why.
 58. **Flask's session counts as proof of a login, because the server signs it. Request data does not.** Only fields with names such as `user_id` count, not a shopping cart.
 59. **An approval written inside a handler is not trusted, only one in a named function.** `if user.approved` often means that the account is approved, not the payment.
 60. **A payout function that checks something inside itself is never reported as proven open.** The recorder in the proof tests replaces those lines, so the test says that it cannot tell.
+61. **The Flask test on outside projects had no setup file**, because that is how people use the page. It measures finding the money as well as judging the addresses.
+62. **`jwt.decode(token, SECRET)` counts as a login**, because it raises unless the token was signed with the secret. Not when the check is switched off, or when the caller supplies the key.
+63. **A check that applies to some addresses only is judged for each address.** `if not request.path.startswith("/v1/"): return` protects `/v1/pay` and not `/pay`.

@@ -3,6 +3,8 @@ import saved from "../../../benchmark/results/results.json";
 import outsideFirst from "../../../benchmark/results/first_outside_run.json";
 import outsideToday from "../../../benchmark/results/outside_today.json";
 import outsideUnseen from "../../../benchmark/results/first_outside_second_run.json";
+import outsideFlask from "../../../benchmark/results/first_outside_flask_run.json";
+import outsideFlaskToday from "../../../benchmark/results/outside_flask_today.json";
 import type { BrakeState, CodeCheck, DemoStart, DeskState, FixReply, OutsideReply, Payout, PermitLab, PermitTry, PullReview, Results, ScanReply, Snippet } from "../lib/types";
 
 export const demo = recorded.demo as unknown as DemoStart;
@@ -15,7 +17,7 @@ export const together = recorded.together as unknown as ScanReply;
 export const permits = recorded.permits as unknown as PermitLab;
 export const cheat = recorded.cheat as unknown as PermitTry;
 export const results = saved as unknown as Results;
-export const outside = { first: outsideFirst, today: outsideToday, unseen: outsideUnseen } as unknown as OutsideReply;
+export const outside = { first: outsideFirst, today: outsideToday, unseen: outsideUnseen, flask: outsideFlask, flask_today: outsideFlaskToday } as unknown as OutsideReply;
 export const check = recorded.check as unknown as CodeCheck;
 export const checkFixed = recorded.checkFixed as unknown as CodeCheck;
 export const code = recorded.code as unknown as Snippet;

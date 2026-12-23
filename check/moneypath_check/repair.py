@@ -19,6 +19,7 @@ from moneypath.project import Project
 from moneypath.pycode import Code, Func, Module, Scope
 
 from . import guards_file
+from .discover import AMOUNT
 
 LABEL = {AUTHENTICATION: "login", AMOUNT_LIMIT: "amount limit", APPROVAL: "approval"}
 SCALARS = {"int", "float", "Decimal", "str", "condecimal", "PositiveInt", "PositiveFloat"}
@@ -91,19 +92,19 @@ def _amount(func: ast.AST | None, code: Code, module: Module, path: str) -> tupl
             models.append((arg.arg, fields))
         elif name in ("dict", "Dict"):
             dicts.append(arg.arg)
-        elif name in SCALARS and "amount" in arg.arg.lower() and not (default is not None and "Body" in ast.unparse(default)):
+        elif name in SCALARS and AMOUNT.search(arg.arg) and not (default is not None and "Body" in ast.unparse(default)):
             plain.append(arg.arg)
     body = [*(m for m, _ in models), *dicts]
     names: list[tuple[str, ...]] = []
     for model, fields in models:
-        hits = [f for f in fields if "amount" in f.lower()]
+        hits = [f for f in fields if AMOUNT.search(f)]
         names += [((model,) if len(body) > 1 else ()) + (hit,) for hit in hits]
     for holder in dicts:
         keys = {str(k.value) for n in ast.walk(func) for k in (
             [n.slice] if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id == holder
             else n.args[:1] if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ("get", "pop")
             and isinstance(n.func.value, ast.Name) and n.func.value.id == holder else [])
-            if isinstance(k, ast.Constant) and "amount" in str(k.value).lower()}
+            if isinstance(k, ast.Constant) and AMOUNT.search(str(k.value))}
         names += [((holder,) if len(body) > 1 else ()) + (key,) for key in sorted(keys)]
     if len(names) + len(plain) != 1:
         return None  # none, or several: a person has to say which one counts
@@ -166,9 +167,9 @@ def _flask_amount(func: ast.AST | None, module: Module, path: str) -> tuple[str,
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("get", "pop") and node.args \
                 and isinstance(node.args[0], ast.Constant):
             base, key = node.func.value, node.args[0].value
-        if base is not None and isinstance(key, str) and "amount" in key.lower() and (kind := kind_of(base)):
+        if base is not None and isinstance(key, str) and AMOUNT.search(key) and (kind := kind_of(base)):
             seen.add(("json" if kind == "get_json" else kind, key))
-    seen |= {("view", a) for a in re.findall(r"\{(\w*amount\w*)", path)}
+    seen |= {("view", a) for a in re.findall(r"\{(\w+)", path) if AMOUNT.search(a)}
     if len(seen) != 1:
         return None
     kind, key = seen.pop()

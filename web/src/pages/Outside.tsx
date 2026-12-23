@@ -39,6 +39,8 @@ function Body({ data }: { data: OutsideReply }) {
     { id: "first", name: "First try", detail: "6 projects", run: data.first },
     { id: "today", name: "After the fixes", detail: "same 6 projects", run: data.today },
     { id: "unseen", name: "New code", detail: "3 other projects, first try", run: data.unseen },
+    { id: "flask", name: "Flask, first try", detail: "5 projects", run: data.flask },
+    { id: "flask_today", name: "Flask, after the fixes", detail: "same 5 projects", run: data.flask_today },
   ];
   const [open, setOpen] = useState("unseen");
   const chosen = runs.find((r) => r.id === open)!;
@@ -63,14 +65,25 @@ function Body({ data }: { data: OutsideReply }) {
         <div className="mt-6">
           <table className="nums w-full border-collapse text-left text-sm sm:text-base">
             <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Measure</th>
-              {runs.map((r) => <th key={r.id} className="py-3 pl-3 sm:pl-4"><span className="heading block sm:text-lg">{r.name}</span><span className="hidden font-normal text-quiet sm:block">{r.detail}</span></th>)}</tr></thead>
+              {runs.slice(0, 3).map((r) => <th key={r.id} className="py-3 pl-3 sm:pl-4"><span className="heading block sm:text-lg">{r.name}</span><span className="hidden font-normal text-quiet sm:block">{r.detail}</span></th>)}</tr></thead>
             <tbody>{ROWS.map(([name, show]) => (
               <tr key={name} className="border-t border-line"><th scope="row" className="py-3 pr-3 font-normal">{name}</th>
-                {runs.map((r) => <td key={r.id} className="heading py-3 pl-3 sm:pl-4 sm:text-lg">{show(r.run)}</td>)}</tr>))}
+                {runs.slice(0, 3).map((r) => <td key={r.id} className="heading py-3 pl-3 sm:pl-4 sm:text-lg">{show(r.run)}</td>)}</tr>))}
             </tbody>
           </table>
         </div>
         <p className="mt-4 max-w-[70ch] text-quiet">The middle column flatters MoneyPath, because it was fixed using those six projects. Of its extra addresses, two look real: a doubly encoded slash can slip past a forwarding gateway. The expected answers had missed them and were left as written.</p>
+      </section>
+
+      <section className="mt-20 border-t-4 border-gold bg-sheet p-5 md:p-8">
+        <h2 className="heading text-3xl">Then Flask, with no setup at all</h2>
+        <div className="mt-4 grid gap-6 md:grid-cols-[auto_1fr] md:gap-12">
+          <p className="display nums whitespace-nowrap text-[clamp(3.5rem,8vw,6.5rem)]">{data.flask.total.found}<span className="text-quiet"> / {data.flask.total.doors}</span></p>
+          <div className="max-w-[60ch]">
+            <p>For the projects above, somebody first wrote down which functions move money. For these {data.flask.total.projects}, MoneyPath had to find them by itself, and this is its first try. It called {falseSafe(data.flask)} unsafe projects safe, and flagged {data.flask.total.false_alarms} addresses too many.</p>
+            <p className="mt-3">The one it missed was written in Spanish: saldo, monto, transferencia. After fixing the causes it finds {data.flask_today.total.found} of {data.flask_today.total.doors}, with {data.flask_today.total.false_alarms} too many. That second number flatters it.</p>
+          </div>
+        </div>
       </section>
 
       <section className="mt-20">
@@ -97,8 +110,8 @@ function Body({ data }: { data: OutsideReply }) {
         <ul className="mt-6 max-w-[72ch]">
           {["That it works on a real payment company's code. Most of these are small learning projects.",
             "That the expected answers are perfect. The builder of MoneyPath wrote them by reading the code. They were sealed with a fingerprint in Git before each first scan.",
-            "That approvals are judged well here. None of the projects was set up with an approval step, so all nine were expected to be UNSAFE.",
-            "That it works without setup. Someone has to name the functions that move money first.",
+            "That approvals are judged well here. None of the projects was set up with an approval step, so all of them were expected to be UNSAFE.",
+            "That the guesses are always right. MoneyPath finds the functions that move money by their names and code, so look at the list.",
             "The one login it read wrongly is still wrong: a login that is optional in one place and required in another."].map((t) => <li key={t} className="border-t border-line py-4">{t}</li>)}
         </ul>
       </section>
@@ -110,7 +123,7 @@ export function Outside() {
   const { loaded, reload } = useApi<OutsideReply>("/outside");
   return (
     <>
-      <PageHead title="Tried on other people's code."><p>Nine public projects from GitHub that move money. MoneyPath read their code and never ran it. The first try went badly, and that was the useful part.</p></PageHead>
+      <PageHead title="Tried on other people's code."><p>Fourteen public projects from GitHub that move money. MoneyPath read their code and never ran it. The first try went badly, and that was the useful part.</p></PageHead>
       {loaded.state === "ready" ? <Body data={loaded.data} /> : <div className="wrap py-10"><Load loaded={loaded} reload={reload} what="the outside tests">{() => null}</Load></div>}
     </>
   );
