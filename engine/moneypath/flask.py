@@ -76,7 +76,7 @@ def is_abort(node: ast.AST | None, scope: Scope) -> bool:
 
 
 def path(text: str) -> str:
-    """<int:order_id> becomes {order_id}, the form the rest of MoneyPath uses."""
+    """<int:order_id> becomes {order_id}, the form the rest of Jagrith uses."""
     return re.sub(r"<(?:([^<>:]+):)?([^<>]+)>", lambda m: "{%s%s}" % (m[2], ":path" if m[1] == "path" else ""), text)
 
 

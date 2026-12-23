@@ -36,7 +36,7 @@ class Catch extends Component<{ children: ReactNode }, { failed: boolean }> {
 function Starting() {
   const [state, setState] = useState("off");
   useEffect(() => watch(setState), []);
-  return state === "starting" ? <p role="status" className="fixed right-4 bottom-4 z-50 max-w-[24rem] glass px-5 py-3 text-ink">Starting MoneyPath in your browser. The first time takes a few seconds.</p> : null;
+  return state === "starting" ? <p role="status" className="fixed right-4 bottom-4 z-50 max-w-[24rem] glass px-5 py-3 text-ink">Starting Jagrith in your browser. The first time takes a few seconds.</p> : null;
 }
 
 export function App() {
@@ -46,7 +46,7 @@ export function App() {
   const first = useRef(true);
   useEffect(() => {
     const page = [...PAGES, ...MORE].find((p) => p.to === pathname);
-    document.title = page ? `${page.name} | MoneyPath` : "MoneyPath";
+    document.title = page ? `${page.name} | Jagrith` : "Jagrith";
     if (first.current) { first.current = false; return; }
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });

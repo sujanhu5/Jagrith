@@ -333,14 +333,14 @@ def _fix_tool(door: dict, tool: agents.Tool | None, prefix: str, project: Projec
     args = {a.arg for a in [*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs]} if func else set()
     if func is None or tool.func.module.file != door["file"] or {"self", "cls"} & args:
         for check in missing:
-            leave(check, "This tool is set up in a way MoneyPath cannot edit safely.")
+            leave(check, "This tool is set up in a way Jagrith cannot edit safely.")
         return
     if any(isinstance(d, (ast.Name, ast.Attribute, ast.Call)) and ast.unparse(d).split("(")[0].endswith(".call_tool") for d in func.decorator_list):
         for check in missing:
             leave(check, "One function answers for all tools here, so the check belongs beside the one that pays.")
         return
-    if project.exists(prefix + tool_guards.FILE) and "added by MoneyPath" not in project.read(prefix + tool_guards.FILE).splitlines()[0]:
-        raise ToolError(f"{prefix}{tool_guards.FILE} already exists and was not written by MoneyPath")
+    if project.exists(prefix + tool_guards.FILE) and not any(o in project.read(prefix + tool_guards.FILE).splitlines()[0] for o in guards_file.OURS):
+        raise ToolError(f"{prefix}{tool_guards.FILE} already exists and was not written by Jagrith")
     is_async, names, words = isinstance(func, ast.AsyncFunctionDef), [], []
     box = {"approvals": set(), "limits": {}}
     if AMOUNT_LIMIT in missing:
@@ -394,7 +394,7 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
         name = door["address"]
         for check in door["unconfirmed"]:
             out.left.append({"door": name, "check": LABEL[check],
-                             "why": "A check is there, but MoneyPath cannot prove that it works. Please look at it yourself."})
+                             "why": "A check is there, but Jagrith cannot prove that it works. Please look at it yourself."})
         missing = [c for c in door["missing"] if c in checks]
         callers = sorted({c for i in door["ids"] for c in calls.get(i, [])})
         if callers and {AUTHENTICATION, APPROVAL} & set(missing):
@@ -427,14 +427,14 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
         dependencies = next((k.value for k in spot[0].keywords if k.arg == "dependencies"), None) if spot else None
         if spot is None or dependencies is not None and not isinstance(dependencies, (ast.List, ast.Tuple)) \
                 or any(k.arg is None for k in spot[0].keywords):
-            out.left += [] if not is_door else [{"door": name, "check": LABEL[c], "why": "This address is set up in a way MoneyPath cannot edit safely."}
+            out.left += [] if not is_door else [{"door": name, "check": LABEL[c], "why": "This address is set up in a way Jagrith cannot edit safely."}
                          for c in door["missing"]]
             continue
         call, func = spot
         prefix = "" if root == "." else root + "/"
         if project.exists(prefix + guards_file.FILE) and (prefix or ".") not in made \
-                and "added by MoneyPath" not in project.read(prefix + guards_file.FILE):
-            raise ToolError(f"{prefix}{guards_file.FILE} already exists and was not written by MoneyPath")
+                and not any(o in project.read(prefix + guards_file.FILE) for o in guards_file.OURS):
+            raise ToolError(f"{prefix}{guards_file.FILE} already exists and was not written by Jagrith")
         box = made.setdefault(prefix or ".", {"prefix": prefix, "login": False, "approval": False, "limits": {}, "flask": is_flask(module), "session": ""})
         is_f = is_flask(module)
         if is_f != box["flask"]:

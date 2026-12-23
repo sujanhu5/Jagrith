@@ -10,10 +10,10 @@ const PARTS = [
   { name: "Answer", text: "SAFE, UNSAFE or UNKNOWN, with the route, the line and a tested fix", tone: "border-ink" },
 ];
 const IDEAS: [string, string][] = [
-  ["Names prove nothing", "moneypath.yaml says which functions claim to be checks. MoneyPath then reads each one. It must be able to refuse, for the right reason, on every way through. An empty function called require_approval counts as no approval."],
+  ["Names prove nothing", "moneypath.yaml says which functions claim to be checks. Jagrith then reads each one. It must be able to refuse, for the right reason, on every way through. An empty function called require_approval counts as no approval."],
   ["Remember the checks, not just the place", "Two routes can meet at the same service. One passed approval and one did not. If the search only remembered places, the good route would hide the bad one. So it remembers place and checks together."],
-  ["Approved for what, exactly?", "A check can run, refuse properly, and still be useless, because it asked about another payout. MoneyPath follows the recipient and the amount from the request to the check and to the payment. If they differ, the approval does not count."],
-  ["Not sure means no", "If a setting is decided on another machine, or a check lives in code MoneyPath cannot read, the answer is UNKNOWN. UNKNOWN fails the check, just like UNSAFE."],
+  ["Approved for what, exactly?", "A check can run, refuse properly, and still be useless, because it asked about another payout. Jagrith follows the recipient and the amount from the request to the check and to the payment. If they differ, the approval does not count."],
+  ["Not sure means no", "If a setting is decided on another machine, or a check lives in code Jagrith cannot read, the answer is UNKNOWN. UNKNOWN fails the check, just like UNSAFE."],
   ["A change cannot rewrite its own rules", "When two versions are compared, the stricter amount limit wins, and a payout that was listed before still counts."],
   ["No AI in the decision", "The same files always give the same answer. The explanations are fixed templates. You can plug in an AI to reword them, but it gets a copy and cannot change the result."],
 ];
@@ -22,7 +22,7 @@ const WORDS: [string, string][] = [
   ["Payout", "The line of code that really sends money: a refund, a withdrawal, a transfer."],
   ["Route", "Every step from the internet to a payout. Address, service, function, money."],
   ["Address", "A place on the web that your app answers, such as POST /refund."],
-  ["Check", "Code that can say no before money leaves. MoneyPath wants three: a login, an amount limit and an approval."],
+  ["Check", "Code that can say no before money leaves. Jagrith wants three: a login, an amount limit and an approval."],
   ["Login", "Proof of who is asking. It does not say whether they may do this."],
   ["Amount limit", "The most that one payment may be. It keeps a mistake small."],
   ["Approval", "A yes from a person or a written rule, for one exact payment."],
@@ -34,7 +34,7 @@ export function How() {
   return (
     <>
       <PageHead title="A map, a search and a healthy lack of trust.">
-        <p>MoneyPath treats a project like a train map. The internet is the first station and a payout is the last. Then it asks if any line gets there without three stamps on the ticket: login, amount limit and approval.</p>
+        <p>Jagrith treats a project like a train map. The internet is the first station and a payout is the last. Then it asks if any line gets there without three stamps on the ticket: login, amount limit and approval.</p>
       </PageHead>
       <section className="wrap py-16 md:py-24">
         <h2 className="heading text-3xl">From files to an answer</h2>

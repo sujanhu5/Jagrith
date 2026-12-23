@@ -135,7 +135,7 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
         if not apps_now:
             if apps_before and payouts:
                 return Review(BLOCKED, changed=changed, unread=[{
-                    "message": "This project had an app that MoneyPath could read, and after this change it does not", "file": "", "line": 0}])
+                    "message": "This project had an app that Jagrith could read, and after this change it does not", "file": "", "line": 0}])
             return Review(NOT_CHECKED, changed=changed, notes=["No FastAPI or Flask app and no AI tools were found, so nothing was checked."])
         if not payouts:
             return Review(NOT_CHECKED, changed=changed, notes=["No function that moves money was found, so nothing was checked."])
@@ -159,7 +159,7 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
         for issue in report["issues"]:
             name = re.match(r"The payout function (\w+) was not found", issue["message"])
             if name and name[1] in gone and not own:
-                out.notes.append(f"{name[1]} moved money before and is gone. If it only got a new name, make sure that MoneyPath still lists it.")
+                out.notes.append(f"{name[1]} moved money before and is gone. If it only got a new name, make sure that Jagrith still lists it.")
             elif (issue["message"], issue["file"]) not in known and not (name and not own):
                 out.unread.append(issue)
         out.opened, out.existing = [], _rows(there, report)

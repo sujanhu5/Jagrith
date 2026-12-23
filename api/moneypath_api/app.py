@@ -68,7 +68,7 @@ class ChoiceIn(Strict):
 
 
 class FixIn(Strict):
-    """Which addresses to protect, and with what. None means what MoneyPath suggests."""
+    """Which addresses to protect, and with what. None means what Jagrith suggests."""
     doors: Annotated[list[Annotated[str, Field(max_length=500)]], Field(max_length=2000)] | None = None
     checks: list[Literal["authentication", "amount_limit", "approval"]] | None = None
 
@@ -76,7 +76,7 @@ class FixIn(Strict):
 def from_this_site(x_moneypath: Annotated[str, Header()] = "") -> None:
     """Another website cannot send this header, so it cannot make this program read or write files."""
     if x_moneypath != "1":
-        raise HTTPException(403, "This request did not come from the MoneyPath page")
+        raise HTTPException(403, "This request did not come from the Jagrith page")
 
 
 Pin = Annotated[str, Field(min_length=6, max_length=100)]
@@ -135,7 +135,7 @@ class ReviewIn(Strict):
 
 def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | None = None,
                checks: Checks | None = None) -> FastAPI:
-    app = FastAPI(title="MoneyPath API", version=__version__)
+    app = FastAPI(title="Jagrith API", version=__version__)
     # Stops other websites from reaching this local API through a misleading host name.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
     db_path = db_path or Path(os.environ.get("MONEYPATH_DB") or root / "data" / "brake.db")
@@ -372,7 +372,7 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
 def serve() -> None:
     import uvicorn
     port = int(os.environ.get("MONEYPATH_PORT", "8787"))
-    print(f"MoneyPath is running at http://127.0.0.1:{port}")
+    print(f"Jagrith is running at http://127.0.0.1:{port}")
     uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
 
 

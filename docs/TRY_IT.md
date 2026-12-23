@@ -1,6 +1,6 @@
-# Try MoneyPath on your own project
+# Try Jagrith on your own project
 
-Thank you for helping. It takes about 30 minutes, and **what MoneyPath gets wrong is the most useful thing you can tell me**. So far its builder wrote both the tool and the expected answers. You did not, so your answer counts for more.
+Thank you for helping. It takes about 30 minutes, and **what Jagrith gets wrong is the most useful thing you can tell me**. So far its builder wrote both the tool and the expected answers. You did not, so your answer counts for more.
 
 ## Does your project fit?
 
@@ -10,9 +10,9 @@ Thank you for helping. It takes about 30 minutes, and **what MoneyPath gets wron
 
 ## Is it safe for my code?
 
-- Everything runs on your computer. For a folder or a ZIP file, MoneyPath sends nothing anywhere.
+- Everything runs on your computer. For a folder or a ZIP file, Jagrith sends nothing anywhere.
 - Your code is read, and never run or installed. `.env` files are not copied.
-- MoneyPath keeps its own copy of what it checked in its `data/checks` folder. Delete the MoneyPath folder when you are done.
+- Jagrith keeps its own copy of what it checked in its `data/checks` folder. Delete the Jagrith folder when you are done.
 - Your project changes only if you click **Write into my folder** and then say yes again. You do not need that for this test.
 
 ## 1. Write your answers first
@@ -23,13 +23,13 @@ Do this **before** you scan. Otherwise it is easy to agree with whatever the too
 | --- | --- | --- | --- |
 | `POST /withdraw` | yes | no | no |
 
-## 2. Start MoneyPath
+## 2. Start Jagrith
 
 You need Python 3.11 or newer, Node.js 22 or newer, and Git. In PowerShell on Windows:
 
 ```powershell
-git clone https://github.com/sujanhu5/Moneypath.git
-cd Moneypath
+git clone https://github.com/sujanhu5/Jagrith.git
+cd Jagrith
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[api]"
 cd web
@@ -56,7 +56,7 @@ The worst mistake is an open address that it calls SAFE. Please look for that on
 
 ## 4. Send what you found
 
-**Do not send code, the project's name, or the address of a live system.** If MoneyPath found a real hole, fix it before you tell anybody about it.
+**Do not send code, the project's name, or the address of a live system.** If Jagrith found a real hole, fix it before you tell anybody about it.
 
 Copy this, fill it in, and send it to the person who asked you:
 
@@ -66,7 +66,7 @@ About how many Python files:
 Did it start and finish (if not, the message it showed):
 
 Addresses that move money, on my own list:
-Of those, found by MoneyPath:
+Of those, found by Jagrith:
 Addresses it listed that cannot move money:
 Login, limit or approval read wrongly:
 An open address it called SAFE (yes or no):
@@ -79,4 +79,4 @@ Would you use it on your pull requests, and why or why not:
 May these numbers be published, without my name or the project (yes or no):
 ```
 
-Or use the [feedback form on GitHub](https://github.com/sujanhu5/Moneypath/issues/new?template=feedback.yml). **Everybody can read what you write there.** For anything private, send the text above instead.
+Or use the [feedback form on GitHub](https://github.com/sujanhu5/Jagrith/issues/new?template=feedback.yml). **Everybody can read what you write there.** For anything private, send the text above instead.

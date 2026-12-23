@@ -40,7 +40,7 @@ def _line(node: object, key: object = None, default: int = 1) -> int:
 
 
 def _matches(selector: dict, labels: dict) -> bool | None:
-    """Kubernetes label selector. None: it uses rules MoneyPath does not read."""
+    """Kubernetes label selector. None: it uses rules Jagrith does not read."""
     if selector.get("matchExpressions"):
         return None
     wanted = _dict(selector.get("matchLabels"))

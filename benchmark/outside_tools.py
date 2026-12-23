@@ -3,7 +3,7 @@
     python benchmark/outside_tools.py --save first_outside_tools_run.json
 
 Same rules as outside.py: the code is only read, the expected answers stay in external/,
-and only neutral names and counts are published. No setup is given to MoneyPath.
+and only neutral names and counts are published. No setup is given to Jagrith.
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def score(name: str, facts: dict, seen: dict) -> tuple[dict, dict]:
     truth, found = facts["doors"], {d: v for d, v in seen["doors"].items() if d not in facts["either"]}
     hit = [d for d in truth if d in found]
     pairs = [(found[d][k], truth[d][k]) for d in hit for k in CHECKS]
-    # A project where nothing moves money is right when MoneyPath does not call it unsafe.
+    # A project where nothing moves money is right when Jagrith does not call it unsafe.
     right = seen["result"] in ("SAFE", "NO VERDICT") if facts["result"] == "NONE" else seen["result"] == facts["result"]
     public = {"id": name, "kind": facts["kind"], "expected": facts["result"], "result": seen["result"], "right": right,
               "false_safe": seen["result"] == "SAFE" and facts["result"] == "UNSAFE", "doors": len(truth), "found": len(hit),

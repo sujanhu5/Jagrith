@@ -65,7 +65,7 @@ def to_dict(result: Result, with_graph: bool = True) -> dict:
 HEADLINE = {
     SAFE: "SAFE: every route to a payout has authentication, an amount limit and approval.",
     UNSAFE: "UNSAFE: money can leave without the required guards.",
-    UNKNOWN: "UNKNOWN: MoneyPath could not confirm that every route is protected, so the check fails.",
+    UNKNOWN: "UNKNOWN: Jagrith could not confirm that every route is protected, so the check fails.",
 }
 
 
@@ -115,7 +115,7 @@ def _cell(text: str) -> str:
 
 
 def to_markdown(report: dict) -> str:
-    out = ["## MoneyPath", "", f"**{HEADLINE[report['result']]}**", ""]
+    out = ["## Jagrith", "", f"**{HEADLINE[report['result']]}**", ""]
     groups = [("New routes created by this change", report.get("new_routes", [])),
               ("Routes that already existed", report.get("existing_routes", [])),
               ("Routes", report.get("routes", []))]
@@ -176,7 +176,7 @@ def to_sarif(report: dict) -> dict:
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
         "runs": [{
-            "tool": {"driver": {"name": "MoneyPath", "semanticVersion": __version__, "rules": [
+            "tool": {"driver": {"name": "Jagrith", "semanticVersion": __version__, "rules": [
                 {"id": name, "shortDescription": {"text": text}, "defaultConfiguration": {"level": level}}
                 for name, text, level in RULES.values()]}},
             "results": results,

@@ -31,12 +31,12 @@ Money leaving through a payout. The rule: every route from the internet to a pay
 - Guards removed from the `guards` list are reported, but a function wrongly named in the list in *both* versions is only judged by its code.
 - Weak secrets, stolen keys, broken logins, SQL injection, or flaws in libraries.
 - Anything outside the files: cloud consoles, manual changes, real network state, a proxy's own config.
-- AI agents: only Python tools are read. MoneyPath assumes that the AI reads text from strangers. It does not judge the AI, its instructions or its other tools, and a question that the AI program asks its user does not count as an approval.
+- AI agents: only Python tools are read. Jagrith assumes that the AI reads text from strangers. It does not judge the AI, its instructions or its other tools, and a question that the AI program asks its user does not count as an approval.
 - Web frameworks other than FastAPI and Flask, and languages other than Python. Services it cannot read give UNKNOWN when they are open to the internet.
 - Payouts started by schedules, queues or people inside the network. Routes start at the internet.
 - An author who writes code to confuse the reader on purpose. Dynamic calls usually give UNKNOWN, but no static reader catches every trick. Keep human review.
 
-Codes like H005 are benchmark cases. A SAFE answer means "no unsafe route was found in what MoneyPath can read". It is not a guarantee.
+Codes like H005 are benchmark cases. A SAFE answer means "no unsafe route was found in what Jagrith can read". It is not a guarantee.
 
 ## Where it is wrong the other way
 

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { HOSTED, send } from "../hosted/server";
 
-const DOWN = HOSTED ? "This part of MoneyPath could not start in your browser. Reload the page, or try a newer browser."
-  : "The MoneyPath API is not answering. Start it with: moneypath-api";
+const DOWN = HOSTED ? "This part of Jagrith could not start in your browser. Reload the page, or try a newer browser."
+  : "The Jagrith API is not answering. Start it with: moneypath-api";
 
 export const call = <T>(path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> =>
   ask<T>(path, body === undefined ? {} : {

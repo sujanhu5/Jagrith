@@ -2,7 +2,7 @@
 
 The value names a class of yours as "module:Class" with a method explain(route: dict) -> str.
 The provider gets a copy of a finished result and its text goes in a separate field, so it can
-never change a decision, a route or an exit code. MoneyPath ships no provider.
+never change a decision, a route or an exit code. Jagrith ships no provider.
 """
 from __future__ import annotations
 

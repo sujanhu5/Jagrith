@@ -3,7 +3,7 @@
 # Safety: the checker is taken from the BASE branch, so a pull request cannot change the tool that
 # judges it. Pull request files are only read as text and are never run. No secrets are used, the token
 # can only read, and `pull_request` (not `pull_request_target`) is used on purpose.
-name: MoneyPath
+name: Jagrith
 
 on:
   pull_request:

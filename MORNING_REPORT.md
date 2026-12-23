@@ -18,7 +18,7 @@ Open **Check my code** and give it a folder, a ZIP or a public GitHub link. It f
 
 ## Say this in one breath
 
-"MoneyPath checks each code or settings change and asks: can money now leave without the required approval? If yes, it blocks the change and shows the exact route."
+"Jagrith checks each code or settings change and asks: can money now leave without the required approval? If yes, it blocks the change and shows the exact route."
 
 ## Show these, in this order (about five minutes)
 

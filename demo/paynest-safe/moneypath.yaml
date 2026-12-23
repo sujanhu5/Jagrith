@@ -1,6 +1,6 @@
-# MoneyPath policy for PayNest (a fictional company).
+# Jagrith policy for PayNest (a fictional company).
 # This file says WHERE money leaves and WHICH functions claim to be checks.
-# A claim is never trusted by itself: MoneyPath confirms it in the code.
+# A claim is never trusted by itself: Jagrith confirms it in the code.
 version: 1
 
 payouts:

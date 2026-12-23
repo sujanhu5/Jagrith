@@ -6,7 +6,7 @@ such as `body.recipient`. The names given to a guard are then compared with the 
 
   tied        both names are known and equal
   mismatched  both are known and different: the guard was asked about something else
-  loose       nothing links them, or MoneyPath cannot tell
+  loose       nothing links them, or Jagrith cannot tell
 """
 from __future__ import annotations
 

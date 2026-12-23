@@ -1,4 +1,4 @@
-/** Loads Python and the MoneyPath API. Used by the background thread of the hosted site, and by its build to test it. */
+/** Loads Python and the Jagrith API. Used by the background thread of the hosted site, and by its build to test it. */
 interface Py {
   loadPackage: (names: string[], options: object) => Promise<unknown>;
   FS: { mkdirTree: (path: string) => void; writeFile: (path: string, text: string) => void };

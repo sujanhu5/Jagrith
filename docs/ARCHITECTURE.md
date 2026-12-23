@@ -73,7 +73,7 @@ Each value gets a name that says where in the request it came from, such as `bod
 
 - **tied**: equal, so the approval is about this payout
 - **mismatched**: both known and different, so the guard is withdrawn and the route is UNSAFE
-- **loose**: MoneyPath cannot tell. The route passes with a "weak approval" warning, or fails with `--strict-approvals`
+- **loose**: Jagrith cannot tell. The route passes with a "weak approval" warning, or fails with `--strict-approvals`
 
 ### The search
 
@@ -105,4 +105,4 @@ React, TypeScript, Vite, Tailwind CSS, Framer Motion and React Flow. Every numbe
 
 ## GitHub check (`.github/workflows/moneypath.yml`)
 
-Installs MoneyPath from the base branch, compares base with the merged change, and writes the route to the job summary. The pull request's code is read as text and never run.
+Installs Jagrith from the base branch, compares base with the merged change, and writes the route to the job summary. The pull request's code is read as text and never run.

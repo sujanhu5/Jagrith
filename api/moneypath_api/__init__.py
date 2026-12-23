@@ -1,1 +1,1 @@
-"""The local web API for the MoneyPath demo."""
+"""The local web API for the Jagrith demo."""

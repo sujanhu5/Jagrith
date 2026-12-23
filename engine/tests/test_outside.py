@@ -1,6 +1,6 @@
 """Ways of writing code that were first met in other people's projects.
 
-Each one hid a payout or a login from MoneyPath. The code here is our own.
+Each one hid a payout or a login from Jagrith. The code here is our own.
 """
 import pytest
 from helpers import APPROVAL, AMOUNT, COMPOSE, GUARDS, HEADER, PAY, POLICY, check, missing, shop, write

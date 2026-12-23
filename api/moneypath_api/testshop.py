@@ -1,6 +1,6 @@
 """A small made-up shop for trying the approval desk.
 
-It is protected by the very file that a MoneyPath fix adds to a project. Only the network call to the
+It is protected by the very file that a Jagrith fix adds to a project. Only the network call to the
 desk is replaced by a direct one, because both run in this program.
 """
 from __future__ import annotations

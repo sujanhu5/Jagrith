@@ -44,7 +44,7 @@ def title(route: Route) -> str:
     if route.status == UNSAFE:
         lacking = join([GUARD_LABELS[g] for g in route.missing], "or")
         return f"Money can leave through {entry} without {lacking}"
-    return f"MoneyPath cannot confirm that the route through {entry} is protected"
+    return f"Jagrith cannot confirm that the route through {entry} is protected"
 
 
 def summary(route: Route) -> str:

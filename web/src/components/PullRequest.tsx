@@ -5,7 +5,7 @@ import type { Guard, PullReview } from "../lib/types";
 import { RISK } from "../lib/risks";
 import { Button, Patch, Problem } from "./ui";
 
-const WORKFLOW = `name: MoneyPath
+const WORKFLOW = `name: Jagrith
 on: pull_request
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
   money:
     runs-on: ubuntu-latest
     steps:
-      - uses: sujanhu5/Moneypath@main
+      - uses: sujanhu5/Jagrith@main
 `;
 const WORD: Record<Guard, string> = { authentication: "login", amount_limit: "amount limit", approval: "approval" };
 const LOOK = {
@@ -55,10 +55,10 @@ function Review({ r }: { r: PullReview }) {
           </section>
         ))}
         {r.risks.length > 0 && <section className="glass p-5 md:p-7"><h3 className="heading text-xl">Worth a look</h3>
-          <p className="mt-1 text-quiet">These do not block the change. MoneyPath reads the code and can be wrong here.</p>
+          <p className="mt-1 text-quiet">These do not block the change. Jagrith reads the code and can be wrong here.</p>
           <ul>{r.risks.map((x) => <li key={x.kind + x.door} className="mt-4"><p><strong>{RISK[x.kind]}</strong> <span className="code [overflow-wrap:anywhere]">{x.door}</span></p>
             <p className="mt-1">{x.text}</p><p className="mt-1">{x.advice}</p><p className="code mt-1 text-quiet">{x.file}, line {x.line}</p></li>)}</ul></section>}
-        {r.unread.length > 0 && <section><h3 className="heading text-lg">MoneyPath cannot read this, so it cannot say that the change is safe</h3>
+        {r.unread.length > 0 && <section><h3 className="heading text-lg">Jagrith cannot read this, so it cannot say that the change is safe</h3>
           <ul className="mt-2 list-disc pl-6">{r.unread.map((u) => <li key={u.message + u.file + u.line}>{u.message} {u.file && <span className="code text-quiet">{u.file}:{u.line}</span>}</li>)}</ul></section>}
         {edits(r.patch) && <details open><summary className="flex min-h-11 items-center font-semibold">Suggested fix. {r.fixed ? "A new scan found it closed." : "It closes only part of the problem."}</summary>
           <Patch text={edits(r.patch)} /><p className="mt-2 text-quiet">It also adds moneypath_guards.py, which refuses every payment until its keys are set.</p></details>}

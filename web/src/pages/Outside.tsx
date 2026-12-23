@@ -20,7 +20,7 @@ const ROWS: [string, (r: OutsideRun) => string][] = [
   ["Extra addresses flagged", ({ total: t }) => String(t.false_alarms)],
 ];
 const FIXED = [
-  ["The web handler moves the money itself", "MoneyPath only looked for calls to a payout. This caused the false SAFE."],
+  ["The web handler moves the money itself", "Jagrith only looked for calls to a payout. This caused the false SAFE."],
   ["A login hidden in a type alias", "CurrentUser = Annotated[User, Depends(get_current_user)] was not followed."],
   ["Routers added in a loop", "for router in all_routers: app.include_router(router) left every address unseen."],
   ["Services handed in by a library", "The class behind service: FromDishka[Payer] was not looked up."],
@@ -80,7 +80,7 @@ function Body({ data }: { data: OutsideReply }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-4 max-w-[70ch] text-quiet">The middle column flatters MoneyPath, because it was fixed using those six projects. Of its extra addresses, two look real: a doubly encoded slash can slip past a forwarding gateway. The expected answers had missed them and were left as written.</p>
+        <p className="mt-4 max-w-[70ch] text-quiet">The middle column flatters Jagrith, because it was fixed using those six projects. Of its extra addresses, two look real: a doubly encoded slash can slip past a forwarding gateway. The expected answers had missed them and were left as written.</p>
       </section>
 
       <section className="mt-20 glass p-5 md:p-8">
@@ -88,7 +88,7 @@ function Body({ data }: { data: OutsideReply }) {
         <div className="mt-4 grid gap-6 md:grid-cols-[auto_1fr] md:gap-12">
           <p className="display nums whitespace-nowrap text-[clamp(3.5rem,8vw,6.5rem)]">{data.flask.total.found}<span className="text-quiet"> / {data.flask.total.doors}</span></p>
           <div className="max-w-[60ch]">
-            <p>For the projects above, somebody first wrote down which functions move money. For these {data.flask.total.projects}, MoneyPath had to find them by itself, and this is its first try. It called {falseSafe(data.flask)} unsafe projects safe, and flagged {data.flask.total.false_alarms} addresses too many.</p>
+            <p>For the projects above, somebody first wrote down which functions move money. For these {data.flask.total.projects}, Jagrith had to find them by itself, and this is its first try. It called {falseSafe(data.flask)} unsafe projects safe, and flagged {data.flask.total.false_alarms} addresses too many.</p>
             <p className="mt-3">The one it missed was written in Spanish: saldo, monto, transferencia. After fixing the causes it finds {data.flask_today.total.found} of {data.flask_today.total.doors}, with {data.flask_today.total.false_alarms} too many. That second number flatters it.</p>
           </div>
         </div>
@@ -96,7 +96,7 @@ function Body({ data }: { data: OutsideReply }) {
 
       <section className="mt-20">
         <h2 className="heading text-3xl">Then two harder questions</h2>
-        <p className="mt-4 max-w-[70ch]">A login, a limit and an approval do not say whose money is spent, or whether two requests at once can spend it twice. MoneyPath looked for both in all fourteen projects.</p>
+        <p className="mt-4 max-w-[70ch]">A login, a limit and an approval do not say whose money is spent, or whether two requests at once can spend it twice. Jagrith looked for both in all fourteen projects.</p>
         <div className="glass mt-6 overflow-x-auto px-5 py-2 md:px-7"><table className="nums w-full border-collapse text-left text-sm sm:text-base">
           <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Mistake</th><th className="heading py-3 pl-3 sm:text-lg">First try</th><th className="heading py-3 pl-3 sm:text-lg">After the fixes</th></tr></thead>
           <tbody>{(["owner", "twice"] as const).map((kind) => (
@@ -104,7 +104,7 @@ function Body({ data }: { data: OutsideReply }) {
               {[data.risks, data.risks_today].map((run, i) => { const n = run.total[kind]; return <td key={i} className="py-3 pl-3"><span className="heading block sm:text-lg">{n.found} of {n.real} found</span><span className="text-quiet">False alarms: {n.false_alarms}</span></td>; })}</tr>))}
           </tbody>
         </table></div>
-        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. The second flatters MoneyPath, because it was fixed using these projects. It still misses calls that pass through several services, refunds that are tracked by a status, and money sent out before the balance changes. That is why these findings warn and never block, and why an empty list proves nothing.</p>
+        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. The second flatters Jagrith, because it was fixed using these projects. It still misses calls that pass through several services, refunds that are tracked by a status, and money sent out before the balance changes. That is why these findings warn and never block, and why an empty list proves nothing.</p>
       </section>
 
       <section className="mt-20">
@@ -117,7 +117,7 @@ function Body({ data }: { data: OutsideReply }) {
               {[data.tools, data.tools_today].map((run, i) => <td key={i} className="heading py-3 pl-3 sm:text-lg">{show(run)}</td>)}</tr>))}
           </tbody>
         </table></div>
-        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. Three of these projects hold large refunds back for a person, in ways that MoneyPath cannot prove. It now says "not proven", which still stops a change, and that counts as wrong here. One project hands over 69 tools from a table. MoneyPath cannot see them, and says so.</p>
+        <p className="mt-4 max-w-[70ch] text-quiet">The first try is the fair number. Three of these projects hold large refunds back for a person, in ways that Jagrith cannot prove. It now says "not proven", which still stops a change, and that counts as wrong here. One project hands over 69 tools from a table. Jagrith cannot see them, and says so.</p>
       </section>
 
       <section className="mt-20">
@@ -129,7 +129,7 @@ function Body({ data }: { data: OutsideReply }) {
           ))}
         </div>
         <ul aria-live="polite" className="mt-6">{chosen.run.projects.map((p) => <Project key={p.id} p={p} />)}</ul>
-        <p className="mt-4 max-w-[70ch] text-quiet">UNKNOWN still blocks a change. In project I the route runs through an nginx server whose settings MoneyPath does not read. Names are left out on purpose. These are other people's projects, and it would be unfair to list their weak spots in public.</p>
+        <p className="mt-4 max-w-[70ch] text-quiet">UNKNOWN still blocks a change. In project I the route runs through an nginx server whose settings Jagrith does not read. Names are left out on purpose. These are other people's projects, and it would be unfair to list their weak spots in public.</p>
       </section>
 
       <Reveal className="mt-20">
@@ -143,9 +143,9 @@ function Body({ data }: { data: OutsideReply }) {
         <h2 className="heading text-3xl">What this does not prove</h2>
         <ul className="mt-6 max-w-[72ch]">
           {["That it works on a real payment company's code. Most of these are small learning projects.",
-            "That the expected answers are perfect. The builder of MoneyPath wrote them by reading the code. They were sealed with a fingerprint in Git before each first scan.",
+            "That the expected answers are perfect. The builder of Jagrith wrote them by reading the code. They were sealed with a fingerprint in Git before each first scan.",
             "That approvals are judged well here. None of the projects was set up with an approval step, so all of them were expected to be UNSAFE.",
-            "That the guesses are always right. MoneyPath finds the functions that move money by their names and code, so look at the list.",
+            "That the guesses are always right. Jagrith finds the functions that move money by their names and code, so look at the list.",
             "The one login it read wrongly is still wrong: a login that is optional in one place and required in another."].map((t) => <li key={t} className="border-t border-line py-4">{t}</li>)}
         </ul>
       </section>
@@ -157,7 +157,7 @@ export function Outside() {
   const { loaded, reload } = useApi<OutsideReply>("/outside");
   return (
     <>
-      <PageHead title="Tried on other people's code."><p>Twenty public projects from GitHub that handle money. MoneyPath read their code and never ran it. The first try went badly, and that was the useful part.</p></PageHead>
+      <PageHead title="Tried on other people's code."><p>Twenty public projects from GitHub that handle money. Jagrith read their code and never ran it. The first try went badly, and that was the useful part.</p></PageHead>
       {loaded.state === "ready" ? <Body data={loaded.data} /> : <div className="wrap py-10"><Load loaded={loaded} reload={reload} what="the outside tests">{() => null}</Load></div>}
     </>
   );

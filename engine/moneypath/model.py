@@ -19,7 +19,7 @@ NO, MAYBE, YES = 0, 1, 2
 
 
 class ToolError(Exception):
-    """MoneyPath could not run at all (exit code 2)."""
+    """Jagrith could not run at all (exit code 2)."""
 
 
 @dataclass(frozen=True, order=True)

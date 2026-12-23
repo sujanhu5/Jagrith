@@ -1,6 +1,6 @@
 /** Builds the hosted site into cloud/site: node cloud/build.mjs
  *
- *  The website, Python for the browser, and the MoneyPath files. Every downloaded package is compared with the
+ *  The website, Python for the browser, and the Jagrith files. Every downloaded package is compared with the
  *  fingerprint in Pyodide's own list. At the end the API is started once, which tests it and makes the ready answers.
  */
 import { createHash } from "node:crypto";

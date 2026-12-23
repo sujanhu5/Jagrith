@@ -13,7 +13,7 @@ Before recording: follow the README setup, start `moneypath-api`, open the site 
 
 **1:20 to 2:40, the live demo.** Open Live demo, on **Kubernetes**.
 Scan **Point the partner sandbox at live payouts** alone. "SAFE. The network policy keeps it out." Untick it and scan **Let the partner team connect to payouts** alone. "Also SAFE. Two different people could approve these on two different days." Tick both and scan. "Together: UNSAFE. Here is the route, and the line to look at." Click **Apply the fix and scan again**.
-Then scan **Send the money to a different field** alone. "The approval check still runs and still says yes, but about somebody else. MoneyPath notices that too."
+Then scan **Send the money to a different field** alone. "The approval check still runs and still says yes, but about somebody else. Jagrith notices that too."
 
 **2:40 to 3:30, approvals.** Open Approvals. Send **Everyday payment**: paid at once. Send **Somebody new**: it stops and says why. Approve it with your PIN and send it again. "This shop uses the same file that a fix adds. Ordinary payments pass, unusual ones wait for a person." If there is time, open **Try to cheat a signed yes**. Click **Raise the amount after approval**, **Edit the permit itself** and **Use the same approval twice**. "An approval is signed for one exact payout. Change anything, or use it again, and it is refused. These are real signatures, made just now." 
 

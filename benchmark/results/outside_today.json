@@ -1,5 +1,5 @@
 {
-  "engine_fingerprint": "61182d96366f3c8c",
+  "engine_fingerprint": "ef0940af9fbf573d",
   "expected_sha256": "dfc8ade28c9cf2b4f24025b5821a800aa1d978dc478abe6e0d2d02ae1371658b",
   "total": {
     "projects": 6,
@@ -26,7 +26,7 @@
       "login_wrong": 0,
       "said_login_but_none": 0,
       "could_not_check": 41,
-      "ms": 371
+      "ms": 377
     },
     {
       "id": "B",
@@ -41,7 +41,7 @@
       "login_wrong": 0,
       "said_login_but_none": 0,
       "could_not_check": 0,
-      "ms": 158
+      "ms": 193
     },
     {
       "id": "C",
@@ -56,7 +56,7 @@
       "login_wrong": 0,
       "said_login_but_none": 0,
       "could_not_check": 0,
-      "ms": 146
+      "ms": 163
     },
     {
       "id": "D",
@@ -71,7 +71,7 @@
       "login_wrong": 0,
       "said_login_but_none": 0,
       "could_not_check": 4,
-      "ms": 539
+      "ms": 553
     },
     {
       "id": "E",
@@ -86,7 +86,7 @@
       "login_wrong": 0,
       "said_login_but_none": 0,
       "could_not_check": 0,
-      "ms": 382
+      "ms": 317
     },
     {
       "id": "F",
@@ -101,7 +101,7 @@
       "login_wrong": 0,
       "said_login_but_none": 0,
       "could_not_check": 0,
-      "ms": 278
+      "ms": 214
     }
   ]
 }

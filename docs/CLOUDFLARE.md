@@ -1,4 +1,4 @@
-# Host MoneyPath on Cloudflare for free
+# Host Jagrith on Cloudflare for free
 
 You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up), Node.js 22.12 or newer, and this project. No payment card is needed for the free plan.
 
@@ -15,7 +15,7 @@ npx.cmd wrangler login
 npm.cmd run deploy
 ```
 
-`wrangler login` opens your browser and asks you to allow it. The last command builds the site, tests that it starts, uploads it, and shows its address, such as `https://moneypath.your-name.workers.dev`.
+`wrangler login` opens your browser and asks you to allow it. The last command builds the site, tests that it starts, uploads it, and shows its address, such as `https://jagrith.your-name.workers.dev`.
 
 To put a new version online, run `npm.cmd run deploy` again in the `cloud` folder.
 

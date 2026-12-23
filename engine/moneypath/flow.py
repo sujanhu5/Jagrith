@@ -245,7 +245,7 @@ class Flow:
                         if child is not None:
                             includes.setdefault(child, []).append((parent, prefix, before(node, module)))
                         elif not is_mount:
-                            self.issues.add(("MoneyPath cannot tell which router is added here",
+                            self.issues.add(("Jagrith cannot tell which router is added here",
                                              Loc(module.file, node.lineno)))
 
         def places(key: tuple[str, str], seen: tuple = ()) -> list[tuple[str, list]]:
@@ -308,7 +308,7 @@ class Flow:
                         for method in self._methods(node):
                             add(node, method, func, node.func.value, module, [])
                     else:
-                        self.issues.add(("MoneyPath cannot tell which function serves this address",
+                        self.issues.add(("Jagrith cannot tell which function serves this address",
                                          Loc(module.file, node.lineno)))
             self._class_views(module, is_owner, add)
         tools, issues = agents.find(self.code)
@@ -358,7 +358,7 @@ class Flow:
             else:
                 continue
             if not isinstance(target, Instance):
-                self.issues.add(("MoneyPath cannot tell which function serves this address", Loc(module.file, node.lineno)))
+                self.issues.add(("Jagrith cannot tell which function serves this address", Loc(module.file, node.lineno)))
                 continue
             shared = [e for s in target.cls.body if isinstance(s, ast.Assign) and any(
                 isinstance(t, ast.Name) and t.id in ("decorators", "method_decorators") for t in s.targets)
@@ -480,7 +480,7 @@ class Flow:
         kind, inner = self.policy.guards.get(target.name), flask.wrapper(target)
         if inner is None:
             if kind:
-                state.learn(kind, Verdict(MAYBE, "MoneyPath cannot read how this decorator works"), loc)
+                state.learn(kind, Verdict(MAYBE, "Jagrith cannot read how this decorator works"), loc)
             return state
         if kind:
             self._claimed.append(kind)
@@ -525,7 +525,7 @@ class Flow:
 
     def _claim_external(self, target: External, state: State, loc: Loc, call: ast.Call | None = None) -> None:
         if target.name == PERMIT and call is not None and not any(k.arg is None for k in call.keywords):
-            # MoneyPath's own library: it refuses unless a signed permit matches these exact values.
+            # Jagrith's own library: it refuses unless a signed permit matches these exact values.
             about = tuple((k.arg, binding.term(k.value, state.frame)) for k in call.keywords
                           if k.arg in ("payout_id", "recipient", "amount_paise"))
             state.learn(APPROVAL, Verdict(YES, loc=loc, about=about), loc)
@@ -611,7 +611,7 @@ class Flow:
                 if kind in wanted:
                     wanted.remove(kind)
                     what = "compares the amount with a limit" if kind == AMOUNT_LIMIT else "can hold a payment for approval"
-                    state.learn(kind, Verdict(MAYBE, f"{one.name} {what}, but MoneyPath cannot prove that every payment goes through it"),
+                    state.learn(kind, Verdict(MAYBE, f"{one.name} {what}, but Jagrith cannot prove that every payment goes through it"),
                                 Loc(one.module.file, line))
             if depth < 3 and len(seen) < 40:
                 scope = self.reader.frame(one).scope
@@ -959,7 +959,7 @@ class Flow:
 
     @staticmethod
     def _looks_like_http(node: ast.Call, frame: Frame) -> bool:
-        """client.post(url) where the client was made somewhere MoneyPath cannot see."""
+        """client.post(url) where the client was made somewhere Jagrith cannot see."""
         url = next((k.value for k in node.keywords if k.arg == "url"), None)
         if url is None and node.args:
             url = node.args[1 if node.func.attr in ("request", "stream") and len(node.args) > 1 else 0]
@@ -1106,6 +1106,6 @@ class Flow:
                    evidence=tuple(dict.fromkeys(s.loc for s in used)))
 
     def _sink(self, kind: str, state: State, loc: Loc, unsure: bool = False, **extra) -> None:
-        why = "MoneyPath cannot tell whether this payout is live" if unsure else state.why
+        why = "Jagrith cannot tell whether this payout is live" if unsure else state.why
         self.sinks.append(Sink(kind, loc, dict(state.levels), state.keys, state.notes,
                                state.certain and not unsure, why, **extra))

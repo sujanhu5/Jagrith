@@ -1,6 +1,6 @@
 {
-  // MoneyPath on Cloudflare's free plan. How to use it: docs/CLOUDFLARE.md
-  "name": "moneypath",
+  // Jagrith on Cloudflare's free plan. How to use it: docs/CLOUDFLARE.md
+  "name": "jagrith",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {

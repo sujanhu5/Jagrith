@@ -138,7 +138,7 @@ def _room(count: int, total: int) -> None:
 
 
 def collect(path: Path) -> tuple[dict[str, bytes], Counter]:
-    """The files MoneyPath reads, and how many files of each language there are. Links are not followed."""
+    """The files Jagrith reads, and how many files of each language there are. Links are not followed."""
     files, languages, total, seen = {}, Counter(), 0, 0
     for here, folders, names in os.walk(path, followlinks=False):
         folders[:] = sorted(d for d in folders if d not in SKIP and not (Path(here) / d).is_symlink())
@@ -219,7 +219,7 @@ class Checks:
 
     def _new(self, name: str, kind: str, files: dict[str, bytes], languages: Counter, source: Path | None = None) -> Check:
         if not files:
-            raise CheckError("There are no Python or setup files in here that MoneyPath can read."
+            raise CheckError("There are no Python or setup files in here that Jagrith can read."
                              + (f" It holds {', '.join(k for k, _ in languages.most_common(3))}." if languages else ""), 422)
         check_id = secrets.token_hex(8)
         root = self.folder / check_id / "project"
@@ -383,7 +383,7 @@ class Checks:
             for door in check.doors:
                 now = after.get(door["id"], {"status": "SAFE", "missing": [], "unconfirmed": [], "why": ""})
                 if door["status"] == "UNSAFE" and now["status"] == "UNKNOWN" and now["why"]:
-                    now = {**now, "why": f"No longer open to strangers for certain, but MoneyPath cannot rule out another way in. {now['why']}"}
+                    now = {**now, "why": f"No longer open to strangers for certain, but Jagrith cannot rule out another way in. {now['why']}"}
                 doors.append({"id": door["id"], "address": door["address"], "before": door["status"], "after": now["status"],
                               "missing": now["missing"], "unconfirmed": now["unconfirmed"], "why": now["why"]})
             words = {d["address"]: {repairs.LABEL[g] for g in (*d["missing"], *d["unconfirmed"])} for d in doors}
@@ -435,7 +435,7 @@ class Checks:
             before = {n: check.originals.get(n) for n in check.files}
             for name in check.files:  # somebody may have unpacked and run our tests first
                 path = self._inside(source, name)
-                if name.endswith((proof.FILE, tool_proof.FILE)) and path.is_file() and proof.MARK.encode() in path.read_bytes():
+                if name.endswith((proof.FILE, tool_proof.FILE)) and path.is_file() and any(m.encode() in path.read_bytes() for m in proof.MARKS):
                     before[name] = path.read_bytes()
             self._same(source, before,
                        "changed since the check, so nothing was written. Load the folder again.")

@@ -10,7 +10,7 @@ from . import guards_file
 FILE = "moneypath_tools.py"
 LIMIT, APPROVAL = "moneypath_amount_limit_tool", "moneypath_approval_tool"
 
-HEAD = '''"""Checks added by MoneyPath in front of the tools that an AI agent can call.
+HEAD = '''"""Checks added by Jagrith in front of the tools that an AI agent can call.
 
 Text that a stranger wrote can talk an AI into almost anything, so these checks do not depend on the AI.
 {settings}"""
@@ -143,7 +143,7 @@ def names(approval: bool, is_async: bool) -> str:
 def write(approvals: set[bool], limits: dict[str, tuple[str, bool]], largest: int) -> str:
     """approvals: which kinds are needed, True for async tools. limits: {name: (argument with the amount, is it async)}"""
     settings = ('''
-Connect the approval desk in MoneyPath, which gives you these values. Until then every payment is refused:
+Connect the approval desk in Jagrith, which gives you these values. Until then every payment is refused:
   MONEYPATH_DESK=127.0.0.1:8787, MONEYPATH_DESK_APP=..., MONEYPATH_APPROVAL_KEY=...
 ''' if approvals else "")
     out = HEAD.format(settings=settings)

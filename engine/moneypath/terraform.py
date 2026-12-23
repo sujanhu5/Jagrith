@@ -59,7 +59,7 @@ class _Parser:
         while position < len(text):
             match = _TOKEN.match(text, position)
             if not match:
-                raise ToolError(f"{file}:{line} uses Terraform syntax MoneyPath cannot read")
+                raise ToolError(f"{file}:{line} uses Terraform syntax Jagrith cannot read")
             kind = match.lastgroup if match.lastgroup != "tag" else "heredoc"
             if kind != "space":
                 self.tokens.append((kind, match[0], line))
@@ -290,7 +290,7 @@ def load(project: Project) -> tuple[dict[str, Service], set[tuple[str, Loc]], se
                 continue
             target = group_of(values.resolve(block.get("security_group_id")))
             if target is None or target not in rules:
-                issues.add(("This firewall rule points at a group MoneyPath cannot find", block.loc))
+                issues.add(("This firewall rule points at a group Jagrith cannot find", block.loc))
                 continue
             rules[target] += sources(
                 block, ("cidr_blocks", "ipv6_cidr_blocks", "cidr_ipv4", "cidr_ipv6"),

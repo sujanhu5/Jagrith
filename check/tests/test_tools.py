@@ -147,3 +147,17 @@ def test_the_file_is_always_valid(approvals, limits):
     used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
     names = {(a.asname or a.name).split(".")[0] for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
     assert names <= used and hashlib
+
+
+@pytest.mark.parametrize("name", ["Jagrith", "MoneyPath"])
+def test_files_from_before_the_new_name_are_still_ours(tmp_path, name):
+    """The product was called MoneyPath. A project that was fixed then can be fixed again now."""
+    old = fixed(tmp_path / "a", SERVER).files["moneypath_tools.py"].decode().replace("Jagrith", name)
+    again = fixed(tmp_path / "b", SERVER, **{"moneypath_tools.py": old, "tests/test_moneypath_tools.py": f'"""Proof, written by {name}."""\n'})
+    assert again.fix["result_after"] == "SAFE" and again.proof
+
+
+def test_somebody_elses_file_is_never_overwritten(tmp_path):
+    from moneypath.model import ToolError
+    with pytest.raises(ToolError, match="not written by Jagrith"):
+        fixed(tmp_path, SERVER, **{"moneypath_tools.py": '"""My own file."""\n'})

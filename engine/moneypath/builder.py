@@ -40,7 +40,7 @@ def _services(project: Project) -> tuple[dict[str, Service], set, set[str]]:
             extra.name = name = f"{name} (kubernetes)"
         services[name] = extra
     if not services:
-        raise ToolError("no services were found: MoneyPath needs Docker Compose, Kubernetes or Terraform files")
+        raise ToolError("no services were found: Jagrith needs Docker Compose, Kubernetes or Terraform files")
     return dict(sorted(services.items())), issues | cloud_issues | cluster_issues, info | cluster_info
 
 
@@ -197,12 +197,12 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
                 INTERNET, f"service:{name}", "can reach", exposure.loc, "is open to the internet",
                 certain=exposure.certain, why_uncertain=exposure.why))
 
-    # Services MoneyPath cannot follow: anything they can connect to, they may call.
+    # Services Jagrith cannot follow: anything they can connect to, they may call.
     for name, service in services.items():
         if endpoints[name] or (name in flows and flows[name].has_app):
             continue
-        why = (f"{name} has no FastAPI or Flask endpoints or AI tools that MoneyPath can read" if name in codes
-               else f"{name} has no source code that MoneyPath can read")
+        why = (f"{name} has no FastAPI or Flask endpoints or AI tools that Jagrith can read" if name in codes
+               else f"{name} has no source code that Jagrith can read")
         for payout, (level, _) in sorted(live.get(name, {}).items()):
             if level:
                 node = Node(f"action:{name}.{payout}", "action", f"{payout} (money leaves)")
@@ -231,10 +231,10 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
 
     if seen_payouts and not any(graph.nodes[e.dst].kind == "action" for e in graph.edges) \
             and not any(flow.follow(e) for flow in flows.values() for e in flow.unserved):
-        # Nothing at all leads to the money. A gap in what MoneyPath can read is likelier than a safe system.
+        # Nothing at all leads to the money. A gap in what Jagrith can read is likelier than a safe system.
         for payout in policy.payouts:
             graph.issues.add((f"No web address was found that leads to {payout.function}, and no AI tool, "
-                              f"so MoneyPath may not understand how this code is put together", payout.loc))
+                              f"so Jagrith may not understand how this code is put together", payout.loc))
     _credentials(graph, services, needed)
     return graph.finish()
 

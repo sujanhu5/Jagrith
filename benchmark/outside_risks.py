@@ -3,7 +3,7 @@
     python benchmark/outside_risks.py --save first_outside_risks_run.json
 
 Same rules as outside.py: the code is only read, the expected answers stay in external/,
-and only neutral names and counts are published. No setup is given to MoneyPath.
+and only neutral names and counts are published. No setup is given to Jagrith.
 """
 from __future__ import annotations
 

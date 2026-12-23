@@ -29,7 +29,7 @@ Each entry: what was chosen, and why.
 25. **Case R009 was left as a miss** rather than tuned away.
 26. **Outside projects are kept out of Git and unnamed.** Some have no licence, and publishing weak spots in strangers' code would be unfair. Only counts are saved.
 27. **A second, unseen set was run after the fixes.** Scoring 26 of 26 on the six projects used for fixing proves little.
-28. **No route to any payout is UNKNOWN, not SAFE.** It usually means MoneyPath did not understand how the code is put together. A payout on a router that is never included stays SAFE.
+28. **No route to any payout is UNKNOWN, not SAFE.** It usually means Jagrith did not understand how the code is put together. A payout on a router that is never included stays SAFE.
 29. **A guard on an object known only by its declared class is unconfirmed**, because another class could be handed in. The same goes for a named guard inside the payout function, since money may move before it.
 30. **One unreadable Terraform file no longer stops the scan.** The rest is checked, and the answer can no longer be SAFE.
 31. **The wrong login from the second set was left as a miss**, so that the first result stays meaningful.
@@ -45,14 +45,14 @@ Each entry: what was chosen, and why.
 41. **It marks lines instead of commenting by default.** Marks need read access only. A comment needs write access, so it is a choice.
 42. **The Action works from an empty folder with Python in isolated mode.** Otherwise a file such as `yaml.py` in a pull request could be imported and run.
 43. **A pull request is compared with the point where its work started**, so newer work on the main branch is not blamed on it.
-44. **A change that MoneyPath can no longer read is blocked.** If it finds nothing it can read before or after, it says "not checked", never "safe".
+44. **A change that Jagrith can no longer read is blocked.** If it finds nothing it can read before or after, it says "not checked", never "safe".
 45. **Two engine changes came from a large real project.** A helper that returns a call to itself no longer sends the engine round for ever, and answers about the same helper with the same inputs are remembered. The full reports of all 124 benchmark cases and 12 projects were compared before and after the second change, and are identical.
 46. **The approval desk joins the brake, the permits and the fixes.** They were three separate demos. The rules decide what is unusual, people decide those, and the signed answer is checked by the file that a fix adds.
 47. **Ordinary payments are signed without a person, if the app is set to "unusual".** A person for every payment would make people click yes without reading.
 48. **The calling app changes nothing.** A waiting payment is refused with a number, and the same request works after approval. The yes is handed out once.
 49. **The desk uses a shared key for each app (HMAC), not a key pair.** It needs no extra package in somebody's project, and the engine can prove the check. The cost: whoever holds the app's key could sign for that app. The permit library shows the stronger way.
 50. **The very same payment within ten minutes waits for a person**, because it may be a double click. Found by running a repaired app.
-51. **Proof tests are written for people to run. MoneyPath does not run them on somebody's code.** That promise is worth more than a result shown one click sooner.
+51. **Proof tests are written for people to run. Jagrith does not run them on somebody's code.** That promise is worth more than a result shown one click sooner.
 52. **Every proof test sends an attack and a proper request.** Without the second, a crash would look like protection.
 53. **The recorder replaces the code inside the payout function, not the function.** It works for methods, handlers and renamed imports, and does not depend on FastAPI's internals, which changed in recent versions.
 54. **Settings that could lead to a real system are always replaced in the tests. Others keep the project's own values**, so that a proper request can get through.
@@ -76,12 +76,13 @@ Each entry: what was chosen, and why.
 72. **The example page has no real AI.** A few lines obey the ticket. That is honest, repeatable, free, and needs no key. Replaced by 76.
 73. **"customer" is not read as the person who gets the money.** It could be the one who pays. The desk asks a person instead of guessing.
 74. **A payout function that seems to hold large payments back is "not proven", not "missing".** Three careful outside projects were told that they had no checks. Such a hint can turn "no" into "not proven" and never into "yes".
-75. **Careful projects that MoneyPath cannot prove count as wrong answers in the results**, although UNKNOWN is the honest answer. Otherwise the number would look better than the tool is.
+75. **Careful projects that Jagrith cannot prove count as wrong answers in the results**, although UNKNOWN is the honest answer. Otherwise the number would look better than the tool is.
 76. **The agent page has a working agent.** It thinks, uses a tool, reads the answer and goes on. A real AI model decides if there is one, and else a practice agent made of rules, which the page never calls an AI.
-77. **The shop, its fake money and its checks live in the page.** Nobody can harm anybody but their own copy, nothing has to be stored, and it costs nothing. Real checks belong on a server, in front of the real tool, which is where MoneyPath's fix puts them.
+77. **The shop, its fake money and its checks live in the page.** Nobody can harm anybody but their own copy, nothing has to be stored, and it costs nothing. Real checks belong on a server, in front of the real tool, which is where Jagrith's fix puts them.
 78. **Hosted, Python runs in the visitor's browser.** Cloudflare's free plan allows 10 ms of work for each request, and a scan needs more. This way code is not sent anywhere either.
 79. **The worker brings its own instructions and tools to the model, and takes only messages from the page.** Otherwise strangers could use the free AI of this account for anything.
 80. **Pyodide stays on 0.29.** In 314.0.8 its cryptography package crashes, and scrypt, which protects the PINs, is missing.
 81. **A new look: one mint to lavender wash, glass cards, a violet accent and drop-down menus.** The mood follows a site that the owner likes. Its logo, pictures, words and fonts were not used.
 82. **Glass gives way when somebody asks for less transparency or motion**, and text on it is checked for contrast.
 83. **The link box on the home page hands its link over inside the page, not in the address.** Otherwise a link from somewhere else could start a download.
+84. **The product is now called Jagrith. It was MoneyPath.** Only what people read has changed. The commands, packages, `moneypath.yaml`, the generated files and the `MONEYPATH_` settings keep their names, because projects that were already fixed depend on them.

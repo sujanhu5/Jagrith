@@ -11,7 +11,7 @@ import { RISK } from "../lib/risks";
 import type { Candidate, CodeCheck, Door, Guard, Loc, Report } from "../lib/types";
 
 const CHECKS: [Guard, string, string][] = [
-  ["authentication", "Login", "Uses the project's own login if MoneyPath can prove it works. Services that only your other services call are taken off the public internet instead."],
+  ["authentication", "Login", "Uses the project's own login if Jagrith can prove it works. Services that only your other services call are taken off the public internet instead."],
   ["amount_limit", "Amount limit", "Refuses amounts above the limit you set."],
   ["approval", "Signed approval", "Every payment needs a signed yes. With the approval desk, ordinary ones get it at once and unusual ones wait for a person."],
 ];
@@ -134,7 +134,7 @@ function Deeper({ check }: { check: CodeCheck }) {
         <div className="min-w-0">
           <p className="max-w-[70ch]">{risk.text}</p><p className="mt-2 max-w-[70ch]"><strong>What to do:</strong> {risk.advice}</p>
           <div className="mt-4"><CodeView check={check.id} at={risk} /></div>
-          <p className="mt-3 text-quiet">MoneyPath does not fix these by itself, because only you know who may use which account.</p>
+          <p className="mt-3 text-quiet">Jagrith does not fix these by itself, because only you know who may use which account.</p>
         </div></div>}
     </section>
   );
@@ -162,7 +162,7 @@ function Choices({ check, busy, onScan }: { check: CodeCheck; busy: string; onSc
   const add = (e: FormEvent) => { e.preventDefault(); const n = name.trim().replace(/\(\)$/, ""); if (/^[^\W\d]\w*(\.[^\W\d]\w*)?$/u.test(n) && !payouts.includes(n)) setPayouts([...payouts, n]); setName(""); };
   return (
     <details className="mt-14 border-y border-ink" open={check.found.problem === "no_payout"}>
-      <summary className="heading flex min-h-14 items-center text-xl">What MoneyPath looked for: {payouts.length} money {payouts.length === 1 ? "function" : "functions"}, {Object.keys(guards).length} {Object.keys(guards).length === 1 ? "check" : "checks"}. Change this</summary>
+      <summary className="heading flex min-h-14 items-center text-xl">What Jagrith looked for: {payouts.length} money {payouts.length === 1 ? "function" : "functions"}, {Object.keys(guards).length} {Object.keys(guards).length === 1 ? "check" : "checks"}. Change this</summary>
       <div className="grid gap-10 pt-4 pb-8 lg:grid-cols-2">
         <fieldset><legend className="heading text-xl">Functions that move money</legend>
           <p className="mb-3 text-quiet">These are guesses from names and code. You know this project better.</p>
@@ -204,7 +204,7 @@ function Fixes({ check, busy, onFix, onAct }: { check: CodeCheck; busy: string; 
   return (
     <section className="mt-16 glass p-5 md:p-8">
       <h2 className="display text-4xl">Fix the code</h2>
-      <p className="mt-3 max-w-[65ch]">MoneyPath adds checks in front of these addresses, in its own copy, and scans again. The functions themselves are not edited. Your files stay as they are until you say so.</p>
+      <p className="mt-3 max-w-[65ch]">Jagrith adds checks in front of these addresses, in its own copy, and scans again. The functions themselves are not edited. Your files stay as they are until you say so.</p>
       <div className="mt-8 grid gap-10 lg:grid-cols-2">
         <fieldset disabled={check.applied}><legend className="heading text-xl">What to add</legend>
           {CHECKS.map(([id, title, text]) => (
@@ -254,7 +254,7 @@ function Fixes({ check, busy, onFix, onAct }: { check: CodeCheck; busy: string; 
             {check.can_apply && !check.applied && sure && (
               <div role="group" aria-label="Confirm" className="mt-5 border-4 border-ink bg-white p-5">
                 <p className="heading text-xl">Change {fix.files.length} files in {check.name}?</p>
-                <p className="mt-2 max-w-[60ch]">The old versions are kept, and you can undo this here until MoneyPath is closed. Run your own tests afterwards, because MoneyPath never runs your code.</p>
+                <p className="mt-2 max-w-[60ch]">The old versions are kept, and you can undo this here until Jagrith is closed. Run your own tests afterwards, because Jagrith never runs your code.</p>
                 <div className="mt-4 flex flex-wrap gap-3"><Button look="gold" className="hover:bg-ink hover:text-white" disabled={!!busy} onClick={() => { setSure(false); onAct("apply"); }}>Yes, change my files</Button><Button look="line" onClick={() => setSure(false)}>No</Button></div>
               </div>)}
             {check.applied && <div className="mt-5 flex flex-wrap items-center gap-4 border-4 border-go bg-white p-5"><p className="mr-auto"><span className="heading block text-xl">Written into your folder</span>Next: <Link to="/approvals" className="underline">connect this app to the approval desk</Link>, so that payments can go through.</p><Button look="line" disabled={!!busy} onClick={() => onAct("undo")}>{busy || "Undo"}</Button></div>}
@@ -271,7 +271,7 @@ function Proof({ check }: { check: CodeCheck }) {
     <section className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 glass p-5 md:p-7 lg:grid-cols-[1fr_1.2fr]">
       <div>
         <h2 className="display text-4xl">Do not take our word for it</h2>
-        <p className="mt-4 max-w-[55ch]">MoneyPath wrote <strong className="nums">{tests} {tests === 1 ? "test" : "tests"}</strong> that attack these addresses. MoneyPath never runs your code, so you run them. They fail now, and pass once the holes are closed.</p>
+        <p className="mt-4 max-w-[55ch]">Jagrith wrote <strong className="nums">{tests} {tests === 1 ? "test" : "tests"}</strong> that attack these addresses. Jagrith never runs your code, so you run them. They fail now, and pass once the holes are closed.</p>
         <p className="mt-3 max-w-[55ch]">No money can move: the functions that pay are replaced first, and connections to other computers are refused. Still, use a copy or a development computer.</p>
         <div className="mt-5"><a className={buttonLook("ink")} href={`/api/check/${check.id}/proof.zip`} download>Download the tests</a></div>
       </div>
@@ -291,7 +291,7 @@ function NoAnswer({ check, children }: { check: CodeCheck; children?: ReactNode 
   const seen = [...frameworks, ...Object.entries(languages).map(([k, n]) => `${k} (${n} files)`)].join(", ");
   return (
     <div className="mt-8 callout">
-      <h2 className="heading text-2xl">{problem === "no_payout" ? "No function that moves money was found" : "MoneyPath cannot judge this project yet"}</h2>
+      <h2 className="heading text-2xl">{problem === "no_payout" ? "No function that moves money was found" : "Jagrith cannot judge this project yet"}</h2>
       <p className="mt-2 max-w-[65ch]">{problem === "no_payout" ? "That does not mean it is safe. If you know which function pays, add its name below and scan."
         : "It reads Python projects built with FastAPI or Flask, and Python tools for AI agents. This is not a SAFE result: nothing was checked."}</p>
       {seen && <p className="mt-2 text-quiet">Found: {seen}.</p>}
@@ -335,7 +335,7 @@ export function CheckCode() {
   const { report } = check ?? {};
   return (
     <>
-      <PageHead title="Check your own code."><p>Give MoneyPath a real project. It finds the functions that move money, shows every public address that reaches them, and writes the missing checks. Your code is only read, never run, and it stays {HOSTED ? "in your browser" : "on this computer"}.</p>
+      <PageHead title="Check your own code."><p>Give Jagrith a real project. It finds the functions that move money, shows every public address that reaches them, and writes the missing checks. Your code is only read, never run, and it stays {HOSTED ? "in your browser" : "on this computer"}.</p>
         <div role="group" aria-label="What to check" className="mt-7 flex flex-wrap justify-center gap-2">
           {([[false, "A whole project"], [true, "A pull request"]] as const).map(([id, name]) => (
             <button key={name} type="button" aria-pressed={id === change} onClick={() => setParams(id ? { what: "change" } : {}, { replace: true })}
@@ -363,7 +363,7 @@ export function CheckCode() {
             {report && <Doors key={`d${round}`} check={check} report={report} />}
             {report && <Deeper key={`r${round}`} check={check} />}
             {report && report.issues.length > 0 && (
-              <details className="mt-10 border-y border-line"><summary className="flex min-h-12 items-center font-semibold">Parts MoneyPath could not read ({report.issues.length})</summary>
+              <details className="mt-10 border-y border-line"><summary className="flex min-h-12 items-center font-semibold">Parts Jagrith could not read ({report.issues.length})</summary>
                 <ul className="pb-4">{report.issues.map((i) => <li key={i.message + i.file + i.line} className="border-t border-line py-2">{i.message} <span className="code text-quiet">{i.file}:{i.line}</span></li>)}</ul></details>)}
             {report && <Proof check={check} />}
             {check.found.problem !== "no_app" && <Choices key={`c${round}`} check={check} busy={busy} onScan={(c) => work("Scanning…", () => call(at("scan"), c), true)} />}

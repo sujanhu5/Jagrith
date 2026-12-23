@@ -25,7 +25,7 @@ describe("home", () => {
     expect(await screen.findByText(/Unsafe changes caught, of/i)).toBeVisible();
     const { caught, unsafe_cases } = results.round2_first_run!.engine;
     expect(screen.getByRole("heading", { name: `Unsafe changes caught, of ${unsafe_cases}` })).toBeVisible();
-    expect(screen.getByText("MoneyPath", { selector: "dt" }).nextSibling).toHaveTextContent(String(caught));
+    expect(screen.getByText("Jagrith", { selector: "dt" }).nextSibling).toHaveTextContent(String(caught));
   });
   it("shows the finished picture when motion is reduced, and lets people step", async () => {
     api({ "/api/demo?system=compose": demo, "/api/demo/scan": scan, "/api/results": results });

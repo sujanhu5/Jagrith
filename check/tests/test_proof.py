@@ -1,4 +1,4 @@
-"""The tests that MoneyPath writes, run for real on our own toy projects, before and after a fix."""
+"""The tests that Jagrith writes, run for real on our own toy projects, before and after a fix."""
 import re
 import subprocess
 import sys

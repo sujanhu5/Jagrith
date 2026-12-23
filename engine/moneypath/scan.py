@@ -1,4 +1,4 @@
-"""The two questions MoneyPath answers: is this project safe, and what did a change do?"""
+"""The two questions Jagrith answers: is this project safe, and what did a change do?"""
 from __future__ import annotations
 
 import difflib

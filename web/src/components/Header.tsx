@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { buttonLook } from "./ui";
 
-export const REPO = "https://github.com/sujanhu5/Moneypath";
+export const REPO = "https://github.com/sujanhu5/Jagrith";
 interface Item { to: string; name: string; text: string }
 export const MENUS: { name: string; items: Item[]; note: Item }[] = [
   { name: "Product", items: [
@@ -68,7 +68,7 @@ export function Header() {
       onKeyDown={(e) => { if (e.key === "Escape") { const back = box.current?.querySelector<HTMLElement>('[aria-expanded="true"]'); close(); back?.focus(); } }}
       onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) close(); }}>
       <div className="glass relative mx-auto flex max-w-[80rem] flex-wrap items-center gap-x-4 rounded-[1.6rem] px-4 py-2 lg:px-5">
-        <Link to="/" className="heading flex min-h-11 items-center gap-2.5 text-xl"><Mark />MoneyPath</Link>
+        <Link to="/" className="heading flex min-h-11 items-center gap-2.5 text-xl"><Mark />Jagrith</Link>
         <button type="button" className="ml-auto min-h-11 rounded-full px-4 font-semibold hover:bg-white lg:hidden" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>{menu ? "Close" : "Menu"}</button>
         <nav id="menu" aria-label="Main" className={`${menu ? "block" : "hidden"} max-h-[calc(100dvh-6rem)] w-full overflow-y-auto pb-3 lg:ml-6 lg:block lg:w-auto lg:flex-1 lg:overflow-visible lg:pb-0`}>
           <ul className="flex flex-col lg:flex-row lg:gap-1">
@@ -101,13 +101,13 @@ export function Footer({ hosted }: { hosted: boolean }) {
     <footer className="on-ink px-3 pt-24 pb-3 md:px-5 md:pb-5">
       <div className="stage mx-auto max-w-[84rem] p-7 md:p-12">
         <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
-          <div><p className="heading flex items-center gap-2.5 text-2xl"><Mark />MoneyPath</p><p className="mt-4 max-w-[30ch] text-mist">Finds the ways money can leave your system without a yes.</p></div>
+          <div><p className="heading flex items-center gap-2.5 text-2xl"><Mark />Jagrith</p><p className="mt-4 max-w-[30ch] text-mist">Finds the ways money can leave your system without a yes.</p></div>
           {MENUS.map((m) => (
             <nav key={m.name} aria-label={`${m.name}, at the end of the page`}><h2 className="font-semibold">{m.name}</h2>
               <ul className="mt-2">{m.items.map((i) => <li key={i.name}><Go to={i.to} className="inline-flex min-h-9 items-center text-mist underline-offset-4 hover:text-mint hover:underline">{i.name}</Go></li>)}</ul></nav>))}
         </div>
         <div className="mt-10 grid gap-3 border-t border-white/15 pt-6 text-[0.95rem] text-mist md:grid-cols-2">
-          <p className="max-w-[60ch]">{hosted ? "MoneyPath runs inside your browser. Code that you check is not sent anywhere." : "MoneyPath runs on your own computer."} PayNest, MiniPay, CloudPay and Banyan Goods are fictional, and no real money moves.</p>
+          <p className="max-w-[60ch]">{hosted ? "Jagrith runs inside your browser. Code that you check is not sent anywhere." : "Jagrith runs on your own computer."} PayNest, MiniPay, CloudPay and Banyan Goods are fictional, and no real money moves.</p>
           <p className="md:text-right">Independent work. Not connected to or endorsed by any payment company.</p>
         </div>
       </div>

@@ -18,7 +18,7 @@ const ROWS: [string, (m: Measure) => string][] = [
 function Table({ part }: { part: Part }) {
   return (
     <div className="glass overflow-x-auto px-5 py-2 md:px-7"><table className="nums w-full border-collapse text-left">
-      <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Measure</th><th className="heading py-3 pr-4 sm:text-lg">MoneyPath</th><th className="py-3 font-semibold">Simple checker</th></tr></thead>
+      <thead><tr className="align-bottom"><th className="py-3 font-normal text-quiet">Measure</th><th className="heading py-3 pr-4 sm:text-lg">Jagrith</th><th className="py-3 font-semibold">Simple checker</th></tr></thead>
       <tbody>{ROWS.map(([name, show]) => (
         <tr key={name} className="border-t border-line"><th scope="row" className="py-3 pr-3 font-normal">{name}</th>
           <td className="heading py-3 pr-3 text-lg">{show(part.engine)}</td><td className="py-3">{show(part.baseline)}</td></tr>))}
@@ -63,7 +63,7 @@ function Body({ data }: { data: Data }) {
       </section>
       <section className="mt-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="heading text-3xl">{filter === "wrong" ? `What MoneyPath got wrong (${wrong.length})` : `Cases (${rows.length})`}</h2>
+          <h2 className="heading text-3xl">{filter === "wrong" ? `What Jagrith got wrong (${wrong.length})` : `Cases (${rows.length})`}</h2>
           <label className="flex items-center gap-3">Show
             <select value={filter} onChange={(e) => setFilter(e.target.value)} className="min-h-11 border border-quiet bg-white px-3">
               <option value="wrong">Mistakes only</option><option value="unsafe">Unsafe changes</option><option value="safe">Safe changes</option><option value="all">Everything</option>
@@ -77,7 +77,7 @@ function Body({ data }: { data: Data }) {
               <span className="code text-quiet">{c.id}</span>
               <span>{c.reason}</span>
               <span className="nums text-[0.95rem]">
-                <span className="block">Label: {c.label}. MoneyPath: {c.engine}.</span>
+                <span className="block">Label: {c.label}. Jagrith: {c.engine}.</span>
                 <strong className={c.engine_correct ? "text-go" : "text-stop"}>{c.engine_correct ? "Correct" : c.label === "unsafe" ? "Missed" : "Wrongly blocked"}</strong>
               </span>
             </li>
@@ -87,8 +87,8 @@ function Body({ data }: { data: Data }) {
       <Reveal className="mt-20">
         <h2 className="heading text-3xl">What these numbers cannot tell you</h2>
         <ul className="mt-6 max-w-[72ch]">
-          {["How MoneyPath would do on a real company's code. Every case here is a small, made-up project. The Outside code page tells how it did on projects written by others.",
-            "Whether an approval matches a payout when the values pass through a database or a complex expression. MoneyPath then says the link is not proven.",
+          {["How Jagrith would do on a real company's code. Every case here is a small, made-up project. The Outside code page tells how it did on projects written by others.",
+            "Whether an approval matches a payout when the values pass through a database or a complex expression. Jagrith then says the link is not proven.",
             "Anything about money that leaves through code the policy file does not name.",
             "Anything about secrets, permissions or networks that are set up outside the project files."].map((t) => <li key={t} className="border-t border-line py-4">{t}</li>)}
         </ul>

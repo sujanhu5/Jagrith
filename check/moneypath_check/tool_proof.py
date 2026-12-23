@@ -203,7 +203,7 @@ def write(project: Project, rules: policy.Policy, doors: list[dict]) -> dict[str
     out = {}
     for root, box in boxes.items():
         name = ("" if root == "." else root + "/") + FILE
-        if not box["doors"] or project.exists(name) and proof.MARK not in project.read(name):
+        if not box["doors"] or project.exists(name) and not any(m in project.read(name) for m in proof.MARKS):
             continue
         text = START
         for key, value in (("MARK", proof.MARK), ("SETTINGS", proof.show(proof._settings(box["code"]))), ("LIMIT", str(rules.max_amount)),

@@ -7,9 +7,10 @@ from __future__ import annotations
 import re
 
 FILE = "moneypath_guards.py"
+OURS = ("added by Jagrith", "added by MoneyPath")  # the product had this name before, and fixes from then still count
 LOGIN, LIMIT, APPROVAL = "moneypath_login", "moneypath_amount_limit", "moneypath_approval"
 
-HEAD = '''"""Payment checks added by MoneyPath.
+HEAD = '''"""Payment checks added by Jagrith.
 
 They refuse every payment until these are set in the environment (32 characters or more):
 {settings}
@@ -106,7 +107,7 @@ def _post(url: str, data: bytes, headers: dict) -> dict:
 
 
 def _ask_desk(method: str, address: str, body: bytes) -> str:
-    """Ask the MoneyPath approval desk. Ordinary payments get a signed yes at once, others wait for a person."""
+    """Ask the Jagrith approval desk. Ordinary payments get a signed yes at once, others wait for a person."""
     asked = json.dumps({"service": os.environ.get("MONEYPATH_DESK_APP", ""), "at": int(time.time()), "method": method,
                         "address": address, "body": base64.b64encode(body).decode()}).encode()
     proof = hmac.new(_key("MONEYPATH_APPROVAL_KEY"), b"ask\\n" + asked, hashlib.sha256).hexdigest()
@@ -160,7 +161,7 @@ def write(login: bool, approval: bool, limits: dict[str, tuple[str, str]], large
         settings.append("  MONEYPATH_LOGIN_TOKEN   what callers must send to log in")
     if approval:
         settings.append("  MONEYPATH_APPROVAL_KEY  known only to this service and to the approver")
-    how = ("\nBest: connect it to the approval desk in MoneyPath, which gives you these values. Then nothing else changes:\n"
+    how = ("\nBest: connect it to the approval desk in Jagrith, which gives you these values. Then nothing else changes:\n"
            "  MONEYPATH_DESK=127.0.0.1:8787, MONEYPATH_DESK_APP=..., MONEYPATH_APPROVAL_KEY=...\n"
            "\nWithout the desk, the approver signs one exact request, for ten minutes and one use:\n"
            "  python moneypath_guards.py POST /address body.json\n") if approval else ""
@@ -251,7 +252,7 @@ def moneypath_approval(view):
 def write_flask(login: bool, approval: bool, limits: dict[str, tuple[str, str]], largest: int, session_key: str = "") -> str:
     """The same checks as decorators. session_key: what this project keeps in Flask's session after a login."""
     token = login and not session_key
-    out = write(token, approval, {}, largest) if token or approval else '"""Payment checks added by MoneyPath."""\n'
+    out = write(token, approval, {}, largest) if token or approval else '"""Payment checks added by Jagrith."""\n'
     if token or approval:
         out = out.replace("from fastapi import HTTPException, Request\n", "").replace("from starlette.concurrency import run_in_threadpool\n", "")
         if token:

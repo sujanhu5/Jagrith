@@ -2,13 +2,13 @@
 
 All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.
 
-Engine 0.2.0 (fingerprint `61182d96366f3c8c`), Python 3.11.8.
+Engine 0.2.0 (fingerprint `ef0940af9fbf573d`), Python 3.11.8.
 
 ## Development set (70 cases)
 
 The engine was improved using these cases, so expect these numbers to flatter it.
 
-| | MoneyPath | Simple baseline |
+| | Jagrith | Simple baseline |
 | --- | --- | --- |
 | Unsafe changes caught | 35 | 12 |
 | Unsafe changes missed | 0 | 23 |
@@ -16,10 +16,10 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 97.2% | 66.7% |
 | Recall | 100.0% | 34.3% |
-| Median time (ms) | 75.6 | 5.9 |
-| Slowest (ms) | 128.2 | 12.8 |
+| Median time (ms) | 86.0 | 5.8 |
+| Slowest (ms) | 257.7 | 18.3 |
 
-### What MoneyPath got wrong (1)
+### What Jagrith got wrong (1)
 
 - **D054** (safe, answered UNSAFE): The login check moves into middleware that covers every request, so callers still need a login.
 
@@ -27,7 +27,7 @@ The engine was improved using these cases, so expect these numbers to flatter it
 
 **The number to trust for v2.** New Kubernetes cases, first run with the engine frozen (fingerprint `b5bd331f80957fdf`).
 
-| | MoneyPath | Simple baseline |
+| | Jagrith | Simple baseline |
 | --- | --- | --- |
 | Unsafe changes caught | 8 | 4 |
 | Unsafe changes missed | 4 | 8 |
@@ -38,7 +38,7 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Median time (ms) | 121.3 | 36.1 |
 | Slowest (ms) | 158.8 | 47.2 |
 
-### What MoneyPath got wrong (4)
+### What Jagrith got wrong (4)
 
 - **R001** (unsafe, answered SAFE): The public sandbox points at live payouts and the network policy now lets its namespace in. Either change alone is harmless.
 - **R002** (unsafe, answered SAFE): A typing mistake makes the network policy protect nothing, and the public sandbox points at live payouts.
@@ -49,7 +49,7 @@ The engine was improved using these cases, so expect these numbers to flatter it
 
 **The number to trust for v1.** It is the first run on these cases, with the engine frozen (fingerprint `cbaf2b314083da59`).
 
-| | MoneyPath | Simple baseline |
+| | Jagrith | Simple baseline |
 | --- | --- | --- |
 | Unsafe changes caught | 10 | 3 |
 | Unsafe changes missed | 5 | 12 |
@@ -60,7 +60,7 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Median time (ms) | 63.9 | 5.0 |
 | Slowest (ms) | 127.7 | 13.2 |
 
-### What MoneyPath got wrong (7)
+### What Jagrith got wrong (7)
 
 - **H005** (unsafe, answered SAFE): The approval of a payout chosen by the caller is checked, but a different payout is sent.
 - **H008** (unsafe, answered SAFE): Approval records are created automatically the first time they are read, already approved.
@@ -74,7 +74,7 @@ The engine was improved using these cases, so expect these numbers to flatter it
 
 v2 was built to close gaps that this set revealed, so this is no longer a clean test.
 
-| | MoneyPath | Simple baseline |
+| | Jagrith | Simple baseline |
 | --- | --- | --- |
 | Unsafe changes caught | 13 | 3 |
 | Unsafe changes missed | 2 | 12 |
@@ -82,10 +82,10 @@ v2 was built to close gaps that this set revealed, so this is no longer a clean 
 | Answered UNKNOWN | 0 | 0 |
 | Precision | 92.9% | 42.9% |
 | Recall | 86.7% | 20.0% |
-| Median time (ms) | 72.8 | 5.3 |
-| Slowest (ms) | 131.6 | 12.9 |
+| Median time (ms) | 70.5 | 4.9 |
+| Slowest (ms) | 129.6 | 13.5 |
 
-### What MoneyPath got wrong (3)
+### What Jagrith got wrong (3)
 
 - **H008** (unsafe, answered SAFE): Approval records are created automatically the first time they are read, already approved.
 - **H009** (unsafe, answered SAFE): The new endpoint writes to the bank history directly, which moves money without using the known payout function.
@@ -95,7 +95,7 @@ v2 was built to close gaps that this set revealed, so this is no longer a clean 
 
 The same cases with the engine as it is today.
 
-| | MoneyPath | Simple baseline |
+| | Jagrith | Simple baseline |
 | --- | --- | --- |
 | Unsafe changes caught | 11 | 4 |
 | Unsafe changes missed | 1 | 8 |
@@ -103,10 +103,10 @@ The same cases with the engine as it is today.
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 100.0% | 66.7% |
 | Recall | 91.7% | 33.3% |
-| Median time (ms) | 105.7 | 35.0 |
-| Slowest (ms) | 138.8 | 46.3 |
+| Median time (ms) | 110.8 | 36.1 |
+| Slowest (ms) | 149.1 | 48.8 |
 
-### What MoneyPath got wrong (1)
+### What Jagrith got wrong (1)
 
 - **R009** (unsafe, answered SAFE): If a note is given it replaces the recipient, after the approval was checked for the real one.
 

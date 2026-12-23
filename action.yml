@@ -3,7 +3,7 @@
 # Safety: both versions are read as text and never run. Every command works from an empty folder with
 # Python in isolated mode, so files in the pull request cannot be imported by accident. Values from the
 # event reach the scripts only as environment variables. Reading is enough, unless you ask for a comment.
-name: MoneyPath
+name: Jagrith
 description: Finds pull requests that let money leave without a login, an amount limit or approval.
 branding: { icon: shield, color: yellow }
 
@@ -33,7 +33,7 @@ runs:
         EVENT: ${{ github.event_name }}
       run: |
         if [ "$EVENT" != "pull_request" ]; then
-          echo "::error::MoneyPath runs on pull_request events only"
+          echo "::error::Jagrith runs on pull_request events only"
           exit 2
         fi
     - name: Get the version before the change
@@ -50,7 +50,7 @@ runs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
         python-version: "3.13"
-    - name: Install MoneyPath
+    - name: Install Jagrith
       shell: bash
       working-directory: ${{ runner.temp }}
       env:
@@ -73,7 +73,7 @@ runs:
         code=$?
         if [ "$code" -ge 2 ] || [ ! -s moneypath.md ]; then
           code=2
-          { echo "<!-- moneypath-review -->"; echo "## MoneyPath could not run, so the check fails"; echo; sed 's/^/    /' moneypath-error.txt; } > moneypath.md
+          { echo "<!-- moneypath-review -->"; echo "## Jagrith could not run, so the check fails"; echo; sed 's/^/    /' moneypath-error.txt; } > moneypath.md
         fi
         cat moneypath.md >> "$GITHUB_STEP_SUMMARY"
         echo "code=$code" >> "$GITHUB_OUTPUT"

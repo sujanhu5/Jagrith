@@ -1,4 +1,4 @@
-"""Tries MoneyPath on projects written by other people.
+"""Tries Jagrith on projects written by other people.
 
     python benchmark/outside.py --save first_outside_run.json
 
@@ -31,7 +31,7 @@ SETS = {"first": "expected.json", "second": "expected_second.json", "flask": "ex
 
 
 def doors_found(report: dict) -> dict[str, str]:
-    """{door: how MoneyPath reads its login}. A door is the first address on a route."""
+    """{door: how Jagrith reads its login}. A door is the first address on a route."""
     found: dict[str, str] = {}
     rank = {"yes": 0, "unsure": 1, "no": 2}
     for route in [*report["routes"], *report["protected_routes"]]:

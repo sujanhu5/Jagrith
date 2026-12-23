@@ -1,4 +1,4 @@
-/** MoneyPath on Cloudflare. The website is served as files. This worker only asks the AI model and passes on public GitHub projects. */
+/** Jagrith on Cloudflare. The website is served as files. This worker only asks the AI model and passes on public GitHub projects. */
 import { SYSTEM, TOOLS } from "../web/src/agent/prompt";
 import { answer, conversation, Refused } from "./chat.js";
 
@@ -7,7 +7,7 @@ const MAX_BODY = 40_000;
 
 async function chat(request, env) {
   // Only this website may ask, so that nobody else uses up the free AI of this account.
-  if (request.headers.get("X-MoneyPath") !== "1" || request.headers.get("Origin") !== new URL(request.url).origin) throw new Refused(403, "Only the MoneyPath page may ask this.");
+  if (request.headers.get("X-MoneyPath") !== "1" || request.headers.get("Origin") !== new URL(request.url).origin) throw new Refused(403, "Only the Jagrith page may ask this.");
   if (Number(request.headers.get("Content-Length") ?? MAX_BODY + 1) > MAX_BODY) throw new Refused(413, "This chat is too long. Start again.");
   const visitor = request.headers.get("CF-Connecting-IP") ?? "unknown";
   if (env.VISITORS && !(await env.VISITORS.limit({ key: visitor })).success) throw new Refused(429, "That was fast. The real AI needs a minute.");
@@ -27,7 +27,7 @@ const MAX_ZIP = 20_000_000;
 
 /** The ZIP of one public project, passed through without being kept. Other addresses cannot be asked for. */
 async function github(request, env) {
-  if (request.headers.get("X-MoneyPath") !== "1" || !["same-origin", null].includes(request.headers.get("Sec-Fetch-Site"))) throw new Refused(403, "Only the MoneyPath page may ask this.");
+  if (request.headers.get("X-MoneyPath") !== "1" || !["same-origin", null].includes(request.headers.get("Sec-Fetch-Site"))) throw new Refused(403, "Only the Jagrith page may ask this.");
   const match = PROJECT.exec(new URL(request.url).searchParams.get("link")?.trim() ?? "");
   if (!match || /^\.{1,2}$/.test(match[2])) throw new Refused(422, "Give the link of a public project, such as https://github.com/owner/project");
   if (env.VISITORS && !(await env.VISITORS.limit({ key: `zip ${request.headers.get("CF-Connecting-IP")}` })).success) throw new Refused(429, "That was fast. Wait a minute and try again.");

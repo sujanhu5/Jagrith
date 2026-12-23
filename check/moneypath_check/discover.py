@@ -220,7 +220,7 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
             reads = bool(re.match(r"_*(get|list|show|read|fetch|find|count)_", name))
             strong = bool(provider) or change == "out" or change == "some" and not reads
             passes_on = "" if strong or not reasons else _forwards(tree, func, services)
-            if passes_on:  # MoneyPath follows the call, and finds the payout where it really happens
+            if passes_on:  # Jagrith follows the call, and finds the payout where it really happens
                 add(name, file, func, [*reasons, f"It only passes the request on to {passes_on}."], False, False)
                 continue
             if not reasons:
@@ -391,7 +391,7 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
             else:
                 kept[file] = (file, root)
         lonely = list(kept.values())
-        lines, names = ["# Added by MoneyPath to its own copy: an app with no setup file is assumed to be public.", "services:"], set()
+        lines, names = ["# Added by Jagrith to its own copy: an app with no setup file is assumed to be public.", "services:"], set()
         for file, root in lonely:
             path = PurePosixPath(file)
             base = re.sub(r"[^a-z0-9]+", "-", (path.parent.name if path.parent.name not in ("", "app", "src") else
@@ -402,7 +402,7 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
             names.add(name)
             lines += [f"  {name}:", f"    build: ./{root}" if root != "." else "    build: ."]
             if file in inside:
-                found.notes.append(f"{file} gives tools to an AI agent. MoneyPath assumes that this AI also reads text written by strangers, such as emails or tickets.")
+                found.notes.append(f"{file} gives tools to an AI agent. Jagrith assumes that this AI also reads text written by strangers, such as emails or tickets.")
                 continue
             lines += ["    ports:", '      - "8000:8000"']
             found.notes.append(f"No setup file says how {file} is run, so it is treated as open to the internet.")

@@ -41,7 +41,7 @@ def _text(value: object) -> str:
 
 def load(project: Project) -> Policy:
     if not project.exists(FILE):
-        raise ToolError(f"{FILE} was not found, so MoneyPath does not know where money leaves")
+        raise ToolError(f"{FILE} was not found, so Jagrith does not know where money leaves")
     data = yamlload.load(project.read(FILE), FILE)
     unknown = sorted(str(k) for k in set(data) - KNOWN_KEYS)
     if unknown:

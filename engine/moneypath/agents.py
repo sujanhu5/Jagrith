@@ -119,13 +119,13 @@ def find(code: Code) -> tuple[list[Tool], set[tuple[str, Loc]]]:
                 holder = node.func if isinstance(node.func, ast.Call) else ast.Call(node.func, [], node.keywords)
                 tools.append(Tool(_named(holder, found.node.name, scope), found, Loc(module.file, node.lineno), list(found.node.decorator_list), []))
             else:
-                issues.add(("MoneyPath cannot tell which function this AI tool runs", Loc(module.file, node.lineno)))
+                issues.add(("Jagrith cannot tell which function this AI tool runs", Loc(module.file, node.lineno)))
     if not tools and not issues:
         for module in code.modules.values():
             for node in module.nodes:
                 if isinstance(node, ast.Call) and isinstance(kind := Scope(code, module).eval(node.func), External) \
                         and kind.name.rsplit(".", 1)[-1] in SERVERS and "mcp" in kind.name:
-                    issues.add(("This server is made for AI agents, and MoneyPath cannot see which tools it offers", Loc(module.file, node.lineno)))
+                    issues.add(("This server is made for AI agents, and Jagrith cannot see which tools it offers", Loc(module.file, node.lineno)))
     return tools, issues
 
 

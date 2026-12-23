@@ -1,4 +1,4 @@
-name: I tried MoneyPath on my project
+name: I tried Jagrith on my project
 description: Tell us what it got right and wrong. Mistakes are the most useful part.
 title: "Feedback: "
 body:
@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         **Everybody can read this.** Do not write code, the project's name, the address of a live system, or details of a hole that is still open.
-        The steps are in [docs/TRY_IT.md](https://github.com/sujanhu5/Moneypath/blob/main/docs/TRY_IT.md).
+        The steps are in [docs/TRY_IT.md](https://github.com/sujanhu5/Jagrith/blob/main/docs/TRY_IT.md).
   - type: dropdown
     id: framework
     attributes:
@@ -34,7 +34,7 @@ body:
   - type: input
     id: found
     attributes:
-      label: How many of those did MoneyPath find?
+      label: How many of those did Jagrith find?
     validations:
       required: true
   - type: input

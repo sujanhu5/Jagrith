@@ -327,7 +327,7 @@ class GuardReader:
                 if word in BAD_STATES:
                     return Verdict(NO, f'it accepts the state "{fixed}"', loc)
                 if word not in GOOD_STATES:
-                    return Verdict(MAYBE, "MoneyPath cannot tell that this value means approved", loc)
+                    return Verdict(MAYBE, "Jagrith cannot tell that this value means approved", loc)
             if verdict.level == YES:
                 verdict.keys = self._keys(sides, frame)
             return verdict

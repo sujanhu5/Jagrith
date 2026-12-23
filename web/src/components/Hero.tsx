@@ -34,7 +34,7 @@ export function Hero({ change, scan, approved }: { change: Change; scan: ScanRep
     { name: "Step 1", text: route.steps[1]!.text },
     { name: "Step 2", text: route.steps[3]!.text },
     { name: "Step 3", text: `${route.steps[4]!.text} ${route.summary}` },
-    { name: "Blocked", text: `MoneyPath blocks the change. ${scan.fix?.verified ? "It tried this fix on a copy and scanned again: " : "Suggested fix: "}${scan.fix?.description ?? route.advice}` },
+    { name: "Blocked", text: `Jagrith blocks the change. ${scan.fix?.verified ? "It tried this fix on a copy and scanned again: " : "Suggested fix: "}${scan.fix?.description ?? route.advice}` },
   ], [approved, change, entry, route, scan]);
 
   const last = phases.length - 1;

@@ -4,17 +4,17 @@ Simple explanations of every main part, then 20 likely questions.
 
 ## The parts
 
-**The idea.** Think of a train map. The internet is the first station and "money leaves" is the last. A ticket needs three stamps: login, amount limit, approval. MoneyPath looks for any line that reaches the last station with a stamp missing.
+**The idea.** Think of a train map. The internet is the first station and "money leaves" is the last. A ticket needs three stamps: login, amount limit, approval. Jagrith looks for any line that reaches the last station with a stamp missing.
 
 **PayNest.** A pretend payments company with a gateway, dashboard, test server, payout service, approval service and ledger. The safe and unsafe versions differ by one setting. A script starts it on your computer and tries the attack with fake money.
 
-**Reading files.** Docker Compose and Terraform say which services exist, who can talk to whom, and what settings they get. Python's `ast` module turns code into a tree, so MoneyPath can study it without running it.
+**Reading files.** Docker Compose and Terraform say which services exist, who can talk to whom, and what settings they get. Python's `ast` module turns code into a tree, so Jagrith can study it without running it.
 
 **The graph.** Dots and arrows. Dots are the internet, services, keys, endpoints and payouts. Arrows mean "can reach" or "can use", and each remembers its file and line.
 
-**Checking guards.** The policy file says "this function checks approval". MoneyPath does not believe it. It reads the function and asks: can it say no, every time, for the right reason?
+**Checking guards.** The policy file says "this function checks approval". Jagrith does not believe it. It reads the function and asks: can it say no, every time, for the right reason?
 
-**Approval binding.** A check can say yes about the wrong thing. MoneyPath gives each value a name such as "the recipient in the request", then sees if the approved name and the paid name are the same.
+**Approval binding.** A check can say yes about the wrong thing. Jagrith gives each value a name such as "the recipient in the request", then sees if the approved name and the paid name are the same.
 
 **Permits.** A signed yes for one exact payout, like a cheque with the name and amount filled in. Change anything and the signature no longer fits.
 
@@ -36,7 +36,7 @@ Simple explanations of every main part, then 20 likely questions.
 
 ## The three questions people will ask about version 2
 
-**What is really new here?** Most tools ask "is there a check?". MoneyPath also asks "was the check about the payment that is sent?", and it joins changes that are only dangerous together.
+**What is really new here?** Most tools ask "is there a check?". Jagrith also asks "was the check about the payment that is sent?", and it joins changes that are only dangerous together.
 
 **Why sign approvals?** A row in a database that says "approved" can be reused or edited by anyone who reaches it. A signature covers the exact payout, and the payout service cannot make one, because it has only public keys.
 
@@ -46,15 +46,15 @@ Simple explanations of every main part, then 20 likely questions.
 
 **What was hard about Flask?** FastAPI checks raise an error, and Flask checks answer "401" from inside a decorator. I rewrite a decorator, only for reading, into a plain function that raises when it refuses. Then the same rules judge both. It also finds a login written above the route, which looks right and never runs.
 
-**How do you know a hole is real, and that the fix works?** MoneyPath writes a test for each one. It sends the attack and then an honest request. Before the fix the attack reaches the payout function, so the test fails. After the fix only the honest request gets through. If neither does, the test says it cannot tell. These tests also found a bug in my own fixes that the scan had missed.
+**How do you know a hole is real, and that the fix works?** Jagrith writes a test for each one. It sends the attack and then an honest request. Before the fix the attack reaches the payout function, so the test fails. After the fix only the honest request gets through. If neither does, the test says it cannot tell. These tests also found a bug in my own fixes that the scan had missed.
 
 ## 20 questions and answers
 
-1. **What does MoneyPath do, in one sentence?**
+1. **What does Jagrith do, in one sentence?**
    It checks whether a change lets money leave without login, an amount limit and approval, and shows the exact route.
 
 2. **Why not just check each setting?**
-   The danger is in how settings connect. My simple checker does exactly that. On first runs it caught 7 of 27 unseen unsafe changes, and MoneyPath caught 18.
+   The danger is in how settings connect. My simple checker does exactly that. On first runs it caught 7 of 27 unseen unsafe changes, and Jagrith caught 18.
 
 3. **Why remember guards as well as places in the search?**
    Two routes can meet at one service, one approved and one not. If I only marked places as visited, the approved route could hide the unapproved one.

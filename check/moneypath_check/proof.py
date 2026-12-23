@@ -1,6 +1,6 @@
 """Writes tests/test_moneypath.py: a proof of every open address, for people to run on their own code.
 
-MoneyPath never runs somebody's code, so it cannot show that a hole is real. This file can. Each test
+Jagrith never runs somebody's code, so it cannot show that a hole is real. This file can. Each test
 sends the attack, and then the same request done properly. It fails if the attack reaches the money.
 It passes only if the attack is stopped and the proper request gets through. If neither gets through,
 the test says that it cannot tell, because a crash must not look like protection.
@@ -20,9 +20,10 @@ from .discover import AMOUNT
 from .repair import _amount, _flask_amount, _route_call, is_flask
 
 FILE = "tests/test_moneypath.py"
-MARK = "written by MoneyPath"
+MARK = "written by Jagrith"
+MARKS = (MARK, "written by MoneyPath")  # the earlier name of this product
 
-TEMPLATE = '''"""Proof for the open addresses that MoneyPath found, {mark}.
+TEMPLATE = '''"""Proof for the open addresses that Jagrith found, {mark}.
 
 Run it from this folder, on a copy or a development computer, never where production settings are in use:
 
@@ -89,7 +90,7 @@ def _no_lookup(host, *args, **kwargs):
 
 def _note(name):
     reached.append(name)
-    raise RuntimeError("Stopped by the MoneyPath test, before money moved")
+    raise RuntimeError("Stopped by the Jagrith test, before money moved")
 
 
 def _code_like(function, line):
@@ -611,7 +612,7 @@ def write(project: Project, rules: policy.Policy, doors: list[dict], calls: dict
         code = box["code"]
         apps = _apps(code)
         prefix = "" if root == "." else root + "/"
-        if not (box["doors"] or box["ports"]) or not apps or project.exists(prefix + FILE) and MARK not in project.read(prefix + FILE):
+        if not (box["doors"] or box["ports"]) or not apps or project.exists(prefix + FILE) and not any(m in project.read(prefix + FILE) for m in MARKS):
             continue
 
         out[prefix + FILE] = TEMPLATE.format(

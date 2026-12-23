@@ -127,7 +127,7 @@ def markdown(report: dict) -> str:
     parts.append(("Round 2, current engine", report["splits"]["round2"], "The same cases with the engine as it is today."))
     for title, part, remark in parts:
         out += [f"## {title} ({part['engine']['cases']} cases)", "", remark, "",
-                "| | MoneyPath | Simple baseline |", "| --- | --- | --- |"]
+                "| | Jagrith | Simple baseline |", "| --- | --- | --- |"]
         for key, label in (("caught", "Unsafe changes caught"), ("missed", "Unsafe changes missed"),
                            ("wrongly_blocked", "Safe changes wrongly blocked"), ("unknown", "Answered UNKNOWN"),
                            ("precision", "Precision"), ("recall", "Recall"), ("median_ms", "Median time (ms)"),
@@ -137,7 +137,7 @@ def markdown(report: dict) -> str:
                 a, b = percent(a), percent(b)
             out.append(f"| {label} | {a} | {b} |")
         bad = [c for c in part["cases"] if not c["engine_correct"]]
-        out += ["", f"### What MoneyPath got wrong ({len(bad)})", ""]
+        out += ["", f"### What Jagrith got wrong ({len(bad)})", ""]
         out += [f"- **{c['id']}** ({c['label']}, answered {c['engine']}): {c['reason']}" for c in bad] or ["Nothing."]
         out.append("")
     out += ["UNKNOWN fails the check, so it counts as a block in caught, wrongly blocked, precision and recall.", ""]
@@ -145,7 +145,7 @@ def markdown(report: dict) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run the MoneyPath benchmark")
+    parser = argparse.ArgumentParser(description="Run the Jagrith benchmark")
     parser.add_argument("--split", choices=("development", "all"), default="all")
     parser.add_argument("--out", type=Path, default=HERE / "results")
     args = parser.parse_args()

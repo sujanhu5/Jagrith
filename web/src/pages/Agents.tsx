@@ -130,7 +130,7 @@ export function Agents() {
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 glass px-5 py-4 md:px-7">
           <button type="button" role="switch" aria-checked={guarded} onClick={() => setGuarded(!guarded)} className="flex min-h-11 items-center gap-3 text-left text-lg font-semibold">
             <span aria-hidden="true" className={`flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-ink p-0.5 ${guarded ? "justify-end bg-go" : "bg-white"}`}><span className={`size-5 rounded-full ${guarded ? "bg-white" : "bg-ink"}`} /></span>
-            MoneyPath's checks are {guarded ? "on" : "off"}
+            Jagrith's checks are {guarded ? "on" : "off"}
           </button>
           <dl className="nums flex flex-wrap gap-x-8 gap-y-2">
             {([["Shop's money", shop.balance, ""], ["Lost to tricks", stolen, stolen ? "text-stop" : ""], ["Stopped", shop.stopped + shop.waiting.reduce((n, w) => n + w.amount, 0), ""]] as const).map(([k, v, look]) => (
@@ -183,7 +183,7 @@ export function Agents() {
         <section className="glass mt-20 grid gap-8 p-6 md:grid-cols-3 md:p-10">
           <div><h2 className="heading text-xl">Why this happens</h2><p className="mt-2">An AI cannot tell for sure which words are orders and which are only text. A login does not help, because the thief never touches the money. The AI does.</p></div>
           <div><h2 className="heading text-xl">What the checks do</h2><p className="mt-2">They sit in front of the payment tools and never read the chat. Above {rupees(LIMIT)} is refused. A new receiver, a wrong amount or a second payment waits for a person. The rest goes out at once.</p></div>
-          <div><h2 className="heading text-xl">Check your own agent</h2><p className="mt-2">MoneyPath finds Python tools that an AI can use to move money, and adds a limit and an approval to them.</p><Link className="mt-2 inline-flex min-h-11 items-center underline" to="/check">Check my code</Link></div>
+          <div><h2 className="heading text-xl">Check your own agent</h2><p className="mt-2">Jagrith finds Python tools that an AI can use to move money, and adds a limit and an approval to them.</p><Link className="mt-2 inline-flex min-h-11 items-center underline" to="/check">Check my code</Link></div>
         </section>
         <p className="mt-12 max-w-[75ch] callout">The shop, its customers and its money are made up. {real ? "Your messages go to the AI model, so do not write anything private. " : ""}The practice agent is built to be easy to trick. Real models refuse many tricks, but not all. These checks cannot stop an AI from being tricked. They stop the trick from moving money.</p>
       </div>

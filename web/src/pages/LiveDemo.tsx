@@ -108,7 +108,7 @@ function Demo({ demo }: { demo: DemoStart }) {
               <h3 className="heading text-2xl">{stage.name === "fixed" ? "Fix applied" : "Suggested fix"}</h3>
               <p className="mt-2 mb-4">{suggestion.description}</p>
               <Patch text={suggestion.patch} />
-              <p className="mt-4">{suggestion.verified ? "Verified: MoneyPath applied this to a temporary copy, scanned again and got SAFE."
+              <p className="mt-4">{suggestion.verified ? "Verified: Jagrith applied this to a temporary copy, scanned again and got SAFE."
                 : "Not verified: a new scan did not come back SAFE with this fix alone."}</p>
               {stage.name === "scanned" && <Button look="gold" className="mt-4 hover:bg-ink hover:text-white" disabled={!!busy} onClick={() => fix(stage.scan)}>{busy || "Apply the fix and scan again"}</Button>}
             </section>
