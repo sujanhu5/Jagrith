@@ -62,6 +62,9 @@ function only(report: Report, door: Door): Report {
     graph: { nodes: report.graph.nodes, edges: report.graph.edges.filter((e) => lines.has(`${e.from}>${e.to}`)) } };
 }
 
+/** A tool has no web address. */
+const called = (address: string) => address.replace(/^TOOL /, "AI tool ");
+
 function Mark({ door, guard }: { door: Pick<Door, "missing" | "unconfirmed">; guard: Guard }) {
   const [text, look] = door.missing.includes(guard) ? [`no ${SHORT[guard]}`, "text-stop"]
     : door.unconfirmed.includes(guard) ? [`${SHORT[guard]} not proven`, "text-ink underline decoration-gold decoration-4"] : [`${SHORT[guard]} ok`, "text-go"];
@@ -74,20 +77,20 @@ function Doors({ check, report }: { check: CodeCheck; report: Report }) {
   const [all, setAll] = useState(false);
   const door = check.doors.find((d) => d.id === open) ?? check.doors[0];
   const seen = useMemo(() => door && only(report, door), [report, door]);
-  if (!door || !seen) return <p className="mt-8 border-t border-line pt-4">No public address was found that leads to the functions chosen below.</p>;
+  if (!door || !seen) return <p className="mt-8 border-t border-line pt-4">No public address or AI tool was found that leads to the functions chosen below.</p>;
   const route = (seen.routes ?? [])[0] ?? seen.protected_routes[0]!;
   const show = all ? check.doors : check.doors.slice(0, 12);
   return (
     <section className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[25rem_minmax(0,1fr)] lg:gap-12">
       <div>
-        <h2 className="heading text-3xl">Addresses that reach money ({check.doors.length})</h2>
+        <h2 className="heading text-3xl">{check.doors.some((d) => d.address.startsWith("TOOL ")) ? "Addresses and AI tools that reach money" : "Addresses that reach money"} ({check.doors.length})</h2>
         <ul className="mt-5">
           {show.map((d) => (
             <li key={d.id}>
               <button type="button" aria-pressed={d.id === door.id} onClick={() => { setOpen(d.id); setAt(null); }}
                 className={`w-full border-t border-l-4 border-t-line py-3 pr-2 pl-4 text-left transition-colors ${d.id === door.id ? "border-l-gold bg-sheet" : "border-l-transparent hover:bg-sheet"}`}>
-                <span className="code block font-semibold">{d.address}</span>
-                <span className="flex flex-wrap gap-x-4 text-[0.95rem]">{CHECKS.map(([g]) => <Mark key={g} door={d} guard={g} />)}</span>
+                <span className="code block font-semibold">{called(d.address)}</span>
+                <span className="flex flex-wrap gap-x-4 text-[0.95rem]">{CHECKS.filter(([g]) => g !== "authentication" || !d.address.startsWith("TOOL ") || d.missing.includes(g)).map(([g]) => <Mark key={g} door={d} guard={g} />)}</span>
               </button>
             </li>
           ))}
@@ -95,7 +98,8 @@ function Doors({ check, report }: { check: CodeCheck; report: Report }) {
         {check.doors.length > show.length && <Button look="line" className="mt-4" onClick={() => setAll(true)}>Show all {check.doors.length}</Button>}
       </div>
       <div className="min-w-0">
-        <h3 className="code mb-3 text-lg font-semibold">{door.address}</h3>
+        <h3 className="code mb-3 text-lg font-semibold">{called(door.address)}</h3>
+        {door.address.startsWith("TOOL ") && <p className="mb-3 max-w-[70ch]">An AI agent can call this. The AI already has access, so a login would not stop a trick. A limit and an approval of the exact payment do. <Link className="underline" to="/ai-agents">See it happen</Link></p>}
         <RouteGraph key={door.id} report={seen} />
         <div className="mt-6"><CodeView check={check.id} at={at ?? { file: door.file, line: door.line }} /></div>
         <ol className="mt-6">
@@ -213,7 +217,7 @@ function Fixes({ check, busy, onFix, onAct }: { check: CodeCheck; busy: string; 
             {bad.map((d) => (
               <label key={d.id} className="grid cursor-pointer grid-cols-[1.75rem_1fr] border-b border-line py-2.5">
                 <input type="checkbox" className="mt-0.5 size-5 accent-ink" checked={doors.includes(d.id)} onChange={() => setDoors(flip(doors, d.id))} />
-                <span><span className="code font-semibold">{d.address}</span>{!d.suggest && <span className="block text-[0.95rem] text-quiet">Left out: this looks like a status page, and may not reach money.</span>}</span>
+                <span><span className="code font-semibold">{called(d.address)}</span>{!d.suggest && <span className="block text-[0.95rem] text-quiet">Left out: this looks like a status page, and may not reach money.</span>}</span>
               </label>))}
           </div>
         </fieldset>
@@ -230,9 +234,9 @@ function Fixes({ check, busy, onFix, onAct }: { check: CodeCheck; busy: string; 
           {(fix.left.length > 0 || still.length > 0) && (
             <div className="mt-8"><h3 className="heading text-xl">Still needs you</h3>
               <ul className="mt-3">
-                {fix.left.map((l) => <li key={l.door + l.check} className="border-t border-line py-3"><span className="code font-semibold">{l.door}</span> <strong>{l.check}.</strong> {l.why}</li>)}
+                {fix.left.map((l) => <li key={l.door + l.check} className="border-t border-line py-3"><span className="code font-semibold">{called(l.door)}</span> <strong>{l.check}.</strong> {l.why}</li>)}
                 {still.filter((d) => !fix.left.some((l) => l.door === d.address)).map((d) => (
-                  <li key={d.id} className="border-t border-line py-3"><span className="code font-semibold">{d.address}</span> {!fix.chosen.includes(d.id) ? "Not chosen for a fix." : d.why || `Still without ${d.missing.map((g) => SHORT[g]).join(", ")}.`}</li>))}
+                  <li key={d.id} className="border-t border-line py-3"><span className="code font-semibold">{called(d.address)}</span> {!fix.chosen.includes(d.id) ? "Not chosen for a fix." : d.why || `Still without ${d.missing.map((g) => SHORT[g]).join(", ")}.`}</li>))}
               </ul></div>)}
           {fix.notes.length > 0 && <div className="mt-8 border-l-8 border-gold bg-paper p-5"><h3 className="heading text-xl">Before you use it</h3><ul className="mt-2 list-disc pl-5">{fix.notes.map((n) => <li key={n} className="mt-1">{n}</li>)}</ul></div>}
           {fix.files.length > 0 && <>
@@ -272,7 +276,7 @@ function Proof({ check }: { check: CodeCheck }) {
       </div>
       <div>
         <h3 className="font-semibold">Unpack it into the project, and run in {check.proof.length === 1 ? "that folder" : "each of these folders"}</h3>
-        <pre className="code mt-2 overflow-x-auto bg-ink p-4 text-mist" tabIndex={0} aria-label="Commands">{check.proof.map((p) => { const at = p.name.replace(/\/?tests\/test_moneypath\.py$/, ""); return `${at ? `cd ${at}\n` : ""}python -m pytest tests/test_moneypath.py`; }).join("\n\n")}</pre>
+        <pre className="code mt-2 overflow-x-auto bg-ink p-4 text-mist" tabIndex={0} aria-label="Commands">{check.proof.map((p) => { const cut = p.name.lastIndexOf("tests/"), at = p.name.slice(0, cut).replace(/\/$/, ""); return `${at ? `cd ${at}\n` : ""}python -m pytest ${p.name.slice(cut)}`; }).join("\n\n")}</pre>
         <dl className="mt-4">{[["Failed", "text-stop", "The attack reached the money. The hole is real."], ["Passed", "text-go", "The attack was stopped, and the same request done properly got through."], ["Skipped", "text-ink", "Neither got through, so the test cannot tell. It says why."]].map(([word, look, text]) => (
           <div key={word} className="grid grid-cols-[5.5rem_1fr] border-t border-line py-2"><dt className={`font-semibold ${look}`}>{word}</dt><dd>{text}</dd></div>))}</dl>
         {check.proof.map((p) => <details key={p.name} className="border-t border-line"><summary className="code flex min-h-11 items-center font-semibold">Read {p.name}</summary><pre className="code max-h-96 overflow-auto bg-ink p-4 text-mist" tabIndex={0} aria-label={p.name}>{p.text}</pre></details>)}
@@ -288,7 +292,7 @@ function NoAnswer({ check, children }: { check: CodeCheck; children?: ReactNode 
     <div className="mt-8 border-l-8 border-gold bg-sheet p-5 md:p-7">
       <h2 className="heading text-2xl">{problem === "no_payout" ? "No function that moves money was found" : "MoneyPath cannot judge this project yet"}</h2>
       <p className="mt-2 max-w-[65ch]">{problem === "no_payout" ? "That does not mean it is safe. If you know which function pays, add its name below and scan."
-        : "It reads Python projects built with FastAPI or Flask. This is not a SAFE result: nothing was checked."}</p>
+        : "It reads Python projects built with FastAPI or Flask, and Python tools for AI agents. This is not a SAFE result: nothing was checked."}</p>
       {seen && <p className="mt-2 text-quiet">Found: {seen}.</p>}
       {children}
     </div>
@@ -336,7 +340,7 @@ export function CheckCode() {
           onZip={(file) => work("Reading the ZIP…", () => sendFile(`/check/zip?name=${encodeURIComponent(file.name)}`, file), true)}
           onGithub={(link) => work("Downloading and reading…", () => call("/check/github", { link }), true)} />}
         {!check && <p role="status" className="heading mt-8 min-h-8 text-xl">{busy}</p>}
-        {!check && <p className="max-w-[70ch] border-t border-line pt-4 text-quiet">It reads Python projects built with FastAPI or Flask, with Docker Compose, Kubernetes or simple Terraform files. It never copies .env files. For other languages it says that it cannot judge.</p>}
+        {!check && <p className="max-w-[70ch] border-t border-line pt-4 text-quiet">It reads Python projects built with FastAPI or Flask and tools for AI agents, such as MCP servers, with Docker Compose, Kubernetes or simple Terraform files. It never copies .env files. For other languages it says that it cannot judge.</p>}
         {check && (
           <>
             <div className="flex flex-wrap items-end justify-between gap-4">

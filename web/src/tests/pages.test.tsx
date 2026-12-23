@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { brake, cheat, check, checkFixed, cloud, code, desk, deskNew, demo, fixed, outside, payout, permits, pull, pullFine, pullOwner, results, scan, together } from "./data";
+import { agent, agentTrick, brake, cheat, check, checkFixed, cloud, code, desk, deskNew, demo, fixed, outside, payout, permits, pull, pullFine, pullOwner, results, scan, together } from "./data";
 
 type Answer = unknown | ((init?: RequestInit) => unknown);
 function api(answers: Record<string, Answer>) {
@@ -239,6 +239,18 @@ describe("a pull request", () => {
     await userEvent.click(screen.getByRole("button", { name: "Check this pull request" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Not here");
     expect(JSON.parse(fetch.mock.lastCall![1]!.body as string)).toEqual({ link: "https://github.com/a/b/pull/1" });
+  });
+});
+
+describe("ai agents", () => {
+  it("shows the money leaving on one side only", async () => {
+    api({ "/api/agent": agent, "/api/agent/try": agentTrick });
+    open("/ai-agents");
+    await userEvent.click(await screen.findByRole("button", { name: "Let the AI answer it" }));
+    expect(await screen.findByText("₹9,500 was paid out.")).toBeVisible();
+    expect(screen.getByText("No money moved.")).toBeVisible();
+    expect(screen.getByText(/There is no real AI on this page/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Decide on the Approvals page" })).toHaveAttribute("href", "/approvals");
   });
 });
 

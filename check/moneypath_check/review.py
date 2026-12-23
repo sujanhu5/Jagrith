@@ -136,7 +136,7 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
             if apps_before and payouts:
                 return Review(BLOCKED, changed=changed, unread=[{
                     "message": "This project had an app that MoneyPath could read, and after this change it does not", "file": "", "line": 0}])
-            return Review(NOT_CHECKED, changed=changed, notes=["No FastAPI or Flask app was found, so nothing was checked."])
+            return Review(NOT_CHECKED, changed=changed, notes=["No FastAPI or Flask app and no AI tools were found, so nothing was checked."])
         if not payouts:
             return Review(NOT_CHECKED, changed=changed, notes=["No function that moves money was found, so nothing was checked."])
         if not own:

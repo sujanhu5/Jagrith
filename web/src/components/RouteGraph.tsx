@@ -9,7 +9,7 @@ const TONE = {
   bad: "border-stop-bright bg-stop text-white", unsure: "border-gold bg-gold text-ink",
   good: "border-go-bright bg-ink-2 text-white", plain: "border-ink-line bg-ink text-mist",
 };
-const KIND: Record<string, string> = { internet: "outside", service: "service", endpoint: "endpoint", action: "payout" };
+const KIND: Record<string, string> = { internet: "outside", agent: "reads what strangers write", service: "service", endpoint: "endpoint", action: "payout" };
 
 function Station({ data }: NodeProps<Node<Data>>) {
   return (
@@ -41,7 +41,7 @@ export function RouteGraph({ report }: { report: Report }) {
     return {
       nodes: seen.nodes.map((n): Node<Data> => ({
         id: n.id, type: "station", position: place.get(n.id)!,
-        data: { label: n.label.replace(" (money leaves)", ""), kind: n.kind, service: n.service, tone: tone.get(n.id) ?? "plain", down: !wide },
+        data: { label: n.label.replace(" (money leaves)", "").replace(/^TOOL /, "tool "), kind: n.kind, service: n.service, tone: tone.get(n.id) ?? "plain", down: !wide },
       })),
       edges: seen.edges.map((e): Edge & { pathOptions: { stepPosition: number } } => {
         const [a, b] = [place.get(e.from)!, place.get(e.to)!];

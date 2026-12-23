@@ -173,6 +173,9 @@ class GuardReader:
             given.update({k.arg: k.value for k in call.keywords if k.arg})
         defaults = dict(zip(names[len(names) - len(args.defaults):], args.defaults)) if args.defaults else {}
         defaults.update({a.arg: d for a, d in zip(args.kwonlyargs, args.kw_defaults) if d is not None})
+        for extra in (args.vararg, args.kwarg):  # def checked(*args, **kwargs): everything the caller sent
+            if extra is not None:
+                frame.scope.local[extra.arg], frame.origins[extra.arg] = RUNTIME, frozenset({PARAM})
         for name in [*names, *(a.arg for a in args.kwonlyargs)]:
             frame.scope.local[name] = RUNTIME
             frame.origins[name] = frozenset({PARAM})

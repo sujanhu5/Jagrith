@@ -5,10 +5,10 @@ import ast
 import re
 from urllib.parse import urlsplit
 
-from . import compose, kubernetes, terraform
+from . import agents, compose, kubernetes, terraform
 from . import policy as policy_file
 from .flow import Endpoint, Flow, Sink
-from .model import (GUARD_LABELS, MAYBE, NO, REQUIRED_GUARDS, SERVICE_KEY, YES, Edge, Graph, Loc, Node, ToolError)
+from .model import (AUTHENTICATION, GUARD_LABELS, MAYBE, NO, REQUIRED_GUARDS, SERVICE_KEY, YES, Edge, Graph, Loc, Node, ToolError)
 from .policy import Payout, Policy
 from .project import Project
 from .pycode import CONFIG_HOLE, HOLE, Code, Scope, hidden
@@ -186,7 +186,9 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
     for name, found in endpoints.items():
         graph.service_of[f"service:{name}"] = name
         for e in found:
-            graph.edges.append(Edge(f"service:{name}", ids[name, e.method, e.path], "can reach", e.loc, "serves"))
+            if e.method != agents.METHOD:
+                graph.edges.append(Edge(f"service:{name}", ids[name, e.method, e.path], "can reach", e.loc, "serves"))
+        _tools(graph, name, services[name], [e for e in found if e.method == agents.METHOD], codes.get(name), ids)
 
     # Who the internet can talk to.
     for name, service in services.items():
@@ -199,7 +201,7 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
     for name, service in services.items():
         if endpoints[name] or (name in flows and flows[name].has_app):
             continue
-        why = (f"{name} has no FastAPI or Flask endpoints that MoneyPath can read" if name in codes
+        why = (f"{name} has no FastAPI or Flask endpoints or AI tools that MoneyPath can read" if name in codes
                else f"{name} has no source code that MoneyPath can read")
         for payout, (level, _) in sorted(live.get(name, {}).items()):
             if level:
@@ -231,10 +233,26 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
             and not any(flow.follow(e) for flow in flows.values() for e in flow.unserved):
         # Nothing at all leads to the money. A gap in what MoneyPath can read is likelier than a safe system.
         for payout in policy.payouts:
-            graph.issues.add((f"No web address was found that leads to {payout.function}, "
+            graph.issues.add((f"No web address was found that leads to {payout.function}, and no AI tool, "
                               f"so MoneyPath may not understand how this code is put together", payout.loc))
     _credentials(graph, services, needed)
     return graph.finish()
+
+
+def _tools(graph: Graph, name: str, service: Service, tools: list[Endpoint], code: Code | None, ids: dict) -> None:
+    """Text written by a stranger reaches the AI agent, and the agent may call any tool it was given."""
+    if not tools or code is None:
+        return
+    first = min(t.loc for t in tools)
+    agent = Node(f"agent:{name}", "agent", "AI agent")
+    graph.add_node(agent)
+    graph.service_of[agent.id] = name
+    graph.edges.append(Edge(INTERNET, agent.id, "can reach", first, "writes text that it reads"))
+    # The agent uses its own access, so a login stops nobody here. It matters when strangers can call the tools directly.
+    level = agents.login(code) if service.exposures else YES
+    for tool in tools:
+        graph.edges.append(Edge(agent.id, ids[name, tool.method, tool.path], "can use", tool.loc, "offers",
+                                confirmed=frozenset({AUTHENTICATION}) if level == YES else frozenset()))
 
 
 def _show(path: str) -> str:
@@ -300,7 +318,7 @@ def _edges(src: str, sink: Sink, service: Service, services: dict[str, Service],
         if not endpoints[other.name]:
             found.append(edge(f"service:{other.name}", "calls", sure, reason))
         for e in endpoints[other.name]:
-            if e.method == "WEBSOCKET" or (sink.method not in ("ANY", e.method) and e.method != "ANY"):
+            if e.method in ("WEBSOCKET", agents.METHOD) or (sink.method not in ("ANY", e.method) and e.method != "ANY"):
                 continue
             if _path_matches(path or "/", e.path):
                 found.append(edge(ids[other.name, e.method, e.path], "calls", sure, reason))

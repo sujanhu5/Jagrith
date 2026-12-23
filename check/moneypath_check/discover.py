@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import PurePosixPath
 
-from moneypath import builder, yamlload
+from moneypath import agents, builder, yamlload
 from moneypath.model import ToolError
 from moneypath.project import SKIP_DIRS, Project
 from moneypath.pycode import _older_syntax
@@ -47,7 +47,8 @@ LANGUAGES = {".py": "Python", ".js": "JavaScript", ".ts": "TypeScript", ".tsx": 
              ".java": "Java", ".kt": "Kotlin", ".go": "Go", ".rb": "Ruby", ".php": "PHP", ".cs": "C#", ".rs": "Rust",
              ".scala": "Scala"}
 FRAMEWORKS = {"fastapi": "FastAPI", "flask": "Flask", "django": "Django", "starlette": "Starlette", "aiohttp": "aiohttp",
-              "tornado": "Tornado", "sanic": "Sanic", "litestar": "Litestar"}
+              "tornado": "Tornado", "mcp": "MCP", "fastmcp": "MCP", "agents": "OpenAI Agents", "langchain": "LangChain",
+              "langchain_core": "LangChain", "crewai": "CrewAI", "sanic": "Sanic", "litestar": "Litestar"}
 COMPOSE = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
 MOST = 40
 
@@ -75,6 +76,7 @@ class Found:
     services: list[str] = field(default_factory=list)
     problem: str = ""
     flask: bool = False
+    tools: bool = False  # it gives functions to an AI agent
 
     def to_dict(self) -> dict:
         out = asdict(self)
@@ -132,7 +134,8 @@ def _balance_change(func: ast.AST) -> str:
                 if isinstance(target, ast.Name):
                     values.setdefault(target.id, []).append(node.value)
     for node in ast.walk(func):
-        if isinstance(node, ast.AugAssign) and BALANCE.search(_word(node.target)):
+        place = node.target.slice if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Subscript) else None
+        if isinstance(node, ast.AugAssign) and BALANCE.search(str(place.value) if isinstance(place, ast.Constant) else _word(node.target)):
             seen.add("out" if isinstance(node.op, ast.Sub) else "in" if isinstance(node.op, ast.Add) else "some")
         elif isinstance(node, ast.Assign) and any(isinstance(t, ast.Attribute) and BALANCE.search(t.attr) for t in node.targets):
             parts = [node.value, *(v for n in ast.walk(node.value) if isinstance(n, ast.Name) for v in values.get(n.id, []))]
@@ -301,6 +304,25 @@ def _inside(path: str, folder: str) -> bool:
     return folder in (".", "") or path == folder or path.startswith(folder + "/")
 
 
+def _has_tools(tree: ast.Module) -> bool:
+    """Does this file hand functions to an AI agent?"""
+    imported = {a.asname or a.name: f"{n.module}.{a.name}" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module and not n.level for a in n.names}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _word(node.func) in agents.SERVERS:
+            return True
+        for item in getattr(node, "decorator_list", []):
+            item = item.func if isinstance(item, ast.Call) else item
+            if isinstance(item, ast.Name) and imported.get(item.id) in agents.HANDERS or isinstance(item, ast.Attribute) and item.attr == "call_tool":
+                return True
+    return False
+
+
+def _served(tree: ast.Module) -> bool:
+    """Are these tools offered to other computers, and not only to a program on this one?"""
+    return any(isinstance(n, ast.Attribute) and n.attr in agents.OVER_HTTP or isinstance(n, ast.keyword) and n.arg == "host"
+               and isinstance(n.value, ast.Constant) and n.value.value in ("0.0.0.0", "::") for n in ast.walk(tree))
+
+
 def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict[str, str]:
     """Which service runs which app, and who can reach it. Anything assumed is said out loud."""
     if not any(project.exists(name) for name in COMPOSE):
@@ -327,9 +349,12 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
             found.notes.append(f"The setup files could not be read: {error}.")
             for name in COMPOSE:  # set it aside in the copy, so that the code can still be checked
                 (project.root / name).unlink(missing_ok=True)
-    apps = []
+    apps, inside = [], set()  # inside: files with AI tools and no web app, which listen to nobody on the internet
     for file, tree in trees.items():
-        if any(isinstance(n, ast.Call) and _word(n.func) in ("FastAPI", "Flask") for n in ast.walk(tree)):
+        web = any(isinstance(n, ast.Call) and _word(n.func) in ("FastAPI", "Flask") for n in ast.walk(tree))
+        if web or _has_tools(tree):
+            found.tools |= _has_tools(tree)
+            inside |= set() if web or _served(tree) else {file}
             apps.append((file, import_root(project, file, tree)))
             found.flask |= any(isinstance(n, ast.Call) and _word(n.func) == "Flask" for n in ast.walk(tree))
     lonely, roots = [], {}
@@ -352,6 +377,15 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
         if len(seen) == 1 and (root := next(iter(seen))) != services[name].code:  # apps that disagree: keep the whole folder
             found.code[name] = root
     if lonely:
+        folders_open = {root for file, root in lonely if file not in inside}
+        kept: dict[str, tuple[str, str]] = {}
+        for file, root in lonely:  # tools spread over several files of one program are one service
+            if file in inside:
+                if root not in folders_open:
+                    kept.setdefault(root, (file, root))
+            else:
+                kept[file] = (file, root)
+        lonely = list(kept.values())
         lines, names = ["# Added by MoneyPath to its own copy: an app with no setup file is assumed to be public.", "services:"], set()
         for file, root in lonely:
             path = PurePosixPath(file)
@@ -361,7 +395,11 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
             while name in names or name in services:
                 name, n = f"{base}-{n}", n + 1
             names.add(name)
-            lines += [f"  {name}:", f"    build: ./{root}" if root != "." else "    build: .", "    ports:", '      - "8000:8000"']
+            lines += [f"  {name}:", f"    build: ./{root}" if root != "." else "    build: ."]
+            if file in inside:
+                found.notes.append(f"{file} gives tools to an AI agent. MoneyPath assumes that this AI also reads text written by strangers, such as emails or tickets.")
+                continue
+            lines += ["    ports:", '      - "8000:8000"']
             found.notes.append(f"No setup file says how {file} is run, so it is treated as open to the internet.")
         has = next((n for n in COMPOSE if project.exists(n)), None)
         target = "docker-compose.yml"

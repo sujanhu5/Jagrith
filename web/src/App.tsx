@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Problem } from "./components/ui";
+import { Agents } from "./pages/Agents";
 import { Approvals } from "./pages/Approvals";
 import { Brake } from "./pages/Brake";
 import { CheckCode } from "./pages/CheckCode";
@@ -15,7 +16,7 @@ const LiveDemo = lazy(() => import("./pages/LiveDemo"));
 /** Reached from the Approvals page, not from the menu. */
 const MORE = [{ to: "/permits", name: "Permits" }, { to: "/payout-brake", name: "Payout brake" }];
 const PAGES = [
-  { to: "/check", name: "Check my code" }, { to: "/approvals", name: "Approvals" }, { to: "/live-demo", name: "Live demo" },
+  { to: "/check", name: "Check my code" }, { to: "/approvals", name: "Approvals" }, { to: "/ai-agents", name: "AI agents" }, { to: "/live-demo", name: "Live demo" },
   { to: "/results", name: "Results" }, { to: "/outside-code", name: "Outside code" }, { to: "/how-it-works", name: "How it works" },
 ];
 
@@ -91,6 +92,7 @@ export function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/check" element={<CheckCode />} />
                 <Route path="/approvals" element={<Approvals />} />
+                <Route path="/ai-agents" element={<Agents />} />
                 <Route path="/live-demo" element={<LiveDemo />} />
                 <Route path="/permits" element={<Permits />} />
                 <Route path="/payout-brake" element={<Brake />} />
@@ -107,7 +109,7 @@ export function App() {
       </main>
       <footer className="on-ink bg-ink text-mist">
         <div className="wrap grid gap-4 border-t border-ink-line py-10 md:grid-cols-2">
-          <p className="max-w-[52ch]">MoneyPath runs on your own computer. PayNest, MiniPay and CloudPay are fictional, and no real money moves.</p>
+          <p className="max-w-[52ch]">MoneyPath runs on your own computer. PayNest, MiniPay, CloudPay and HelpDesk are fictional, and no real money moves.</p>
           <p className="max-w-[52ch] md:justify-self-end">Independent work. Not connected to or endorsed by any payment company.</p>
         </div>
       </footer>

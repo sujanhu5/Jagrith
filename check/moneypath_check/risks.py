@@ -12,13 +12,13 @@ import ast
 import re
 from dataclasses import dataclass, field
 
-from moneypath import builder, flask, policy
+from moneypath import agents, builder, flask, policy
 from moneypath.guards import dependencies
 from moneypath.project import Project
 from moneypath.pycode import Code, External, Func, Module, Scope
 
 from .discover import AMOUNT, BALANCE
-from .repair import _route_call, is_flask
+from .repair import _route_call, is_flask, tool_at
 
 ME = "me"  # comes from the login
 PIN = re.compile(r"(^|_)(pin|password|passcode|otp|secret|signature|mpin)($|_)|(_|^)pin$", re.I)
@@ -366,7 +366,7 @@ class _Step:
 
 
 def _owner(door: dict, trace: Trace) -> Risk | None:
-    if "authentication" in door["missing"] + door["unconfirmed"] or trace.staff:
+    if "authentication" in door["missing"] + door["unconfirmed"] or trace.staff or door["address"].startswith(f"{agents.METHOD} "):
         return None  # nobody to compare with, which is reported already, or staff who act for others
     for debit in trace.debits:
         asked = frozenset(x for x in debit.labels if x.startswith("req:"))
@@ -413,7 +413,9 @@ def find(project: Project, rules: policy.Policy, doors: list[dict]) -> list[dict
             codes[root] = Tracer(Code(project, service), logins)
         tracer = codes[root]
         module = next((m for m in tracer.code.modules.values() if m.file == door["file"]), None)
-        spot = _route_call(module, door["line"]) if module else None
+        is_tool = door["address"].startswith(f"{agents.METHOD} ")
+        spot = ((None, t.func.node) if (t := tool_at(tracer.code, module, door["line"])) else None) if is_tool else \
+            _route_call(module, door["line"]) if module else None
         if spot is None or spot[1] is None:
             continue
         trace = tracer.door(Func(module, spot[1], f"{module.file}:{spot[1].name}:{spot[1].lineno}"), door["path"])

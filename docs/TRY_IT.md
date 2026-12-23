@@ -61,7 +61,7 @@ The worst mistake is an open address that it calls SAFE. Please look for that on
 Copy this, fill it in, and send it to the person who asked you:
 
 ```text
-Framework (FastAPI or Flask):
+Framework (FastAPI, Flask, or tools for an AI agent):
 About how many Python files:
 Did it start and finish (if not, the message it showed):
 

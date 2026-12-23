@@ -12,13 +12,13 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from moneypath import builder, flask, policy
+from moneypath import agents, builder, flask, policy
 from moneypath.guards import GuardReader
 from moneypath.model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, YES, ToolError
 from moneypath.project import Project
 from moneypath.pycode import Code, Func, Module, Scope
 
-from . import guards_file
+from . import guards_file, tool_guards
 from .discover import AMOUNT
 
 LABEL = {AUTHENTICATION: "login", AMOUNT_LIMIT: "amount limit", APPROVAL: "approval"}
@@ -36,7 +36,7 @@ class Repair:
 @dataclass
 class _Edit:
     file: str
-    call: ast.Call
+    call: ast.expr
     names: list[str]
     above: int = 0  # Flask: put decorators above the function at this line
 
@@ -67,6 +67,18 @@ def _route_call(module: Module, line: int) -> tuple[ast.Call, ast.AST | None] | 
                 and node.func.attr in ("add_api_route", "api_route") and node.args:
             return node, None
     return None
+
+
+def tool_at(code: Code, module: Module | None, line: int) -> agents.Tool | None:
+    """The AI tool that is handed over at this line."""
+    return next((t for t in agents.find(code)[0] if module is not None and t.loc.file == module.file and t.loc.line == line), None)
+
+
+def tool_amount(func: ast.AST) -> str:
+    """The one argument of a tool that holds the amount, or ''."""
+    args = [a for a in [*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs] if AMOUNT.search(a.arg)]
+    plain = [a.arg for a in args if a.annotation is None or re.search(r"int|float|Decimal|str", ast.unparse(a.annotation))]
+    return plain[0] if len(args) == len(plain) == 1 else ""
 
 
 def _amount(func: ast.AST | None, code: Code, module: Module, path: str) -> tuple[str, str, str] | None:
@@ -307,6 +319,53 @@ def _close(project: Project, services, name: str, texts: dict[str, str]) -> bool
     return True
 
 
+def _fix_tool(door: dict, tool: agents.Tool | None, prefix: str, project: Project, out: Repair, edits: dict, imports: dict, tools: dict) -> None:
+    """Put the checks right above the function, so that they run on every call, whichever library hands it over."""
+    name, missing = door["address"], door["missing"]
+
+    def leave(check: str, why: str) -> None:
+        out.left.append({"door": name, "check": LABEL[check], "why": why})
+
+    if AUTHENTICATION in missing:
+        leave(AUTHENTICATION, "Other computers can call this tool server without a login. Turn on the login of your MCP library, or listen on 127.0.0.1 only.")
+        missing = [m for m in missing if m != AUTHENTICATION]
+    func = tool.func.node if tool else None
+    args = {a.arg for a in [*func.args.posonlyargs, *func.args.args, *func.args.kwonlyargs]} if func else set()
+    if func is None or tool.func.module.file != door["file"] or {"self", "cls"} & args:
+        for check in missing:
+            leave(check, "This tool is set up in a way MoneyPath cannot edit safely.")
+        return
+    if any(isinstance(d, (ast.Name, ast.Attribute, ast.Call)) and ast.unparse(d).split("(")[0].endswith(".call_tool") for d in func.decorator_list):
+        for check in missing:
+            leave(check, "One function answers for all tools here, so the check belongs beside the one that pays.")
+        return
+    if project.exists(prefix + tool_guards.FILE) and "added by MoneyPath" not in project.read(prefix + tool_guards.FILE).splitlines()[0]:
+        raise ToolError(f"{prefix}{tool_guards.FILE} already exists and was not written by MoneyPath")
+    is_async, names, words = isinstance(func, ast.AsyncFunctionDef), [], []
+    box = {"approvals": set(), "limits": {}}
+    if AMOUNT_LIMIT in missing:
+        if key := tool_amount(func):
+            limit = f"{tool_guards.names(False, is_async)}_{key}"
+            box["limits"][limit] = (key, is_async)
+            names.append(limit)
+            words.append(f"amount limit on {key}")
+        else:
+            leave(AMOUNT_LIMIT, "The tool does not take one clear amount, so a limit belongs inside the function, where the amount is known.")
+    if APPROVAL in missing:
+        box["approvals"].add(is_async)
+        names.append(tool_guards.names(True, is_async))
+        words.append("approval of this exact payment at the desk")
+    if not names:
+        return
+    kept = tools.setdefault(prefix, {"approvals": set(), "limits": {}})
+    kept["approvals"] |= box["approvals"]
+    kept["limits"].update(box["limits"])
+    file = tool.func.module.file
+    edits.setdefault(file, {}).setdefault(func.lineno, _Edit(file, func, names, func.lineno))
+    imports.setdefault(file, set()).add("tools:" + ",".join(names))
+    out.added[name] = words
+
+
 def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dict[str, list[str]],
            checks: set[str], editable: set[str]) -> Repair:
     """doors: {id, services, address, path, file, line, missing, unconfirmed, inner}. calls: address id -> who calls it.
@@ -321,6 +380,7 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
     codes: dict[str, Code] = {}
     edits: dict[str, dict[int, _Edit]] = {}
     imports: dict[str, set[str]] = {}
+    tools: dict[str, dict] = {}  # code folder: what its moneypath_tools.py must hold
     made: dict[str, dict] = {}  # code folder: what its moneypath_guards.py must hold
 
     def shut(name: str) -> bool:
@@ -360,6 +420,9 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
         root = service.code or "."
         code = codes.get(root) or codes.setdefault(root, Code(project, service))
         module = next((m for m in code.modules.values() if m.file == door["file"]), None)
+        if door["address"].startswith(f"{agents.METHOD} "):
+            _fix_tool(door, tool_at(code, module, door["line"]), "" if root == "." else root + "/", project, out, edits, imports, tools)
+            continue
         spot = _route_call(module, door["line"]) if module else None
         dependencies = next((k.value for k in spot[0].keywords if k.arg == "dependencies"), None) if spot else None
         if spot is None or dependencies is not None and not isinstance(dependencies, (ast.List, ast.Tuple)) \
@@ -442,6 +505,8 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
         first = min(wanted)
         text = _edit(old, list(wanted.values()))
         lines = {i for i in imports.get(file, ()) if not i.startswith("guards:")}
+        lines = {f"from {tool_guards.FILE[:-3]} import {', '.join(sorted(n for j in lines if j.startswith('tools:') for n in j[6:].split(',')))}"
+                 if i.startswith("tools:") else i for i in lines}
         ours = sorted({n for i in imports.get(file, ()) if i.startswith("guards:") for n in i[7:].split(",")})
         if ours:
             lines.add(f"from {guards_file.FILE[:-3]} import {', '.join(ours)}")
@@ -460,6 +525,12 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
                 else guards_file.write(box["login"], box["approval"], box["limits"], rules.max_amount)
             ast.parse(text)
             out.files[box["prefix"] + guards_file.FILE] = text
+    for prefix, box in tools.items():
+        text = tool_guards.write(box["approvals"], box["limits"], rules.max_amount)
+        ast.parse(text)
+        out.files[prefix + tool_guards.FILE] = text
+    if any(b["approvals"] for b in tools.values()):
+        out.notes.append("The AI's payments are refused until the approval desk is connected. The steps are at the top of moneypath_tools.py.")
     out.files.update(setup)
     if any(closed.values()):
         out.notes.append(f"{', '.join(sorted(n for n, ok in closed.items() if ok))}: open on the same computer only. If people outside "

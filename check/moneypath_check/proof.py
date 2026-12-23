@@ -11,7 +11,7 @@ import ast
 import json
 import re
 
-from moneypath import builder, flask, policy
+from moneypath import agents, builder, flask, policy
 from moneypath.model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION
 from moneypath.project import Project
 from moneypath.pycode import Code, Scope
@@ -557,12 +557,16 @@ def _keys(func: ast.AST | None) -> list[str]:
     return sorted(found)
 
 
+def show(value: object) -> str:
+    return ast.unparse(ast.parse(repr(value))) if len(repr(value)) < 90 else re.sub(r"\bnull\b", "None", json.dumps(value, indent=4, ensure_ascii=False))
+
+
 def write(project: Project, rules: policy.Policy, doors: list[dict], calls: dict[str, list[str]]) -> dict[str, str]:
     """{file: test code}, one file for each app with open addresses. calls: address id -> who calls it."""
     services, _, _ = builder._services(project)
     boxes: dict[str, dict] = {}
     for door in doors:
-        if door["status"] == "SAFE" or not door["missing"]:
+        if door["status"] == "SAFE" or not door["missing"] or door["address"].startswith(f"{agents.METHOD} "):  # see tool_proof.py
             continue
         service = services[door["services"][0]]
         root = rules.code.get(service.name.removesuffix(" (kubernetes)"), service.code) or "."
@@ -610,8 +614,6 @@ def write(project: Project, rules: policy.Policy, doors: list[dict], calls: dict
         if not (box["doors"] or box["ports"]) or not apps or project.exists(prefix + FILE) and MARK not in project.read(prefix + FILE):
             continue
 
-        def show(value: object) -> str:
-            return ast.unparse(ast.parse(repr(value))) if len(repr(value)) < 90 else re.sub(r"\bnull\b", "None", json.dumps(value, indent=4, ensure_ascii=False))
         out[prefix + FILE] = TEMPLATE.format(
             mark=MARK, settings=show(_settings(code)), apps=show(apps),
             payouts=show([list(p) for p in _definitions(code, box["pays"])]),

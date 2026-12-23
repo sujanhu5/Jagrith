@@ -114,6 +114,19 @@ def _older_syntax(text: str) -> str:
     return "".join(out)
 
 
+_THREADS = ("asyncio.to_thread", "to_thread", "run_in_threadpool", "concurrency.run_in_threadpool", "to_thread.run_sync", "anyio.to_thread.run_sync")
+
+
+def _without_threads(tree: ast.Module) -> ast.Module:
+    """await asyncio.to_thread(check, body) runs check(body). Without await it does not, so that stays as it is."""
+    for node in ast.walk(tree):
+        call = node.value if isinstance(node, ast.Await) else None
+        if isinstance(call, ast.Call) and ast.unparse(call.func) in _THREADS and call.args and isinstance(call.args[0], (ast.Name, ast.Attribute)):
+            call.func, call.args = call.args[0], call.args[1:]
+            call.keywords = [k for k in call.keywords if k.arg not in ("limiter", "abandon_on_cancel", "cancellable")]
+    return tree
+
+
 class Module:
     def __init__(self, file: str, tree: ast.Module, dotted: str):
         self.file, self.tree, self.dotted = file, tree, dotted
@@ -201,7 +214,7 @@ class Code:
         except ToolError as error:
             self.issues.add((str(error), Loc(file, 1)))
             return None
-        self.modules[dotted] = Module(file, tree, dotted + (".__init__" if inner.endswith("__init__.py") else ""))
+        self.modules[dotted] = Module(file, _without_threads(tree), dotted + (".__init__" if inner.endswith("__init__.py") else ""))
         return self.modules[dotted]
 
     def module(self, dotted: str) -> Module | None:

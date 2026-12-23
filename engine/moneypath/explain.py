@@ -22,6 +22,10 @@ def step_text(route: Route, index: int) -> str:
     if kind == "service":
         verb = "is open to the internet" if before.kind == "internet" else f"can be called by {before.label}"
         return f"{step.node.label} {verb}."
+    if kind == "agent":
+        return "An AI agent reads text that a stranger wrote, such as an email or a ticket."
+    if kind == "endpoint" and before.kind == "agent":
+        return f"That text can talk the AI into calling its tool {step.node.label.split(' ', 1)[1]}."
     if kind == "endpoint":
         if step.edge.label == "serves":
             text = f"It answers {step.node.label}."
@@ -35,6 +39,8 @@ def step_text(route: Route, index: int) -> str:
 
 def title(route: Route) -> str:
     entry = next((s.node.label for s in route.steps if s.node.kind == "service"), "the internet")
+    tool = next((s.node.label.split(" ", 1)[1] for i, s in enumerate(route.steps) if s.node.kind == "endpoint" and route.steps[i - 1].node.kind == "agent"), "")
+    entry = f"the AI tool {tool}" if tool else entry
     if route.status == UNSAFE:
         lacking = join([GUARD_LABELS[g] for g in route.missing], "or")
         return f"Money can leave through {entry} without {lacking}"

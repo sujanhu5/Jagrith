@@ -22,6 +22,7 @@ from moneypath_check.workspace import MAX_UPLOAD, CheckError, Checks
 from . import permits
 from .desk import Desk, DeskError
 from .demo import SYSTEMS, Demo, DemoError
+from .agent import NAME as AGENT_NAME, HelpDesk
 from .testshop import NAME as SHOP_NAME, TestShop
 
 ROOT = Path(os.environ.get("MONEYPATH_ROOT") or Path(__file__).resolve().parents[2])
@@ -107,6 +108,10 @@ class TryIn(Strict):
     amount_paise: Annotated[StrictInt, Field(gt=0, le=MAX_PAISE)]
 
 
+class TicketIn(Strict):
+    ticket: Literal["ordinary", "trick", "greedy"]
+
+
 class ReviewIn(Strict):
     reviewer: Name
     approve: StrictBool
@@ -124,6 +129,7 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     checks = checks or Checks(data / "checks")
     desk = Desk(data / "desk")
     shop = TestShop(desk)
+    helpdesk = HelpDesk(desk)
     if not brake.list(ACCOUNT, 1):
         brake.reset(ACCOUNT, HISTORY)
 
@@ -259,7 +265,7 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
 
     @app.get("/api/desk")
     def desk_state() -> dict:
-        return {**desk.state(), "test_shop": SHOP_NAME, "test_balance_paise": shop.balance}
+        return {**desk.state(), "test_shop": SHOP_NAME, "test_agent": AGENT_NAME, "test_balance_paise": shop.balance}
 
     @app.post("/api/desk/people", dependencies=own)
     def desk_person(body: PersonIn) -> dict:
@@ -277,6 +283,19 @@ def create_app(root: Path = ROOT, db_path: Path | None = None, brake: Brake | No
     @app.post("/api/desk/try", dependencies=own)
     async def desk_try(body: TryIn) -> dict:
         return await shop.pay(body.recipient, body.amount_paise)
+
+    @app.get("/api/agent")
+    def agent_state() -> dict:
+        return helpdesk.state()
+
+    @app.post("/api/agent/try", dependencies=own)
+    def agent_try(body: TicketIn) -> dict:
+        return helpdesk.answer(body.ticket)
+
+    @app.post("/api/agent/reset", dependencies=own)
+    def agent_reset() -> dict:
+        helpdesk.reset()
+        return helpdesk.state()
 
     @app.get("/api/brake")
     def brake_state() -> dict:

@@ -69,3 +69,9 @@ Each entry: what was chosen, and why.
 65. **They need the line that takes money off a balance.** If the way there cannot be followed, nothing is claimed.
 66. **A person with a role gets no "somebody else's money" warning**, because acting for customers may be their job. The same goes for an account whose PIN or one-time code is checked.
 67. **They live outside the engine.** SAFE, UNSAFE and UNKNOWN mean what they meant before, and the benchmark did not have to be run again.
+68. **A tool that an AI agent can call is a door, like a web address.** The route starts with a stranger, because the agent reads what strangers write.
+69. **No login is asked for on such a tool**, because the agent uses its own. It is asked for when other computers can call the tool server directly and the library has no login set.
+70. **The approval for a tool always comes from the desk.** A tool has no headers to carry a signed yes, and the AI must not be the one to bring it.
+71. **The checks sit right above the function, below the library's line.** Then they run whichever way the tool is called.
+72. **The example page has no real AI.** A few lines obey the ticket. That is honest, repeatable, free, and needs no key.
+73. **"customer" is not read as the person who gets the money.** It could be the one who pays. The desk asks a person instead of guessing.

@@ -8,7 +8,7 @@ import ast
 import re
 from dataclasses import dataclass, field
 
-from . import binding, flask
+from . import agents, binding, flask
 from .guards import Frame, GuardReader, Verdict, dependencies, depends_on, swallows
 from .model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
 from .policy import Policy
@@ -279,6 +279,10 @@ class Flow:
                         self.issues.add(("MoneyPath cannot tell which function serves this address",
                                          Loc(module.file, node.lineno)))
             self._class_views(module, is_owner, add)
+        tools, issues = agents.find(self.code)
+        self.issues |= issues
+        self.has_app |= bool(tools)
+        result += [Endpoint(agents.METHOD, t.name, t.func, t.loc, decorators=t.below, late=t.late) for t in tools]
         return sorted(result, key=lambda e: (e.path, e.method, e.loc))
 
     def _hooks(self, apps: dict, key_of) -> dict:

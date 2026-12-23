@@ -26,7 +26,7 @@ from moneypath.project import MAX_FILE_BYTES, Project
 from moneypath.report import to_dict
 from moneypath.scan import scan
 
-from . import proof, risks
+from . import proof, risks, tool_proof
 from . import repair as repairs
 from .discover import LANGUAGES, Found, discover
 
@@ -310,7 +310,11 @@ class Checks:
         check.took_ms = round((time.perf_counter() - start) * 1000)
         check.doors, check.fix, check.files = doors_of(check.report), None, {}
         check.risks = risks.find(Project(check.root), policy.load(Project(check.root)), check.doors)
-        check.proof = proof.write(Project(check.root), policy.load(Project(check.root)), check.doors, self._callers(check.report))
+        check.proof = self._proofs(check, policy.load(Project(check.root)), check.doors)
+
+    def _proofs(self, check: Check, rules: policy.Policy, doors: list[dict]) -> dict[str, str]:
+        project = Project(check.root)
+        return {**proof.write(project, rules, doors, self._callers(check.report)), **tool_proof.write(project, rules, doors)}
 
     def rescan(self, check: Check, payouts: list[str], guards: dict[str, str], limit: int) -> None:
         with check.lock:
@@ -351,17 +355,18 @@ class Checks:
                 return
             # The tests come with the fix: they passed for nobody yet, and should pass once it is in place.
             chosen = [{**d, "missing": [g for g in d["missing"] if g in asked]} for d in picked]
-            made.files.update(proof.write(Project(check.root), rules, chosen, self._callers(check.report)))
+            made.files.update(self._proofs(check, rules, chosen))
             work = check.root.parent / "fixed"
             shutil.rmtree(work, ignore_errors=True)
             shutil.copytree(check.root, work)
             write_files(made.files, work)
-            kinds = {"moneypath_login": "authentication", "moneypath_approval": "approval"}
+            kinds = {"moneypath_login": "authentication", "moneypath_approval": "approval", "moneypath_approval_tool": "approval",
+                     "moneypath_approval_tool_async": "approval"}
             guards = dict(check.choice["guards"])
             for name, text in made.files.items():
-                if name.endswith(proof.FILE):
+                if name.endswith((proof.FILE, tool_proof.FILE)):
                     continue
-                for name in re.findall(r"\bmoneypath_(?:login|approval|amount_limit\w*)\b", text):
+                for name in re.findall(r"\bmoneypath_(?:login|approval(?:_tool(?:_async)?)?|amount_limit\w*)\b", text):
                     guards[name] = kinds.get(name, "amount_limit")
             old = check.choice
             check.choice = {**old, "guards": guards}
@@ -430,7 +435,7 @@ class Checks:
             before = {n: check.originals.get(n) for n in check.files}
             for name in check.files:  # somebody may have unpacked and run our tests first
                 path = self._inside(source, name)
-                if name.endswith(proof.FILE) and path.is_file() and proof.MARK.encode() in path.read_bytes():
+                if name.endswith((proof.FILE, tool_proof.FILE)) and path.is_file() and proof.MARK.encode() in path.read_bytes():
                     before[name] = path.read_bytes()
             self._same(source, before,
                        "changed since the check, so nothing was written. Load the folder again.")
