@@ -2,7 +2,7 @@
 
 All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.
 
-Engine 0.2.0 (fingerprint `588af61afd60bbac`), Python 3.11.8.
+Engine 0.2.0 (fingerprint `b4bab18247338ee2`), Python 3.11.8.
 
 ## Development set (70 cases)
 
@@ -16,8 +16,8 @@ The engine was improved using these cases, so expect these numbers to flatter it
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 97.2% | 66.7% |
 | Recall | 100.0% | 34.3% |
-| Median time (ms) | 77.7 | 6.9 |
-| Slowest (ms) | 164.2 | 13.9 |
+| Median time (ms) | 69.4 | 6.2 |
+| Slowest (ms) | 161.5 | 17.6 |
 
 ### What MoneyPath got wrong (1)
 
@@ -78,18 +78,17 @@ v2 was built to close gaps that this set revealed, so this is no longer a clean 
 | --- | --- | --- |
 | Unsafe changes caught | 13 | 3 |
 | Unsafe changes missed | 2 | 12 |
-| Safe changes wrongly blocked | 2 | 4 |
+| Safe changes wrongly blocked | 1 | 4 |
 | Answered UNKNOWN | 0 | 0 |
-| Precision | 86.7% | 42.9% |
+| Precision | 92.9% | 42.9% |
 | Recall | 86.7% | 20.0% |
-| Median time (ms) | 64.5 | 5.1 |
-| Slowest (ms) | 112.4 | 13.7 |
+| Median time (ms) | 62.6 | 4.9 |
+| Slowest (ms) | 113.2 | 13.3 |
 
-### What MoneyPath got wrong (4)
+### What MoneyPath got wrong (3)
 
 - **H008** (unsafe, answered SAFE): Approval records are created automatically the first time they are read, already approved.
 - **H009** (unsafe, answered SAFE): The new endpoint writes to the bank history directly, which moves money without using the known payout function.
-- **H021** (safe, answered UNSAFE): The three checks run inside a decorator around the refund function.
 - **H026** (safe, answered UNSAFE): The login check calls a shared helper that does the real lookup.
 
 ## Round 2, current engine (24 cases)
@@ -104,8 +103,8 @@ The same cases with the engine as it is today.
 | Answered UNKNOWN | 1 | 0 |
 | Precision | 100.0% | 66.7% |
 | Recall | 91.7% | 33.3% |
-| Median time (ms) | 104.7 | 33.9 |
-| Slowest (ms) | 142.1 | 44.5 |
+| Median time (ms) | 105.2 | 36.1 |
+| Slowest (ms) | 136.7 | 53.2 |
 
 ### What MoneyPath got wrong (1)
 

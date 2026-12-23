@@ -273,7 +273,7 @@ def get_balance_page(): Account.balance = 0
     assert "treated as open to the internet" in found.notes[0]
 
 
-@pytest.mark.parametrize("files,problem", [({"app.py": "from flask import Flask\napp = Flask(__name__)\n"}, "no_fastapi"),
+@pytest.mark.parametrize("files,problem", [({"app.py": "from bottle import Bottle\napp = Bottle()\n"}, "no_app"),
                                            ({"main.py": "from fastapi import FastAPI\napp = FastAPI()\n"}, "no_payout")])
 def test_projects_it_cannot_judge_get_no_verdict(checks, tmp_path, files, problem):
     check = checks.from_folder(str(make(tmp_path / "p", files)))

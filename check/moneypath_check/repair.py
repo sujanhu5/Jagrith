@@ -12,7 +12,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from moneypath import builder, policy
+from moneypath import builder, flask, policy
 from moneypath.guards import GuardReader
 from moneypath.model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, YES, ToolError
 from moneypath.project import Project
@@ -37,6 +37,7 @@ class _Edit:
     file: str
     call: ast.Call
     names: list[str]
+    above: int = 0  # Flask: put decorators above the function at this line
 
 
 def _offsets(text: str) -> list[int]:
@@ -134,6 +135,83 @@ def _fields(note: ast.expr, scope: Scope) -> tuple[str, ...]:
     return tuple(dict.fromkeys(out))
 
 
+def is_flask(module: Module) -> bool:
+    return any(source.split(".")[0] in ("flask", "quart") for source, _ in [*module.imports.values(), *module.inner_imports.values()])
+
+
+def _flask_amount(func: ast.AST | None, module: Module, path: str) -> tuple[str, str, str] | None:
+    """Like _amount: where a Flask function takes its amount from. None when there is none, or more than one."""
+    if func is None:
+        return None
+    kinds = {"json": "_json()", "get_json": "_json()", "form": "request.form", "args": "request.args", "values": "request.values"}
+    holders: dict[str, str] = {}
+
+    def kind_of(node: ast.expr) -> str:
+        if isinstance(node, ast.BoolOp):  # request.get_json() or {}
+            return kind_of(node.values[0])
+        if isinstance(node, ast.Call):
+            node = node.func
+        if isinstance(node, ast.Name):
+            return holders.get(node.id, "")
+        return node.attr if isinstance(node, ast.Attribute) and node.attr in kinds and ast.unparse(node.value).endswith("request") else ""
+
+    for node in ast.walk(func):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and (kind := kind_of(node.value)):
+            holders[node.targets[0].id] = kind
+    seen = set()
+    for node in ast.walk(func):
+        base, key = None, None
+        if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+            base, key = node.value, node.slice.value
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("get", "pop") and node.args \
+                and isinstance(node.args[0], ast.Constant):
+            base, key = node.func.value, node.args[0].value
+        if base is not None and isinstance(key, str) and "amount" in key.lower() and (kind := kind_of(base)):
+            seen.add(("json" if kind == "get_json" else kind, key))
+    seen |= {("view", a) for a in re.findall(r"\{(\w*amount\w*)", path)}
+    if len(seen) != 1:
+        return None
+    kind, key = seen.pop()
+    if kind == "view":
+        return key, f'request.view_args.get("{key}")', f"{key} from the address"
+    if not re.fullmatch(r"[\w .-]+", key):
+        return None
+    return key, f'{kinds[kind]}.get("{key}")', f"{key} from the request ({kind})"
+
+
+def _flask_login(code: Code, rules: policy.Policy) -> list[tuple[str, str]]:
+    """[(module, name)] of login decorators that this service uses without arguments, and the engine confirms."""
+    used: Counter[tuple[str, str]] = Counter()
+    reader = GuardReader(code, rules.max_amount, rules.guards)
+    for module in code.modules.values():
+        for node in module.nodes:
+            for item in getattr(node, "decorator_list", []):
+                if not isinstance(item, ast.Name) or re.search(r"admin|staff|employee|superuser|role", item.id):
+                    continue
+                found = Scope(code, module).eval(item)
+                name = getattr(found, "name", "")
+                if name in flask.LIBRARY_LOGINS and name.count("."):
+                    used[name.rsplit(".", 1)[0], name.rsplit(".", 1)[1]] += 1
+                elif isinstance(found, Func) and rules.guards.get(found.name) == AUTHENTICATION and (inner := flask.wrapper(found)) \
+                        and reader.confirm(AUTHENTICATION, inner).level == YES:
+                    home = next((d for d, m in code.modules.items() if m is found.module), "")
+                    used[home, found.name] += 1
+    return [key for key, _ in used.most_common()]
+
+
+def _session_key(code: Code) -> str:
+    """What this project looks for in Flask's session to know that somebody is logged in."""
+    seen: Counter[str] = Counter()
+    for module in code.modules.values():
+        for node in module.nodes:
+            if isinstance(node, ast.If) and flask.is_login_test(node.test, Scope(code, module)):
+                for part in ast.walk(node.test):
+                    if isinstance(part, ast.Constant) and isinstance(part.value, str) and flask._LOGIN_KEY.search(part.value) \
+                            and re.fullmatch(r"\w+", part.value):
+                        seen[part.value] += 1
+    return seen.most_common(1)[0][0] if seen else ""
+
+
 def _reaches(code: Code, start: Module, goal: Module) -> bool:
     """Does importing `start` end up importing `goal`? Then `goal` cannot import `start`."""
     seen, todo = set(), [start]
@@ -191,6 +269,11 @@ def _edit(text: str, edits: list[_Edit]) -> str:
     """Add names to each route's dependencies, from the bottom of the file up."""
     starts = _offsets(text)
     for edit in sorted(edits, key=lambda e: (e.call.lineno, e.call.col_offset), reverse=True):
+        if edit.above:
+            line = text[starts[edit.above - 1]:starts[edit.above]]
+            space = line[:len(line) - len(line.lstrip())]
+            text = text[:starts[edit.above - 1]] + "".join(f"{space}@{n}\n" for n in edit.names) + text[starts[edit.above - 1]:]
+            continue
         wanted = ", ".join(f"Depends({n})" for n in edit.names)
         existing = next((k.value for k in edit.call.keywords if k.arg == "dependencies"), None)
         if isinstance(existing, (ast.List, ast.Tuple)):
@@ -288,11 +371,26 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
         if project.exists(prefix + guards_file.FILE) and (prefix or ".") not in made \
                 and "added by MoneyPath" not in project.read(prefix + guards_file.FILE):
             raise ToolError(f"{prefix}{guards_file.FILE} already exists and was not written by MoneyPath")
-        box = made.setdefault(prefix or ".", {"prefix": prefix, "login": False, "approval": False, "limits": {}})
+        box = made.setdefault(prefix or ".", {"prefix": prefix, "login": False, "approval": False, "limits": {}, "flask": is_flask(module), "session": ""})
+        is_f = is_flask(module)
+        if is_f != box["flask"]:
+            out.left += [{"door": name, "check": LABEL[c], "why": "This folder mixes Flask and FastAPI, so this has to be done by hand."} for c in door["missing"]] if is_door else []
+            continue
         names, words = [], []
         if AUTHENTICATION in door["missing"]:
             own = None
-            for dotted, login in _own_login(code, rules):
+            for dotted, plain in _flask_login(code, rules) if is_f else ():
+                known = code.lookup(module, plain)
+                if known is None and plain not in module.functions and dotted and (
+                        dotted not in code.modules or not _reaches(code, code.modules[dotted], module)):
+                    imports.setdefault(module.file, set()).add(f"from {dotted} import {plain}")
+                    own = plain
+                elif isinstance(known, Func) and known.name == plain and code.modules.get(dotted) is known.module \
+                        and (known.module is not module or known.node.end_lineno < door["line"]) or getattr(known, "name", "") == f"{dotted}.{plain}":
+                    own = plain
+                if own:
+                    break
+            for dotted, login in () if is_f else _own_login(code, rules):
                 known = code.lookup(module, login.name)
                 if isinstance(known, Func) and known.id == login.id:
                     own = login.name
@@ -306,12 +404,14 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
                 words.append(f"login, using the project's own {own}")
             else:
                 box["login"] = True
+                box["session"] = _session_key(code) if is_f else ""
                 names.append(guards_file.LOGIN)
                 words.append("login")
         if AMOUNT_LIMIT in door["missing"]:
-            if amount := _amount(func, code, module, door["path"]):
+            if amount := (_flask_amount(func, module, door["path"]) if is_f else _amount(func, code, module, door["path"])):
                 # The name says where the amount comes from, so that two addresses never share the wrong check.
-                place = {"request.path": "path_", "request.quer": "query_"}.get(amount[1][:12], "")
+                place = {"request.path": "path_", "request.quer": "query_", "request.form": "form_", "request.args": "query_",
+                         "request.valu": "values_", "request.view": "path_"}.get(amount[1][:12], "")
                 limit = guards_file.LIMIT if place + amount[0] == "amount" else \
                     f"{guards_file.LIMIT}_{place}{re.sub(r'[^0-9a-zA-Z_]', '_', amount[0])}"
                 box["limits"][limit] = amount[1:]
@@ -327,12 +427,12 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
             words.append("signed approval of this exact request")
         if not names:
             continue
-        edit = edits.setdefault(module.file, {}).setdefault(call.lineno, _Edit(module.file, call, []))
+        edit = edits.setdefault(module.file, {}).setdefault(call.lineno, _Edit(module.file, call, [], func.lineno if is_f and func is not None else 0))
         edit.names += [n for n in names if n not in edit.names]
         ours = sorted(n for n in names if n.startswith("moneypath_"))
         if ours:
             imports.setdefault(module.file, set()).add("guards:" + ",".join(ours))
-        if not (isinstance(found := Scope(code, module).name("Depends"), object) and getattr(found, "name", "").endswith(".Depends")):
+        if not is_f and not (isinstance(found := Scope(code, module).name("Depends"), object) and getattr(found, "name", "").endswith(".Depends")):
             imports.setdefault(module.file, set()).add("from fastapi import Depends")
         out.added[name] = [*out.added.get(name, []), *(w for w in words if w not in out.added.get(name, []))]
 
@@ -355,7 +455,8 @@ def repair(project: Project, rules: policy.Policy, doors: list[dict], calls: dic
         out.files[file] = text
     for box in made.values():
         if box["login"] or box["approval"] or box["limits"]:
-            text = guards_file.write(box["login"], box["approval"], box["limits"], rules.max_amount)
+            text = guards_file.write_flask(box["login"], box["approval"], box["limits"], rules.max_amount, box["session"]) if box["flask"] \
+                else guards_file.write(box["login"], box["approval"], box["limits"], rules.max_amount)
             ast.parse(text)
             out.files[box["prefix"] + guards_file.FILE] = text
     out.files.update(setup)

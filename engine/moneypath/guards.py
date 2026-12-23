@@ -10,14 +10,14 @@ import ast
 from dataclasses import dataclass, field
 
 from .model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, MAYBE, NO, SERVICE_KEY, YES, Loc
-from . import binding
+from . import binding, flask
 from .pycode import CONFIG, RUNTIME, Client, Code, External, Func, Hidden, Instance, Module, Scope, hidden
 from .services import Setting
 
 PARAM, OUTSIDE = "param", "outside"
 # Library code that only transforms its input. It proves nothing about who is asking.
 PURE = ("re.", "json.", "base64.", "logging.", "math.", "time.", "datetime.", "typing.", "uuid.", "string.")
-QUIET = ("logging", "logger", "structlog", "fastapi", "starlette", "print", "warnings", "time", "datetime", "json", "re.")
+QUIET = ("logging", "logger", "structlog", "fastapi", "starlette", "flask.", "quart.", "werkzeug.", "print", "warnings", "time", "datetime", "json", "re.")
 BUILTINS = {"len", "str", "int", "bool", "float", "print", "isinstance", "repr", "sorted", "list", "dict", "set",
             "tuple", "min", "max", "abs", "sum", "any", "all", "getattr", "hasattr", "type"}
 BAD_STATES = {"pending", "rejected", "denied", "missing", "expired", "cancelled", "canceled", "new", "draft"}
@@ -63,7 +63,7 @@ def last_word(node: ast.expr) -> str:
         if isinstance(node.func, ast.Attribute) and node.func.attr == "get" and node.args \
                 and isinstance(node.args[0], ast.Constant):
             return str(node.args[0].value).lower()
-        if isinstance(node.func, ast.Name) and node.func.id == "int" and node.args:
+        if isinstance(node.func, ast.Name) and node.func.id in ("int", "float", "Decimal", "abs", "round") and node.args:
             return last_word(node.args[0])
         return last_word(node.func)
     return ""
@@ -80,6 +80,8 @@ class GuardReader:
     def origins(self, node: ast.expr | None, frame: Frame) -> frozenset[str]:
         if node is None or isinstance(node, ast.Constant):
             return frozenset()
+        if isinstance(node, (ast.Name, ast.Attribute, ast.Subscript, ast.Call)) and (known := self._flask(node, frame)):
+            return known
         if isinstance(node, ast.Name):
             if node.id in frame.origins:
                 return frame.origins[node.id]
@@ -104,19 +106,48 @@ class GuardReader:
                 out |= self.origins(child, frame)
         return out
 
+    def _flask(self, node: ast.expr, frame: Frame) -> frozenset[str]:
+        """Flask hands over the request through objects that are imported, not through parameters."""
+        source = flask.source_of(node, frame.scope)
+        if source == "request":
+            return frozenset({PARAM})
+        if source in ("session", "user"):  # signed by the server, or looked up by a library: a caller cannot make it up
+            return frozenset({PARAM, OUTSIDE})
+        if source == "g":
+            field = next((n.attr for n in ast.walk(node) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "g"), "")
+            key = f"g.{field}"
+            if not field or key in self._stack:
+                return frozenset({OUTSIDE})
+            self._stack.append(key)
+            try:
+                found: frozenset[str] = frozenset()
+                for func, value, module in flask.g_values(self.code, field):
+                    inner = self.frame(Func(module, func, f"{module.file}:{func.name}:{func.lineno}"))
+                    for step in ast.walk(func):
+                        if isinstance(step, ast.Assign):
+                            self.assign(step.targets, step.value, inner)
+                    found |= self.origins(value, inner)
+                return found or frozenset({OUTSIDE})
+            finally:
+                self._stack.pop()
+        return frozenset()
+
     def _return_origins(self, func: Func) -> frozenset[str]:
         if func.id in self._stack or len(self._stack) > 20:
             return frozenset()
         self._stack.append(func.id)
         try:
             frame = self.frame(func)
+            # What the caller passes in is added at the call. What is left is what the helper gets by itself,
+            # and in Flask that can be the request.
+            frame.origins = {name: origin - {PARAM} for name, origin in frame.origins.items()}
             found: frozenset[str] = frozenset()
             for node in ast.walk(func.node):
                 if isinstance(node, ast.Assign):
                     self.assign(node.targets, node.value, frame)
                 if isinstance(node, ast.Return) and node.value is not None:
                     found |= self.origins(node.value, frame)
-            return found & {OUTSIDE}
+            return found
         finally:
             self._stack.pop()
 
@@ -265,7 +296,7 @@ class GuardReader:
                 return Verdict(MAYBE, "its source code is not in the project", loc)
         if kind == AMOUNT_LIMIT:
             return self._amount(node, outcome, frame)
-        if inline:
+        if inline and not (kind == AUTHENTICATION and flask.is_login_test(node, frame.scope)):
             return Verdict(NO)
         if isinstance(node, ast.Compare):
             op = type(node.ops[0])
@@ -468,12 +499,14 @@ class GuardReader:
     def _walk(self, kind: str, body: list[ast.stmt], frame: Frame, level: Verdict, exits: list):
         """Returns (level, frame) when the end of the block can be reached, else None."""
         for stmt in body:
+            if isinstance(stmt, ast.Return) and flask.is_abort(stmt.value, frame.scope):
+                return None
             if isinstance(stmt, ast.Return):
                 if stmt.value is not None:
                     level = self._calls(kind, stmt.value, frame, level)
                 exits.append((level, stmt.value, frame, self._loc(stmt, frame)))
                 return None
-            if isinstance(stmt, ast.Raise):
+            if isinstance(stmt, ast.Raise) or isinstance(stmt, ast.Expr) and flask.is_abort(stmt.value, frame.scope):
                 return None
             if isinstance(stmt, (ast.Break, ast.Continue)):
                 return level, frame

@@ -28,7 +28,9 @@ NOT_MONEY = re.compile(r"^_*(from|to|screen|open|get|list|show|read|fetch|find|i
 LOGIN = re.compile(r"current_(active_|verified_)?(user|admin|account|merchant|app|customer|staff|superuser|principal)|"
                    r"^_*(require|verify|check|validate|authenticate|ensure|need|get|decode)_(\w+_)?"
                    r"(user|auth|authenticated|authentication|login|token|(\w*_)?key|admin|supervisor|jwt|credentials?|merchant|"
-                   r"employee|staff|role|pin|password|bearer)$|^(authenticate|authorize|auth|login_required|protected)$")
+                   r"employee|staff|role|pin|password|bearer)$|^(authenticate|authorize|auth|protected)$|"
+                   r"(login|auth|token|admin|role|roles|user|jwt|key|session|permission)_required$|^(needs|requires?)_(login|auth|admin|role)|"
+                   r"^(check|load|before)_?(logged_in_user|login|auth|request_auth)$")
 NOT_LOGIN = re.compile(r"exist|blocked|found|active_token|refresh|not_|reset|hash|create|new_|confirm")
 LIMIT = re.compile(r"(limit|max|cap|ceiling).*(amount|payout|transfer)|(amount|payout|transfer).*(limit|max|cap)")
 APPROVAL = re.compile(r"(require|check|verify|ensure|enforce|assert|need).*(approv|permit|second_person|maker_checker|four_eyes)")
@@ -68,6 +70,7 @@ class Found:
     frameworks: list[str] = field(default_factory=list)
     services: list[str] = field(default_factory=list)
     problem: str = ""
+    flask: bool = False
 
     def to_dict(self) -> dict:
         out = asdict(self)
@@ -138,11 +141,14 @@ def _balance_change(func: ast.AST) -> str:
 
 
 def _calls(func: ast.AST) -> set[str]:
-    return {_word(n.func) for n in ast.walk(func) if isinstance(n, ast.Call)}
+    """Names called in the body. @app.post("/x") above a function is not a call that the function makes."""
+    return {_word(n.func) for part in getattr(func, "body", []) for n in ast.walk(part) if isinstance(n, ast.Call)}
 
 
 def _raises(func: ast.AST) -> bool:
-    return any(isinstance(n, ast.Raise) for n in ast.walk(func))
+    """Can it refuse: raise an error, or in Flask call abort() or answer 401 or 403?"""
+    return any(isinstance(n, ast.Raise) or isinstance(n, ast.Call) and _word(n.func) in ("abort", "redirect")
+               or isinstance(n, ast.Constant) and n.value in (401, 403) and not isinstance(n.value, bool) for n in ast.walk(func))
 
 
 def _forwards(tree: ast.Module, func: ast.AST, services: set[str]) -> str:
@@ -200,9 +206,12 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
             if not reasons:
                 continue
             if name in GENERIC:  # a rule for "create" would match every create in the project, so name its callers
-                for where, caller in callers.get(name, [])[:3] if strong else []:
-                    if caller.name not in GENERIC:
-                        add(caller.name, where, caller, [f"It calls {name} in {file}, which moves money."], False, True)
+                named_callers = [(w, c) for w, c in callers.get(name, []) if c.name not in GENERIC] if strong else []
+                for where, caller in named_callers[:3]:
+                    add(caller.name, where, caller, [f"It calls {name} in {file}, which moves money."], False, True)
+                owner = next((c.name for c in tree.body if isinstance(c, ast.ClassDef) and func in c.body), "")
+                if strong and owner and not named_callers and name != "__init__":
+                    add(f"{owner}.{name}", file, func, reasons, True, True)
                 continue
             add(name, file, func, reasons, strong, strong or named)
 
@@ -225,23 +234,32 @@ def _payouts(trees: dict[str, ast.Module], services: set[str]) -> tuple[list[Can
 
 def _guards(trees: dict[str, ast.Module]) -> list[Candidate]:
     used: Counter[str] = Counter()
+    hooks: set[str] = set()
     for tree in trees.values():
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and _word(node.func) in ("Depends", "Security") and node.args:
                 used[_word(node.args[0])] += 1
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for item in node.decorator_list:
+                    name = _word(item.func if isinstance(item, ast.Call) else item)
+                    used[name] += 1
+                    if name in ("before_request", "before_app_request"):
+                        hooks.add(node.name)
     found: dict[str, Candidate] = {}
     for file, tree in trees.items():
         for func in _functions(tree):
             name = func.name.lower()
+            asks = func.name in hooks and re.search(r"session|user|token|login|auth", ast.unparse(func), re.I)
             kind = "approval" if APPROVAL.search(name) else "amount_limit" if LIMIT.search(name) \
-                else "authentication" if LOGIN.search(name) else ""
+                else "authentication" if LOGIN.search(name) or asks else ""
             if kind == "authentication" and (NOT_LOGIN.search(name) or not used[func.name] and not re.match(
                     r"_*(require|verify|check|validate|authenticate|authorize|ensure|need)", name)):
                 continue
             if not kind or func.name in found or not (_raises(func) or used[func.name]):
                 continue
             times = used[func.name]
-            why = f"Used {times} time{'s' if times != 1 else ''} as a FastAPI dependency." if times \
+            why = "It runs before every request." if func.name in hooks else \
+                f"Used {times} time{'s' if times != 1 else ''} in front of other functions." if times \
                 else "Its name says it is a check, and it can refuse."
             found[func.name] = Candidate(func.name, file, func.lineno, [why], True, kind)
     return sorted(found.values(), key=lambda c: (c.kind, c.file, c.line))[:MOST]
@@ -299,8 +317,9 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
                 (project.root / name).unlink(missing_ok=True)
     apps = []
     for file, tree in trees.items():
-        if any(isinstance(n, ast.Call) and _word(n.func) == "FastAPI" for n in ast.walk(tree)):
+        if any(isinstance(n, ast.Call) and _word(n.func) in ("FastAPI", "Flask") for n in ast.walk(tree)):
             apps.append((file, import_root(project, file, tree)))
+            found.flask |= any(isinstance(n, ast.Call) and _word(n.func) == "Flask" for n in ast.walk(tree))
     lonely, roots = [], {}
     for file, root in apps:
         homes = [s for s in services.values() if s.code is not None and _inside(file, s.code)]
@@ -342,7 +361,7 @@ def _setup(project: Project, trees: dict[str, ast.Module], found: Found) -> dict
             (project.root / target).write_text(found.extra[target], "utf-8", newline="\n")
     found.services = sorted({*services, *(names if lonely else ())})
     if not apps:
-        found.problem = "no_fastapi"
+        found.problem = "no_app"
     folders = {s.name: found.code.get(s.name, s.code) for s in services.values() if s.code or s.name in found.code}
     return folders
 

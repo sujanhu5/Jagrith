@@ -57,3 +57,8 @@ Each entry: what was chosen, and why.
 53. **The recorder replaces the code inside the payout function, not the function.** It works for methods, handlers and renamed imports, and does not depend on FastAPI's internals, which changed in recent versions.
 54. **Settings that could lead to a real system are always replaced in the tests. Others keep the project's own values**, so that a proper request can get through.
 55. **Step 3 found a bug in the fixes.** Two addresses with the amount in different places shared one limit check, which refused proper requests. A scan cannot see that. Running it can.
+56. **Flask checks are turned into functions that raise, only for reading.** One set of rules then judges both frameworks. FastAPI reports did not change, except H021, whose checks inside a decorator are now understood.
+57. **Flask-Login and Flask-JWT-Extended are trusted by name.** Their source is not in a project, but what they do is known. `jwt_required(optional=True)` is not trusted.
+58. **Flask's session counts as proof of a login, because the server signs it. Request data does not.** Only fields with names such as `user_id` count, not a shopping cart.
+59. **An approval written inside a handler is not trusted, only one in a named function.** `if user.approved` often means that the account is approved, not the payment.
+60. **A payout function that checks something inside itself is never reported as proven open.** The recorder in the proof tests replaces those lines, so the test says that it cannot tell.

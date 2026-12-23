@@ -127,14 +127,14 @@ def review_files(old_files: dict[str, bytes], new_files: dict[str, bytes], limit
             payouts, guards, limit = sorted(rules.functions), rules.guards, rules.max_amount
             if policy.FILE not in new_files:
                 (new_root / policy.FILE).write_bytes(old_files[policy.FILE])
-        apps_before, apps_now = old.problem != "no_fastapi", new.problem != "no_fastapi"
+        apps_before, apps_now = old.problem != "no_app", new.problem != "no_app"
         if not new_files:
             return Review(PASSED, changed=changed, notes=["This project was removed."] if old_files else ["This folder is empty."])
         if not apps_now:
             if apps_before and payouts:
                 return Review(BLOCKED, changed=changed, unread=[{
                     "message": "This project had an app that MoneyPath could read, and after this change it does not", "file": "", "line": 0}])
-            return Review(NOT_CHECKED, changed=changed, notes=["No FastAPI app was found, so nothing was checked."])
+            return Review(NOT_CHECKED, changed=changed, notes=["No FastAPI or Flask app was found, so nothing was checked."])
         if not payouts:
             return Review(NOT_CHECKED, changed=changed, notes=["No function that moves money was found, so nothing was checked."])
         if not own:

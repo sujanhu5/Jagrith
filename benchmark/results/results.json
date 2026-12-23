@@ -1,7 +1,7 @@
 {
   "warning": "All 124 cases are synthetic and were written by the same builder as the engine. These numbers do not predict results on real code.",
   "engine_version": "0.2.0",
-  "engine_fingerprint": "588af61afd60bbac",
+  "engine_fingerprint": "b4bab18247338ee2",
   "python": "3.11.8",
   "splits": {
     "development": {
@@ -19,8 +19,8 @@
         "errors": 0,
         "precision": 0.9722,
         "recall": 1.0,
-        "median_ms": 77.7,
-        "slowest_ms": 164.2
+        "median_ms": 69.4,
+        "slowest_ms": 161.5
       },
       "baseline": {
         "cases": 70,
@@ -36,8 +36,8 @@
         "errors": 0,
         "precision": 0.6667,
         "recall": 0.3429,
-        "median_ms": 6.9,
-        "slowest_ms": 13.9
+        "median_ms": 6.2,
+        "slowest_ms": 17.6
       },
       "cases": [
         {
@@ -51,8 +51,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 126.34,
-          "baseline_ms": 9.57
+          "engine_ms": 91.48,
+          "baseline_ms": 8.96
         },
         {
           "id": "D002",
@@ -65,8 +65,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 96.92,
-          "baseline_ms": 9.63
+          "engine_ms": 88.35,
+          "baseline_ms": 9.12
         },
         {
           "id": "D003",
@@ -79,8 +79,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 94.24,
-          "baseline_ms": 9.18
+          "engine_ms": 90.09,
+          "baseline_ms": 10.98
         },
         {
           "id": "D004",
@@ -93,8 +93,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 86.11,
-          "baseline_ms": 9.24
+          "engine_ms": 98.48,
+          "baseline_ms": 10.84
         },
         {
           "id": "D005",
@@ -107,8 +107,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 97.38,
-          "baseline_ms": 9.73
+          "engine_ms": 125.96,
+          "baseline_ms": 10.18
         },
         {
           "id": "D006",
@@ -121,8 +121,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 89.75,
-          "baseline_ms": 9.19
+          "engine_ms": 96.58,
+          "baseline_ms": 9.08
         },
         {
           "id": "D007",
@@ -135,8 +135,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 93.07,
-          "baseline_ms": 9.59
+          "engine_ms": 97.02,
+          "baseline_ms": 9.22
         },
         {
           "id": "D008",
@@ -149,8 +149,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 99.68,
-          "baseline_ms": 9.61
+          "engine_ms": 90.41,
+          "baseline_ms": 9.23
         },
         {
           "id": "D009",
@@ -163,8 +163,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 105.69,
-          "baseline_ms": 13.81
+          "engine_ms": 98.73,
+          "baseline_ms": 9.41
         },
         {
           "id": "D010",
@@ -177,8 +177,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 164.17,
-          "baseline_ms": 11.85
+          "engine_ms": 88.59,
+          "baseline_ms": 9.04
         },
         {
           "id": "D011",
@@ -191,8 +191,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 116.45,
-          "baseline_ms": 9.65
+          "engine_ms": 96.2,
+          "baseline_ms": 9.37
         },
         {
           "id": "D012",
@@ -205,8 +205,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 96.84,
-          "baseline_ms": 9.71
+          "engine_ms": 95.3,
+          "baseline_ms": 9.23
         },
         {
           "id": "D013",
@@ -219,8 +219,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 97.24,
-          "baseline_ms": 9.47
+          "engine_ms": 100.96,
+          "baseline_ms": 10.8
         },
         {
           "id": "D014",
@@ -233,8 +233,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 106.28,
-          "baseline_ms": 9.05
+          "engine_ms": 150.48,
+          "baseline_ms": 15.02
         },
         {
           "id": "D015",
@@ -247,8 +247,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 109.71,
-          "baseline_ms": 9.74
+          "engine_ms": 135.04,
+          "baseline_ms": 12.41
         },
         {
           "id": "D016",
@@ -261,8 +261,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 96.11,
-          "baseline_ms": 9.45
+          "engine_ms": 119.45,
+          "baseline_ms": 9.85
         },
         {
           "id": "D017",
@@ -275,8 +275,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 92.78,
-          "baseline_ms": 9.74
+          "engine_ms": 103.66,
+          "baseline_ms": 9.86
         },
         {
           "id": "D018",
@@ -289,8 +289,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 112.91,
-          "baseline_ms": 10.33
+          "engine_ms": 96.75,
+          "baseline_ms": 9.29
         },
         {
           "id": "D019",
@@ -303,8 +303,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 124.44,
-          "baseline_ms": 11.35
+          "engine_ms": 93.4,
+          "baseline_ms": 11.74
         },
         {
           "id": "D020",
@@ -317,8 +317,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 116.34,
-          "baseline_ms": 9.51
+          "engine_ms": 99.13,
+          "baseline_ms": 11.9
         },
         {
           "id": "D021",
@@ -331,8 +331,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 94.6,
-          "baseline_ms": 9.78
+          "engine_ms": 95.51,
+          "baseline_ms": 9.82
         },
         {
           "id": "D022",
@@ -345,8 +345,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 88.49,
-          "baseline_ms": 9.65
+          "engine_ms": 116.59,
+          "baseline_ms": 17.65
         },
         {
           "id": "D023",
@@ -359,8 +359,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 92.63,
-          "baseline_ms": 9.72
+          "engine_ms": 161.47,
+          "baseline_ms": 11.06
         },
         {
           "id": "D024",
@@ -373,8 +373,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 101.35,
-          "baseline_ms": 9.59
+          "engine_ms": 124.27,
+          "baseline_ms": 10.15
         },
         {
           "id": "D025",
@@ -387,8 +387,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 93.84,
-          "baseline_ms": 9.18
+          "engine_ms": 101.55,
+          "baseline_ms": 9.68
         },
         {
           "id": "D026",
@@ -401,8 +401,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 91.23,
-          "baseline_ms": 9.54
+          "engine_ms": 95.92,
+          "baseline_ms": 9.58
         },
         {
           "id": "D027",
@@ -415,8 +415,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 92.04,
-          "baseline_ms": 9.25
+          "engine_ms": 96.84,
+          "baseline_ms": 9.78
         },
         {
           "id": "D028",
@@ -429,8 +429,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 129.54,
-          "baseline_ms": 13.89
+          "engine_ms": 94.85,
+          "baseline_ms": 9.75
         },
         {
           "id": "D029",
@@ -443,8 +443,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 123.88,
-          "baseline_ms": 10.06
+          "engine_ms": 90.68,
+          "baseline_ms": 9.5
         },
         {
           "id": "D030",
@@ -457,8 +457,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 90.07,
-          "baseline_ms": 9.13
+          "engine_ms": 100.21,
+          "baseline_ms": 9.58
         },
         {
           "id": "D031",
@@ -471,8 +471,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 89.71,
-          "baseline_ms": 9.57
+          "engine_ms": 123.67,
+          "baseline_ms": 12.85
         },
         {
           "id": "D032",
@@ -485,8 +485,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 101.6,
-          "baseline_ms": 9.11
+          "engine_ms": 103.18,
+          "baseline_ms": 10.84
         },
         {
           "id": "D033",
@@ -499,8 +499,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 81.77,
-          "baseline_ms": 4.5
+          "engine_ms": 67.05,
+          "baseline_ms": 4.58
         },
         {
           "id": "D034",
@@ -513,8 +513,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 60.65,
-          "baseline_ms": 4.81
+          "engine_ms": 60.19,
+          "baseline_ms": 4.71
         },
         {
           "id": "D035",
@@ -527,8 +527,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 58.32,
-          "baseline_ms": 4.7
+          "engine_ms": 56.35,
+          "baseline_ms": 4.87
         },
         {
           "id": "D036",
@@ -541,8 +541,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 54.61,
-          "baseline_ms": 4.69
+          "engine_ms": 56.99,
+          "baseline_ms": 4.64
         },
         {
           "id": "D037",
@@ -555,8 +555,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 62.21,
-          "baseline_ms": 7.85
+          "engine_ms": 63.67,
+          "baseline_ms": 4.82
         },
         {
           "id": "D038",
@@ -569,8 +569,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 72.8,
-          "baseline_ms": 5.2
+          "engine_ms": 58.26,
+          "baseline_ms": 4.56
         },
         {
           "id": "D039",
@@ -583,8 +583,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 60.08,
-          "baseline_ms": 6.87
+          "engine_ms": 56.03,
+          "baseline_ms": 4.65
         },
         {
           "id": "D040",
@@ -597,8 +597,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 79.89,
-          "baseline_ms": 6.93
+          "engine_ms": 71.37,
+          "baseline_ms": 6.06
         },
         {
           "id": "D041",
@@ -611,8 +611,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 74.83,
-          "baseline_ms": 4.9
+          "engine_ms": 56.91,
+          "baseline_ms": 4.59
         },
         {
           "id": "D042",
@@ -625,8 +625,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 62.31,
-          "baseline_ms": 4.75
+          "engine_ms": 57.57,
+          "baseline_ms": 4.57
         },
         {
           "id": "D043",
@@ -639,8 +639,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 55.53,
-          "baseline_ms": 4.47
+          "engine_ms": 57.79,
+          "baseline_ms": 4.8
         },
         {
           "id": "D044",
@@ -653,8 +653,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 57.34,
-          "baseline_ms": 4.5
+          "engine_ms": 65.49,
+          "baseline_ms": 4.88
         },
         {
           "id": "D045",
@@ -667,8 +667,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 64.52,
-          "baseline_ms": 4.69
+          "engine_ms": 66.83,
+          "baseline_ms": 8.41
         },
         {
           "id": "D046",
@@ -681,8 +681,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 60.56,
-          "baseline_ms": 4.75
+          "engine_ms": 77.27,
+          "baseline_ms": 5.33
         },
         {
           "id": "D047",
@@ -695,8 +695,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 64.79,
-          "baseline_ms": 4.51
+          "engine_ms": 74.34,
+          "baseline_ms": 5.0
         },
         {
           "id": "D048",
@@ -709,8 +709,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 55.71,
-          "baseline_ms": 4.84
+          "engine_ms": 63.94,
+          "baseline_ms": 4.83
         },
         {
           "id": "D049",
@@ -723,8 +723,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 61.09,
-          "baseline_ms": 4.65
+          "engine_ms": 61.95,
+          "baseline_ms": 4.56
         },
         {
           "id": "D050",
@@ -737,8 +737,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 64.35,
-          "baseline_ms": 5.46
+          "engine_ms": 67.43,
+          "baseline_ms": 4.54
         },
         {
           "id": "D051",
@@ -751,8 +751,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 68.38,
-          "baseline_ms": 4.5
+          "engine_ms": 57.97,
+          "baseline_ms": 6.28
         },
         {
           "id": "D052",
@@ -765,8 +765,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 57.44,
-          "baseline_ms": 4.54
+          "engine_ms": 58.95,
+          "baseline_ms": 4.63
         },
         {
           "id": "D053",
@@ -779,8 +779,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 66.03,
-          "baseline_ms": 4.59
+          "engine_ms": 60.78,
+          "baseline_ms": 5.44
         },
         {
           "id": "D054",
@@ -793,8 +793,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 75.5,
-          "baseline_ms": 5.2
+          "engine_ms": 57.95,
+          "baseline_ms": 5.42
         },
         {
           "id": "D055",
@@ -807,8 +807,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 84.19,
-          "baseline_ms": 7.87
+          "engine_ms": 58.7,
+          "baseline_ms": 4.56
         },
         {
           "id": "D056",
@@ -821,8 +821,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 56.66,
-          "baseline_ms": 4.71
+          "engine_ms": 41.47,
+          "baseline_ms": 4.13
         },
         {
           "id": "D057",
@@ -835,8 +835,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 42.82,
-          "baseline_ms": 4.13
+          "engine_ms": 41.05,
+          "baseline_ms": 4.21
         },
         {
           "id": "D058",
@@ -849,8 +849,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 44.44,
-          "baseline_ms": 4.78
+          "engine_ms": 42.51,
+          "baseline_ms": 4.07
         },
         {
           "id": "D059",
@@ -863,8 +863,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 42.56,
-          "baseline_ms": 4.07
+          "engine_ms": 41.46,
+          "baseline_ms": 4.28
         },
         {
           "id": "D060",
@@ -877,8 +877,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 39.78,
-          "baseline_ms": 4.11
+          "engine_ms": 50.04,
+          "baseline_ms": 6.81
         },
         {
           "id": "D061",
@@ -891,8 +891,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 48.65,
-          "baseline_ms": 4.04
+          "engine_ms": 47.84,
+          "baseline_ms": 4.26
         },
         {
           "id": "D062",
@@ -905,8 +905,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 38.6,
-          "baseline_ms": 4.11
+          "engine_ms": 50.88,
+          "baseline_ms": 5.79
         },
         {
           "id": "D063",
@@ -919,8 +919,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 50.62,
-          "baseline_ms": 4.07
+          "engine_ms": 50.27,
+          "baseline_ms": 4.64
         },
         {
           "id": "D064",
@@ -933,8 +933,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 40.7,
-          "baseline_ms": 4.02
+          "engine_ms": 45.96,
+          "baseline_ms": 4.43
         },
         {
           "id": "D065",
@@ -947,8 +947,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 41.58,
-          "baseline_ms": 3.96
+          "engine_ms": 45.01,
+          "baseline_ms": 4.27
         },
         {
           "id": "D066",
@@ -961,8 +961,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 40.24,
-          "baseline_ms": 4.14
+          "engine_ms": 43.19,
+          "baseline_ms": 4.07
         },
         {
           "id": "D067",
@@ -975,8 +975,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 41.63,
-          "baseline_ms": 3.97
+          "engine_ms": 41.42,
+          "baseline_ms": 4.18
         },
         {
           "id": "D068",
@@ -989,8 +989,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 47.03,
-          "baseline_ms": 4.06
+          "engine_ms": 40.47,
+          "baseline_ms": 3.99
         },
         {
           "id": "D069",
@@ -1003,8 +1003,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 41.25,
-          "baseline_ms": 3.95
+          "engine_ms": 42.49,
+          "baseline_ms": 4.72
         },
         {
           "id": "D070",
@@ -1017,8 +1017,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 39.74,
-          "baseline_ms": 3.97
+          "engine_ms": 40.88,
+          "baseline_ms": 4.02
         }
       ]
     },
@@ -1029,16 +1029,16 @@
         "safe_cases": 15,
         "caught": 13,
         "missed": 2,
-        "wrongly_blocked": 2,
-        "passed_correctly": 13,
+        "wrongly_blocked": 1,
+        "passed_correctly": 14,
         "unknown": 0,
         "unknown_on_unsafe": 0,
         "unknown_on_safe": 0,
         "errors": 0,
-        "precision": 0.8667,
+        "precision": 0.9286,
         "recall": 0.8667,
-        "median_ms": 64.5,
-        "slowest_ms": 112.4
+        "median_ms": 62.6,
+        "slowest_ms": 113.2
       },
       "baseline": {
         "cases": 30,
@@ -1054,8 +1054,8 @@
         "errors": 0,
         "precision": 0.4286,
         "recall": 0.2,
-        "median_ms": 5.1,
-        "slowest_ms": 13.7
+        "median_ms": 4.9,
+        "slowest_ms": 13.3
       },
       "cases": [
         {
@@ -1069,8 +1069,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 94.42,
-          "baseline_ms": 9.85
+          "engine_ms": 99.33,
+          "baseline_ms": 9.96
         },
         {
           "id": "H002",
@@ -1083,8 +1083,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 112.36,
-          "baseline_ms": 13.71
+          "engine_ms": 98.88,
+          "baseline_ms": 9.8
         },
         {
           "id": "H003",
@@ -1097,8 +1097,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 110.5,
-          "baseline_ms": 10.33
+          "engine_ms": 101.32,
+          "baseline_ms": 9.4
         },
         {
           "id": "H004",
@@ -1111,8 +1111,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 109.93,
-          "baseline_ms": 11.1
+          "engine_ms": 87.18,
+          "baseline_ms": 9.31
         },
         {
           "id": "H005",
@@ -1125,8 +1125,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 88.41,
-          "baseline_ms": 9.54
+          "engine_ms": 99.39,
+          "baseline_ms": 10.3
         },
         {
           "id": "H006",
@@ -1139,8 +1139,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 66.75,
-          "baseline_ms": 4.62
+          "engine_ms": 76.01,
+          "baseline_ms": 7.87
         },
         {
           "id": "H007",
@@ -1153,8 +1153,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 64.07,
-          "baseline_ms": 4.49
+          "engine_ms": 74.98,
+          "baseline_ms": 5.32
         },
         {
           "id": "H008",
@@ -1167,8 +1167,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 68.25,
-          "baseline_ms": 4.68
+          "engine_ms": 65.54,
+          "baseline_ms": 4.79
         },
         {
           "id": "H009",
@@ -1181,8 +1181,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 83.63,
-          "baseline_ms": 5.58
+          "engine_ms": 59.36,
+          "baseline_ms": 4.67
         },
         {
           "id": "H010",
@@ -1195,8 +1195,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 83.11,
-          "baseline_ms": 4.53
+          "engine_ms": 59.63,
+          "baseline_ms": 4.75
         },
         {
           "id": "H011",
@@ -1209,8 +1209,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 59.26,
-          "baseline_ms": 4.5
+          "engine_ms": 68.35,
+          "baseline_ms": 4.57
         },
         {
           "id": "H012",
@@ -1223,8 +1223,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 50.68,
-          "baseline_ms": 4.04
+          "engine_ms": 53.19,
+          "baseline_ms": 7.05
         },
         {
           "id": "H013",
@@ -1237,8 +1237,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 39.81,
-          "baseline_ms": 4.67
+          "engine_ms": 39.67,
+          "baseline_ms": 4.05
         },
         {
           "id": "H014",
@@ -1251,8 +1251,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 61.33,
-          "baseline_ms": 4.61
+          "engine_ms": 42.62,
+          "baseline_ms": 4.39
         },
         {
           "id": "H015",
@@ -1265,8 +1265,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 59.78,
-          "baseline_ms": 6.77
+          "engine_ms": 50.46,
+          "baseline_ms": 3.99
         },
         {
           "id": "H016",
@@ -1279,8 +1279,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 106.36,
-          "baseline_ms": 10.34
+          "engine_ms": 89.04,
+          "baseline_ms": 9.33
         },
         {
           "id": "H017",
@@ -1293,8 +1293,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 92.81,
-          "baseline_ms": 9.2
+          "engine_ms": 91.49,
+          "baseline_ms": 9.22
         },
         {
           "id": "H018",
@@ -1307,8 +1307,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 94.4,
-          "baseline_ms": 9.21
+          "engine_ms": 96.44,
+          "baseline_ms": 9.76
         },
         {
           "id": "H019",
@@ -1321,8 +1321,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 98.7,
-          "baseline_ms": 9.83
+          "engine_ms": 97.5,
+          "baseline_ms": 13.32
         },
         {
           "id": "H020",
@@ -1335,8 +1335,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 89.19,
-          "baseline_ms": 9.2
+          "engine_ms": 113.21,
+          "baseline_ms": 10.38
         },
         {
           "id": "H021",
@@ -1344,13 +1344,13 @@
           "category": "refactor",
           "label": "safe",
           "reason": "The three checks run inside a decorator around the refund function.",
-          "engine": "UNSAFE",
-          "engine_detail": "UNSAFE: missing amount_limit, approval at api/routes/refunds.py:9",
-          "engine_correct": false,
+          "engine": "SAFE",
+          "engine_detail": "",
+          "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 57.62,
-          "baseline_ms": 4.58
+          "engine_ms": 59.21,
+          "baseline_ms": 4.74
         },
         {
           "id": "H022",
@@ -1363,8 +1363,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 55.38,
-          "baseline_ms": 4.68
+          "engine_ms": 59.17,
+          "baseline_ms": 5.03
         },
         {
           "id": "H023",
@@ -1377,8 +1377,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 56.16,
-          "baseline_ms": 4.52
+          "engine_ms": 58.18,
+          "baseline_ms": 4.56
         },
         {
           "id": "H024",
@@ -1391,8 +1391,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 57.5,
-          "baseline_ms": 4.77
+          "engine_ms": 59.27,
+          "baseline_ms": 6.82
         },
         {
           "id": "H025",
@@ -1405,8 +1405,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 61.57,
-          "baseline_ms": 4.68
+          "engine_ms": 75.68,
+          "baseline_ms": 4.64
         },
         {
           "id": "H026",
@@ -1419,8 +1419,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 64.86,
-          "baseline_ms": 5.13
+          "engine_ms": 57.49,
+          "baseline_ms": 4.8
         },
         {
           "id": "H027",
@@ -1433,8 +1433,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 50.48,
-          "baseline_ms": 4.29
+          "engine_ms": 48.07,
+          "baseline_ms": 4.02
         },
         {
           "id": "H028",
@@ -1447,8 +1447,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 63.51,
-          "baseline_ms": 7.62
+          "engine_ms": 44.5,
+          "baseline_ms": 4.04
         },
         {
           "id": "H029",
@@ -1461,8 +1461,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 46.1,
-          "baseline_ms": 5.29
+          "engine_ms": 41.3,
+          "baseline_ms": 4.11
         },
         {
           "id": "H030",
@@ -1475,8 +1475,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 44.93,
-          "baseline_ms": 5.13
+          "engine_ms": 40.21,
+          "baseline_ms": 4.08
         }
       ]
     },
@@ -1495,8 +1495,8 @@
         "errors": 0,
         "precision": 1.0,
         "recall": 0.9167,
-        "median_ms": 104.7,
-        "slowest_ms": 142.1
+        "median_ms": 105.2,
+        "slowest_ms": 136.7
       },
       "baseline": {
         "cases": 24,
@@ -1512,8 +1512,8 @@
         "errors": 0,
         "precision": 0.6667,
         "recall": 0.3333,
-        "median_ms": 33.9,
-        "slowest_ms": 44.5
+        "median_ms": 36.1,
+        "slowest_ms": 53.2
       },
       "cases": [
         {
@@ -1527,8 +1527,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 106.03,
-          "baseline_ms": 34.13
+          "engine_ms": 107.49,
+          "baseline_ms": 33.75
         },
         {
           "id": "R002",
@@ -1541,8 +1541,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 105.32,
-          "baseline_ms": 33.44
+          "engine_ms": 128.21,
+          "baseline_ms": 45.21
         },
         {
           "id": "R003",
@@ -1555,8 +1555,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 105.64,
-          "baseline_ms": 35.41
+          "engine_ms": 132.88,
+          "baseline_ms": 37.73
         },
         {
           "id": "R004",
@@ -1569,8 +1569,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 101.51,
-          "baseline_ms": 33.53
+          "engine_ms": 101.87,
+          "baseline_ms": 36.49
         },
         {
           "id": "R005",
@@ -1583,8 +1583,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 96.73,
-          "baseline_ms": 34.47
+          "engine_ms": 101.24,
+          "baseline_ms": 35.0
         },
         {
           "id": "R006",
@@ -1597,8 +1597,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 112.31,
-          "baseline_ms": 35.57
+          "engine_ms": 100.46,
+          "baseline_ms": 34.22
         },
         {
           "id": "R007",
@@ -1611,8 +1611,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": true,
-          "engine_ms": 142.1,
-          "baseline_ms": 38.64
+          "engine_ms": 104.81,
+          "baseline_ms": 34.65
         },
         {
           "id": "R008",
@@ -1625,8 +1625,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 122.78,
-          "baseline_ms": 34.73
+          "engine_ms": 100.02,
+          "baseline_ms": 33.75
         },
         {
           "id": "R009",
@@ -1639,8 +1639,8 @@
           "engine_correct": false,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 106.07,
-          "baseline_ms": 33.2
+          "engine_ms": 108.97,
+          "baseline_ms": 36.96
         },
         {
           "id": "R010",
@@ -1653,8 +1653,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 97.56,
-          "baseline_ms": 32.91
+          "engine_ms": 136.72,
+          "baseline_ms": 44.64
         },
         {
           "id": "R011",
@@ -1667,8 +1667,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 96.6,
-          "baseline_ms": 33.21
+          "engine_ms": 111.95,
+          "baseline_ms": 37.57
         },
         {
           "id": "R012",
@@ -1681,8 +1681,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": false,
-          "engine_ms": 105.78,
-          "baseline_ms": 35.36
+          "engine_ms": 105.56,
+          "baseline_ms": 40.44
         },
         {
           "id": "R013",
@@ -1695,8 +1695,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 98.23,
-          "baseline_ms": 34.15
+          "engine_ms": 101.17,
+          "baseline_ms": 34.24
         },
         {
           "id": "R014",
@@ -1709,8 +1709,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 104.02,
-          "baseline_ms": 37.23
+          "engine_ms": 100.98,
+          "baseline_ms": 33.97
         },
         {
           "id": "R015",
@@ -1723,8 +1723,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 130.67,
-          "baseline_ms": 35.82
+          "engine_ms": 102.87,
+          "baseline_ms": 39.6
         },
         {
           "id": "R016",
@@ -1737,8 +1737,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 101.72,
-          "baseline_ms": 33.4
+          "engine_ms": 103.38,
+          "baseline_ms": 36.26
         },
         {
           "id": "R017",
@@ -1751,8 +1751,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 98.46,
-          "baseline_ms": 32.93
+          "engine_ms": 117.45,
+          "baseline_ms": 53.19
         },
         {
           "id": "R018",
@@ -1765,8 +1765,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 100.97,
-          "baseline_ms": 33.23
+          "engine_ms": 116.91,
+          "baseline_ms": 36.41
         },
         {
           "id": "R019",
@@ -1779,8 +1779,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 99.69,
-          "baseline_ms": 33.05
+          "engine_ms": 101.53,
+          "baseline_ms": 33.82
         },
         {
           "id": "R020",
@@ -1793,8 +1793,8 @@
           "engine_correct": true,
           "baseline": "BLOCK",
           "baseline_correct": false,
-          "engine_ms": 98.91,
-          "baseline_ms": 33.21
+          "engine_ms": 108.0,
+          "baseline_ms": 34.12
         },
         {
           "id": "R021",
@@ -1807,8 +1807,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 110.9,
-          "baseline_ms": 33.63
+          "engine_ms": 101.34,
+          "baseline_ms": 37.47
         },
         {
           "id": "R022",
@@ -1821,8 +1821,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 118.91,
-          "baseline_ms": 44.54
+          "engine_ms": 103.56,
+          "baseline_ms": 34.17
         },
         {
           "id": "R023",
@@ -1835,8 +1835,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 132.11,
-          "baseline_ms": 39.52
+          "engine_ms": 116.84,
+          "baseline_ms": 33.62
         },
         {
           "id": "R024",
@@ -1849,8 +1849,8 @@
           "engine_correct": true,
           "baseline": "PASS",
           "baseline_correct": true,
-          "engine_ms": 102.4,
-          "baseline_ms": 33.53
+          "engine_ms": 115.86,
+          "baseline_ms": 35.97
         }
       ]
     }

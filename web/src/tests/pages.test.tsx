@@ -190,7 +190,7 @@ describe("check my code", () => {
     expect(await screen.findByRole("button", { name: "Write into my folder…" })).toBeVisible();
   });
   it("never shows a verdict for code it cannot read", async () => {
-    await load({ ...check, report: null, doors: [], found: { ...check.found, problem: "no_fastapi", languages: { Java: 12 } } });
+    await load({ ...check, report: null, doors: [], found: { ...check.found, problem: "no_app", languages: { Java: 12 } } });
     expect(await screen.findByText(/This is not a SAFE result/)).toBeVisible();
     expect(screen.getByText(/Java \(12 files\)/)).toBeVisible();
     expect(screen.queryByText("SAFE")).not.toBeInTheDocument();

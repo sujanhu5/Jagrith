@@ -58,10 +58,10 @@ def test_payout_function_from_elsewhere(tmp_path, code, status):
 
 
 def test_other_web_frameworks_are_unknown(tmp_path):
-    code = "from flask import Flask\napp = Flask(__name__)\ndef send_money(a): pass\n@app.post('/x')\ndef x():\n    send_money(1)\n"
+    code = "from bottle import Bottle\napp = Bottle()\ndef send_money(a): pass\n@app.post('/x')\ndef x():\n    send_money(1)\n"
     root = write(tmp_path, {"moneypath.yaml": POLICY, "docker-compose.yml": COMPOSE, "shop/main.py": code})
     result = scan(root)
-    assert result.status == "UNKNOWN" and "no FastAPI endpoints" in result.routes[0].uncertain[0]
+    assert result.status == "UNKNOWN" and "no FastAPI or Flask endpoints" in result.routes[0].uncertain[0]
 
 
 @pytest.mark.parametrize("call", ["request.app.state.http.post('http://bank:80/send')", "client.post('/send')",

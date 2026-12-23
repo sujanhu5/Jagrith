@@ -1,4 +1,4 @@
-"""Finds FastAPI endpoints and follows each one to payouts and outgoing calls.
+"""Finds FastAPI and Flask endpoints and follows each one to payouts and outgoing calls.
 
 For every payout or outgoing call it records which guards have definitely run first.
 """
@@ -7,9 +7,9 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass, field
 
-from . import binding
+from . import binding, flask
 from .guards import Frame, GuardReader, Verdict, dependencies, depends_on, swallows
-from .model import AMOUNT_LIMIT, APPROVAL, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
+from .model import AMOUNT_LIMIT, APPROVAL, AUTHENTICATION, GUARD_TYPES, MAYBE, NO, SERVICE_KEY, YES, Loc, Note
 from .policy import Policy
 from .pycode import CONFIG, CONFIG_HOLE, HOLE, RUNTIME, Client, Code, External, Func, Hidden, Incoming, Instance, Module, Scope, hidden
 from .services import Setting
@@ -30,6 +30,8 @@ class Endpoint:
     # Dependencies that run first: (expression, module it was written in)
     before: list[tuple[ast.expr, Module]] = field(default_factory=list)
     decorators: list[ast.expr] = field(default_factory=list)
+    late: list[ast.expr] = field(default_factory=list)  # decorators above the route: they never run
+    hooks: list[Func] = field(default_factory=list)  # Flask before_request functions, ready to be read
 
 
 @dataclass
@@ -152,8 +154,9 @@ class Flow:
             for name, expr in module.constants.items():
                 if isinstance(expr, ast.Call):
                     kind = Scope(self.code, module).eval(expr.func)
-                    if isinstance(kind, External) and kind.name.rsplit(".", 1)[-1] in ("FastAPI", "APIRouter"):
-                        apps[(module.file, name)] = (kind.name.endswith("FastAPI"), expr, module)
+                    if isinstance(kind, External) and (kind.name.rsplit(".", 1)[-1] in ("FastAPI", "APIRouter")
+                                                       or kind.name in flask.APPS + flask.BLUEPRINTS):
+                        apps[(module.file, name)] = (kind.name.endswith("FastAPI") or kind.name in flask.APPS, expr, module)
 
         self.has_app = any(is_app for is_app, _, _ in apps.values())
 
@@ -161,10 +164,10 @@ class Flow:
 
         def key_of(node: ast.expr, module: Module) -> tuple[str, str] | None:
             if isinstance(node, ast.Name):
-                found = self.code.lookup(module, node.id)
+                found = self.code.lookup_inner(module, node.id)
                 return by_expr.get(id(found[1])) if isinstance(found, tuple) else None
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-                base = self.code.lookup(module, node.value.id)
+                base = self.code.lookup_inner(module, node.value.id)
                 if isinstance(base, Module) and (base.file, node.attr) in apps:
                     return base.file, node.attr
             return None
@@ -192,7 +195,8 @@ class Flow:
             for node in module.nodes:
                 if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
                     continue
-                if node.func.attr in ("include_router", "mount") and node.args:
+                if node.func.attr in ("include_router", "mount", "register_blueprint") and node.args:
+                    is_flask = node.func.attr == "register_blueprint"
                     is_mount = node.func.attr == "mount"
                     child_node = node.args[-1] if is_mount else node.args[0]
                     parent = key_of(node.func.value, module)
@@ -200,6 +204,8 @@ class Flow:
                     if isinstance(child_node, ast.Name) and (id(node), child_node.id) in rounds:
                         options = rounds[id(node), child_node.id]
                     prefix = text(node.args[0], module) if is_mount else text(keyword(node, "prefix"), module)
+                    if is_flask:  # this prefix takes the place of the blueprint's own, and does not add to it
+                        prefix = None if keyword(node, "url_prefix") is None else text(keyword(node, "url_prefix"), module)
                     for item, where in options:
                         child = key_of(item, where)
                         if child is not None:
@@ -213,30 +219,34 @@ class Flow:
             if key in seen:
                 return []
             is_app, call, module = apps[key]
-            own, prefix = before(call, module), "" if is_app else text(keyword(call, "prefix"), module)
+            own, prefix = before(call, module), "" if is_app else text(keyword(call, "prefix") or keyword(call, "url_prefix"), module)
+            is_flask = "Blueprint" in ast.unparse(call.func)
             found = [(prefix, own)] if is_app else []
             for parent, extra, deps in includes.get(key, []):
                 outer = places(parent, (*seen, key)) if parent else [("", [])]
-                found += [(a + extra + prefix, b + deps + own) for a, b in outer]
+                found += [(a + ((prefix if extra is None else extra) if is_flask else (extra or "") + prefix), b + deps + own) for a, b in outer]
             return found
 
         result: list[Endpoint] = []
 
-        def add(call: ast.Call, method: str, func: Func, owner: ast.expr, module: Module, decorators) -> None:
+        hooks = self._hooks(apps, key_of)
+
+        def add(call: ast.Call, method: str, func: Func, owner: ast.expr, module: Module, decorators, late=()) -> None:
             key = key_of(owner, module)
             spots = places(key) if key else [("", [])]
             node = call.args[0] if call.args else keyword(call, "path")
             if not spots:
                 self.unserved.append(Endpoint(method, text(node, module) or "/", func, Loc(module.file, call.lineno)))
             for prefix, deps in spots:
-                result.append(Endpoint(method, (prefix + text(node, module)) or "/", func,
-                                       Loc(module.file, call.lineno), deps + before(call, module), decorators))
+                result.append(Endpoint(method, flask.path(prefix + text(node, module)) or "/", func,
+                                       Loc(module.file, call.lineno), deps + before(call, module), decorators, list(late),
+                                       hooks.get(None, []) + hooks.get(key, [])))
 
         for module in list(self.code.modules.values()):
             factories = {
                 n.targets[0].id for n in module.nodes
                 if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and isinstance(n.value, ast.Call)
-                and ast.unparse(n.value.func).rsplit(".", 1)[-1] in ("FastAPI", "APIRouter")
+                and ast.unparse(n.value.func).rsplit(".", 1)[-1] in ("FastAPI", "APIRouter", "Flask", "Blueprint")
             }
 
             def is_owner(node: ast.expr) -> bool:
@@ -247,13 +257,15 @@ class Flow:
                     func = Func(module, node, f"{module.file}:{node.name}:{node.lineno}")
                     routes = [d for d in node.decorator_list if isinstance(d, ast.Call)
                               and isinstance(d.func, ast.Attribute) and is_owner(d.func.value)]
-                    others = [d for d in node.decorator_list if d not in routes]
+                    first = min((node.decorator_list.index(r) for r in routes), default=0)
+                    # The route keeps the function as it is at that line, so decorators written above it change nothing.
+                    late, others = node.decorator_list[:first], [d for d in node.decorator_list[first:] if d not in routes]
                     for call in routes:
                         if call.func.attr in METHODS:
-                            add(call, call.func.attr.upper(), func, call.func.value, module, others)
+                            add(call, call.func.attr.upper(), func, call.func.value, module, others, late)
                         elif call.func.attr in ("api_route", "websocket", "route"):
                             for method in self._methods(call):
-                                add(call, method, func, call.func.value, module, others)
+                                add(call, method, func, call.func.value, module, others, late)
                 elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
                         and node.func.attr in ("add_api_route", "add_route") and len(node.args) > 1 \
                         and is_owner(node.func.value):
@@ -264,7 +276,67 @@ class Flow:
                     else:
                         self.issues.add(("MoneyPath cannot tell which function serves this address",
                                          Loc(module.file, node.lineno)))
+            self._class_views(module, is_owner, add)
         return sorted(result, key=lambda e: (e.path, e.method, e.loc))
+
+    def _hooks(self, apps: dict, key_of) -> dict:
+        """{app or blueprint: its before_request functions}. None: they run for every address."""
+        out: dict = {}
+        for module in list(self.code.modules.values()):
+            scope = Scope(self.code, module)
+            for node in module.nodes:
+                found: list[tuple[ast.expr, str, Func]] = []
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    found = [(d.value, d.attr, Func(module, node, f"{module.file}:{node.name}:{node.lineno}")) for d in node.decorator_list
+                             if isinstance(d, ast.Attribute) and d.attr in ("before_request", "before_app_request")]
+                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.args \
+                        and node.func.attr in ("before_request", "before_app_request") and isinstance(func := scope.eval(node.args[0]), Func):
+                    found = [(node.func.value, node.func.attr, func)]
+                for owner, attr, func in found:
+                    key = key_of(owner, module)
+                    everywhere = attr == "before_app_request" or key is None or apps[key][0]
+                    out.setdefault(None if everywhere else key, []).append(flask.hook(func, self.code))
+        return out
+
+    def _class_views(self, module: Module, is_owner, add) -> None:
+        """app.add_url_rule("/pay", view_func=pay or Pay.as_view("pay")), and Flask-RESTful's api.add_resource(Pay, "/pay")."""
+        scope = Scope(self.code, module)
+        for node in module.nodes:
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+                continue
+            if node.func.attr == "add_url_rule" and is_owner(node.func.value):
+                view = next((k.value for k in node.keywords if k.arg == "view_func"), node.args[2] if len(node.args) > 2 else None)
+                paths, owner = node.args[:1], node.func.value
+                if isinstance(view, ast.Call) and isinstance(view.func, ast.Attribute) and view.func.attr == "as_view":
+                    target = scope.eval(view.func.value)
+                else:
+                    target = scope.eval(view) if view is not None else None
+                    if isinstance(target, Func):
+                        for method in self._methods(node):
+                            add(node, method, target, owner, module, [])
+                        continue
+            elif node.func.attr == "add_resource" and node.args:
+                target, paths, owner = scope.eval(node.args[0]), node.args[1:], self._api_owner(node.func.value, module)
+            else:
+                continue
+            if not isinstance(target, Instance):
+                self.issues.add(("MoneyPath cannot tell which function serves this address", Loc(module.file, node.lineno)))
+                continue
+            shared = [e for s in target.cls.body if isinstance(s, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id in ("decorators", "method_decorators") for t in s.targets)
+                and isinstance(s.value, (ast.List, ast.Tuple)) for e in s.value.elts]
+            for item in target.cls.body:
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name in METHODS:
+                    func = Func(target.module, item, f"{target.module.file}:{target.cls.name}.{item.name}",
+                                Instance(target.cls, target.module, target.id.removesuffix(":class")))
+                    for one in paths:
+                        call = ast.copy_location(ast.Call(node.func, [one], []), node)
+                        add(call, item.name.upper(), func, owner, module, [*shared, *item.decorator_list])
+
+    def _api_owner(self, api: ast.expr, module: Module) -> ast.expr:
+        """api = Api(app): the app or blueprint that it serves."""
+        found = self.code.lookup(module, api.id) if isinstance(api, ast.Name) else None
+        return found[1].args[0] if isinstance(found, tuple) and isinstance(found[1], ast.Call) and found[1].args else api
 
     def _loops(self, module: Module) -> dict[tuple[int, str], list[tuple[ast.expr, Module]]]:
         """for router in ROUTERS: app.include_router(router) -> what `router` is, for every call inside."""
@@ -328,13 +400,53 @@ class Flow:
                 state = self._dependency(target, module, state)
                 if state is None:
                     return self.sinks
-        for node in endpoint.decorators:
+        for item in endpoint.hooks:
+            name = item.node.name
+            if kind := self.policy.guards.get(name):
+                self._claimed.append(kind)
+                state.learn(kind, self.reader.confirm(kind, item), item.loc)
+            after = self._run(item, state.within(self.reader.frame(item)))
+            if after is None:  # it refuses every request
+                return self.sinks
+            state = self._back(state, after)
+        for node in endpoint.late:
             target = Scope(self.code, endpoint.func.module).eval(node.func if isinstance(node, ast.Call) else node)
             name = target.name.rsplit(".", 1)[-1] if isinstance(target, (Func, External)) else ""
-            if kind := self.policy.guards.get(name):
-                state.learn(kind, Verdict(MAYBE, "checks written as decorators cannot be confirmed"), endpoint.loc)
+            if kind := self.policy.guards.get(name) or (AUTHENTICATION if getattr(target, "name", "") in flask.LIBRARY_LOGINS else None):
+                state.note(kind, Verdict(NO, f"{name} is written above the route, so it never runs",
+                                         Loc(endpoint.func.module.file, node.lineno)), endpoint.loc)
+        for node in endpoint.decorators:
+            state = self._decorator(node, endpoint, state)
+            if state is None:
+                return self.sinks
         self._run(endpoint.func, state, entry=True)
         return self.sinks
+
+    def _decorator(self, node: ast.expr, endpoint: Endpoint, state: State) -> State | None:
+        """A decorator below the route wraps the function, so its checks run first."""
+        module = endpoint.func.module
+        scope = Scope(self.code, module)
+        target = scope.eval(node.func if isinstance(node, ast.Call) else node)
+        loc = Loc(module.file, node.lineno)
+        if isinstance(target, External):
+            optional = isinstance(node, ast.Call) and any(k.arg == "optional" and not (
+                isinstance(k.value, ast.Constant) and k.value.value is False) for k in node.keywords)
+            if target.name in flask.LIBRARY_LOGINS and not optional:
+                state.learn(AUTHENTICATION, Verdict(YES, loc=loc), loc)
+            elif kind := self.policy.guards.get(target.name.rsplit(".", 1)[-1]):
+                state.learn(kind, Verdict(MAYBE, "its source code is not in the project"), loc)
+            return state
+        if not isinstance(target, Func):
+            return state
+        kind, inner = self.policy.guards.get(target.name), flask.wrapper(target)
+        if inner is None:
+            if kind:
+                state.learn(kind, Verdict(MAYBE, "MoneyPath cannot read how this decorator works"), loc)
+            return state
+        if kind:
+            self._claimed.append(kind)
+            state.learn(kind, self.reader.confirm(kind, inner), loc)
+        return self._back(state, self._run(inner, state.within(self.reader.frame(inner))))
 
     def _dependency(self, node: ast.expr, module: Module, state: State) -> State | None:
         scope = Scope(self.code, module)
@@ -403,19 +515,24 @@ class Flow:
                 state = after
                 state.frame.aliases[name] = ast.copy_location(ast.Call(node, [], []), node)
                 state.frame.origins[name] = frozenset({"param", "outside"})
-            before = state.copy() if entry and self.live.get(func.name, (NO, ()))[0] else None
+            before = self._top_checks(func, state) if entry and self._pays(func) else None
             exits: list[State] = []
             end = self._block(func.node.body, state, exits)
             if end is not None:
                 exits.append(end)
             done = self._merge(exits, False) if exits else None
             if before is not None:  # the web address is itself the function that moves the money
-                level, evidence = self.live[func.name]
-                self._sink("payout", self._late_checks(before, done, func, mark), func.loc, name=func.name,
+                level, evidence = self.live[self._pays(func)]
+                self._sink("payout", self._late_checks(before, done, func, mark), func.loc, name=self._pays(func),
                            evidence=evidence, unsure=level == MAYBE)
             return done
         finally:
             self._stack.pop()
+
+    def _pays(self, func: Func) -> str:
+        """The payout this function is, by its name or, for a method, by Class.name. '' if it is none."""
+        names = [func.name] + ([f"{func.owner.cls.name}.{func.name}"] if func.owner is not None else [])
+        return next((n for n in names if self.live.get(n, (NO, ()))[0]), "")
 
     def _know_request(self, func: Func, frame: Frame) -> None:
         """A handler for GET addresses only ever sees request.method == "GET"."""
@@ -468,12 +585,16 @@ class Flow:
     def _stmt(self, stmt: ast.stmt, state: State, exits: list[State]) -> State | None:
         frame = state.frame
         if isinstance(stmt, ast.Return):
+            if flask.is_abort(stmt.value, frame.scope):
+                return None
             after = self._expr(stmt.value, state)
             if after is not None:
                 exits.append(after)
             return None
         if isinstance(stmt, ast.Raise):
             self._expr(stmt.exc, state)
+            return None
+        if isinstance(stmt, ast.Expr) and flask.is_abort(stmt.value, frame.scope):
             return None
         if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom)):
             if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -778,16 +899,39 @@ class Flow:
     def _enter(self, func: Func, call: ast.Call, state: State, loc: Loc) -> State | None:
         inner, mark = state.within(self.reader.frame(func, call, state.frame)), len(self._claimed)
         done = self._run(func, inner)
-        if func.name in self.live:
-            level, evidence = self.live[func.name]
+        if name := self._pays(func):
+            level, evidence = self.live[name]
             if level:
                 paying = self._late_checks(self._first_checks(func, call, state), done, func, mark)
                 self._amount_in_call(call, paying, loc)
                 paid = binding.Paid()
                 paid.add_call(func, call, state.frame)
                 ties = self._bind(paid, paying, loc)
-                self._sink("payout", paying, loc, ties=ties, name=func.name, evidence=evidence, unsure=level == MAYBE)
+                self._sink("payout", paying, loc, ties=ties, name=name, evidence=evidence, unsure=level == MAYBE)
         return self._back(state, done)
+
+    def _top_checks(self, func: Func, state: State) -> State:
+        """An address that moves the money itself: refusals written at its very top come before that."""
+        top: list[ast.stmt] = []
+        for stmt in func.node.body:
+            refuses = isinstance(stmt, ast.If) and not stmt.orelse and isinstance(stmt.body[-1], (ast.Return, ast.Raise, ast.Expr)) and (
+                not isinstance(stmt.body[-1], ast.Expr) or flask.is_abort(stmt.body[-1].value, state.frame.scope)) \
+                and all(isinstance(s, (ast.Return, ast.Raise, ast.Expr)) for s in stmt.body)
+            text = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant)
+            claimed = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call) \
+                and isinstance(stmt.value.func, ast.Name) and stmt.value.func.id in self.policy.guards
+            reads = isinstance(stmt, ast.Assign) and all(
+                flask.source_of(c, state.frame.scope) or isinstance(c.func, ast.Name) and c.func.id in ("int", "float", "str", "Decimal")
+                for c in ast.walk(stmt.value) if isinstance(c, ast.Call))
+            if not (refuses or text or claimed or reads):
+                break
+            top.append(stmt)
+        sinks, self.sinks = self.sinks, []  # these lines are walked again with the rest
+        try:
+            after = self._block(top, state.copy(), [])
+        finally:
+            self.sinks = sinks
+        return self._back(state, after) or state.copy() if after is not None else state.copy()
 
     def _first_checks(self, func: Func, call: ast.Call, state: State) -> State:
         """Checks at the very top of the payout function run before anything is sent."""

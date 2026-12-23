@@ -7,7 +7,7 @@ flowchart LR
     C[Docker Compose]
     T[Terraform subset]
     P[moneypath.yaml]
-    S[FastAPI source]
+    S[FastAPI or Flask source]
   end
   C --> SV[Services, settings, networks]
   KU --> SV
@@ -87,6 +87,7 @@ For `diff`, an edge is new if the older version had no such edge with equal or w
 - **Compose**: `build`, `image`, `environment`, `env_file`, `.env`, `ports`, `networks`, `secrets`, override file, YAML anchors, Dockerfile `ENV`. `include` and `extends` give UNKNOWN.
 - **Terraform**: `variable`, `locals`, `terraform.tfvars`, `aws_instance` (a `Service` tag gives the name), `aws_lambda_function`, `aws_lambda_function_url`, `aws_security_group`, `aws_security_group_rule`, `aws_vpc_security_group_ingress_rule`. Modules, load balancers and API gateways give UNKNOWN. Other resource types are listed as a note.
 - **Python**: FastAPI apps, routers, prefixes, dependencies, helpers, classes, `httpx`, `requests`, `aiohttp`.
+- **Flask**: apps, factories, blueprints, class views, decorators, `before_request`, session logins. Checks that refuse by answering are rewritten, only for reading, as functions that raise, so the same rules judge both frameworks.
 
 ## Permits (`permit/moneypath_permit/`)
 

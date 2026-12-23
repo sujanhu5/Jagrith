@@ -73,6 +73,11 @@ def _live(payout: Payout, service: Service, code: Code) -> tuple[int, tuple[Loc,
 def _mentions(code: Code, name: str) -> tuple[bool, bool]:
     """(defined here, mentioned here)"""
     defined = mentioned = False
+    if "." in name:  # Class.method: only the method itself counts, because its short name says too little
+        owner, _, method = name.rpartition(".")
+        return any(isinstance(node, ast.ClassDef) and node.name == owner and any(
+            isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == method for n in node.body)
+            for module in code.modules.values() for node in module.nodes), False
     for module in code.modules.values():
         for node in module.nodes:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
@@ -193,7 +198,7 @@ def build(project: Project, policy: Policy | None = None) -> Graph:
     for name, service in services.items():
         if endpoints[name] or (name in flows and flows[name].has_app):
             continue
-        why = (f"{name} has no FastAPI endpoints that MoneyPath can read" if name in codes
+        why = (f"{name} has no FastAPI or Flask endpoints that MoneyPath can read" if name in codes
                else f"{name} has no source code that MoneyPath can read")
         for payout, (level, _) in sorted(live.get(name, {}).items()):
             if level:

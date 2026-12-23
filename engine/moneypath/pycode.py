@@ -126,7 +126,13 @@ class Module:
         self.imports: dict[str, tuple[str, str | None]] = {}
         for stmt in tree.body:
             self._add(stmt)
+        self.inner_imports: dict[str, tuple[str, str | None]] = {}  # written inside functions, as in create_app()
         for node in self.nodes:
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and node not in tree.body:
+                shadow = object.__new__(Module)
+                shadow.dotted, shadow.imports = dotted, {}
+                shadow._add(node)
+                self.inner_imports.update(shadow.imports)
             if isinstance(node, ast.Global):
                 self.changing.update(node.names)
 
@@ -209,6 +215,17 @@ class Code:
                 return self._load(file, file)
         self._absent.add(dotted)
         return None
+
+    def lookup_inner(self, module: Module, name: str) -> object:
+        """Like lookup, for a name that a function imports by itself."""
+        if name not in module.inner_imports or name in module.imports:
+            return self.lookup(module, name)
+        source, member = module.inner_imports[name]
+        if member is None:
+            return self.module(source) or External(source)
+        target = self.module(source)
+        found = self.lookup(target, member) if target is not None else None
+        return found if found is not None else self.module(f"{source}.{member}" if source else member) or External(f"{source}.{member}")
 
     def lookup(self, module: Module, name: str, seen: frozenset = frozenset()) -> object:
         """What a module-level name means: Func, ClassDef pair, Module, constant or External."""

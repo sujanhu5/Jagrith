@@ -38,7 +38,7 @@ function LiveExample() {
 }
 
 const STEPS = [
-  ["Read", "MoneyPath reads your Kubernetes, Docker Compose, Terraform and FastAPI files. It never runs them."],
+  ["Read", "MoneyPath reads your Kubernetes, Docker Compose, Terraform, FastAPI and Flask files. It never runs them."],
   ["Connect", "It joins them into one map: who can reach which service, with which key, and which code sends money."],
   ["Prove", "A check called require_approval is not trusted for its name. The code has to be able to say no, every time, and it has to ask about the payout that is really sent."],
   ["Block", "If a route to a payout lacks login, limit or approval, the change fails, with the file and line to look at."],

@@ -13,6 +13,7 @@ from __future__ import annotations
 import ast
 import re
 
+from . import flask
 from .pycode import External, Func, Instance
 
 TIED, LOOSE, MISMATCHED = "tied", "loose", "mismatched"
@@ -28,6 +29,8 @@ def term(node: ast.expr | None, frame) -> str | None:
     if isinstance(node, ast.Constant):
         return f"={node.value!r}"
     if isinstance(node, ast.Name):
+        if node.id not in frame.terms and flask.source_of(node, frame.scope) == "request":
+            return "request"
         return frame.terms.get(node.id)
     if isinstance(node, ast.Await):
         return term(node.value, frame)
@@ -42,6 +45,8 @@ def term(node: ast.expr | None, frame) -> str | None:
                 return _inside(term(node.func.value, frame), str(node.args[0].value))
             if name in _SAME:
                 return term(node.func.value, frame)
+            if name == "get_json":  # request.get_json() and request.json are the same body
+                return _inside(term(node.func.value, frame), "json")
         elif name in ("int", "str", "dict", "Decimal", "jsonable_encoder") and len(node.args) == 1:
             return term(node.args[0], frame)
     return None

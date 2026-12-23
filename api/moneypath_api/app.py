@@ -49,7 +49,7 @@ class PayoutIn(Strict):
     requested_by: Name = "merchant login"
 
 
-Function = Annotated[str, Field(pattern=r"^[^\W\d]\w{0,199}$")]
+Function = Annotated[str, Field(max_length=300, pattern=r"^[^\W\d]\w*(\.[^\W\d]\w*)?$")]
 
 
 class FolderIn(Strict):

@@ -4,6 +4,8 @@ They are closed until set up: without a key in the environment, every payment is
 """
 from __future__ import annotations
 
+import re
+
 FILE = "moneypath_guards.py"
 LOGIN, LIMIT, APPROVAL = "moneypath_login", "moneypath_amount_limit", "moneypath_approval"
 
@@ -183,3 +185,105 @@ def write(login: bool, approval: bool, limits: dict[str, tuple[str, str]], large
     if not limits:
         out = (out if approval else out.replace("import json\n", "", 1)).replace("from decimal import Decimal, InvalidOperation\n", "", 1)
     return out
+
+
+FLASK_LOGIN = '''
+
+def moneypath_login(view):
+    """Refuses callers who {who}"""
+    @wraps(view)
+    def checked(*args, **kwargs):
+        {test}
+            _refuse(401, "Log in before moving money")
+        return current_app.ensure_sync(view)(*args, **kwargs)
+    return checked
+'''
+
+FLASK_LIMIT = '''
+
+def {name}(view):
+    """Refuses more than LARGEST_AMOUNT. Reads {where}."""
+    @wraps(view)
+    def checked(*args, **kwargs):
+        request.get_data()  # keep the body, because reading a form uses it up
+        amount = _number({source})
+        if amount > LARGEST_AMOUNT:
+            _refuse(422, "The amount is above the limit")
+        return current_app.ensure_sync(view)(*args, **kwargs)
+    return checked
+'''
+
+FLASK_JSON = '''
+
+def _json() -> dict:
+    data = request.get_json(force=True, silent=True)
+    if not isinstance(data, dict):
+        _refuse(422, "The request body must be a JSON object")
+    return data
+'''
+
+FLASK_APPROVAL = '''
+
+def moneypath_approval(view):
+    """Refuses unless there is an approval signed for exactly this address and body, recent and unused."""
+    @wraps(view)
+    def checked(*args, **kwargs):
+        given, body = request.headers.get("X-Approval", ""), request.get_data()
+        address = request.path + (f"?{request.query_string.decode()}" if request.query_string else "")
+        if not body and (request.form or request.files):
+            _refuse(500, "Something read the form before this check. Call request.get_data() before that")
+        if not given and os.environ.get("MONEYPATH_DESK"):
+            given = _ask_desk(request.method, address, body)
+        if given.count(".") != 2:
+            _refuse(403, "This payment has not been approved")
+        number, expires, signature = given.split(".")
+        wanted = _sign(request.method, address, body, number, expires)
+        if not hmac.compare_digest(signature.encode(), wanted.encode()):
+            _refuse(403, "This approval is not for this payment")
+        if not expires.isdigit() or int(expires) < time.time():
+            _refuse(403, "This approval has expired")
+        _use_once(number)
+        return current_app.ensure_sync(view)(*args, **kwargs)
+    return checked
+'''
+
+
+def write_flask(login: bool, approval: bool, limits: dict[str, tuple[str, str]], largest: int, session_key: str = "") -> str:
+    """The same checks as decorators. session_key: what this project keeps in Flask's session after a login."""
+    token = login and not session_key
+    out = write(token, approval, {}, largest) if token or approval else '"""Payment checks added by MoneyPath."""\n'
+    if token or approval:
+        out = out.replace("from fastapi import HTTPException, Request\n", "").replace("from starlette.concurrency import run_in_threadpool\n", "")
+        if token:
+            start = out.index("\n\ndef moneypath_login")
+            out = out[:start] + out[out.index("Log in before moving money\")\n", start) + len("Log in before moving money\")\n"):]
+        if approval:
+            start, end = out.index("\n\nasync def moneypath_approval"), out.index("\n\nif __name__ ==")
+            out = out[:start] + FLASK_APPROVAL + out[end:]
+        out = re.sub(r"raise HTTPException\((.*)\)( from None)?\n", r"_refuse(\1)\n", out)
+        main = out.index("\n\nif __name__ ==") if approval else len(out)
+        out, ending = out[:main], out[main:]
+        spot = out.index("\n\ndef _key")
+    else:
+        spot, ending = len(out), ""
+    names = ["abort", "current_app", "jsonify", "make_response", "request", *(["session"] if login and session_key else [])]
+    lines = f"\nfrom flask import {', '.join(names)}\n" + '''
+
+def _refuse(code: int, detail: str) -> None:
+    """Answers and stops. Nothing after this runs."""
+    abort(make_response(jsonify(detail=detail), code))
+'''
+    out = out[:spot].rstrip("\n") + "\n" + ("import hmac\n" if token and "import hmac\n" not in out else "") + "from functools import wraps\n" \
+        + ("from decimal import Decimal, InvalidOperation\n" if limits else "") + lines + out[spot:]
+    if login:
+        out += FLASK_LOGIN.format(who="are not logged in, in the way this project does it", test=f"if not session.get({session_key!r}):") if session_key else \
+            FLASK_LOGIN.format(who="do not send: Authorization: Bearer <MONEYPATH_LOGIN_TOKEN>", test='''given = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if not hmac.compare_digest(given.encode(), _key("MONEYPATH_LOGIN_TOKEN")):''')
+    if limits:
+        helpers = LIMIT_HELPERS.format(limit=largest)
+        out += re.sub(r"raise HTTPException\((.*)\)( from None)?\n", r"_refuse(\1)\n", helpers[:helpers.index("\n\nasync def _body")])
+        if any("_json()" in source for source, _ in limits.values()):
+            out += FLASK_JSON
+        for name, (source, where) in sorted(limits.items()):
+            out += FLASK_LIMIT.format(name=name, source=source, where=where)
+    return out + ending

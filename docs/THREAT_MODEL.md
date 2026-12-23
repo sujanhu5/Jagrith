@@ -31,7 +31,7 @@ Money leaving through a payout. The rule: every route from the internet to a pay
 - Guards removed from the `guards` list are reported, but a function wrongly named in the list in *both* versions is only judged by its code.
 - Weak secrets, stolen keys, broken logins, SQL injection, or flaws in libraries.
 - Anything outside the files: cloud consoles, manual changes, real network state, a proxy's own config.
-- Web frameworks other than FastAPI, and languages other than Python. Services it cannot read give UNKNOWN when they are open to the internet.
+- Web frameworks other than FastAPI and Flask, and languages other than Python. Services it cannot read give UNKNOWN when they are open to the internet.
 - Payouts started by schedules, queues or people inside the network. Routes start at the internet.
 - An author who writes code to confuse the reader on purpose. Dynamic calls usually give UNKNOWN, but no static reader catches every trick. Keep human review.
 
@@ -39,7 +39,7 @@ Codes like H005 are benchmark cases. A SAFE answer means "no unsafe route was fo
 
 ## Where it is wrong the other way
 
-It can block safe code: login checks in middleware (D054), checks inside decorators (H021), a login that returns nobody and is only refused later in the handler, and lookups that refuse through `except KeyError` (H026).
+It can block safe code: login checks in middleware (D054), a login that returns nobody and is only refused later in the handler, and lookups that refuse through `except KeyError` (H026).
 
 ## What the payout brake can and cannot do
 

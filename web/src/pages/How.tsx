@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { buttonLook, PageHead, Reveal } from "../components/ui";
 
 const PARTS = [
-  { name: "Your files", text: "Kubernetes, Docker Compose, Terraform, FastAPI code and moneypath.yaml", tone: "border-ink" },
+  { name: "Your files", text: "Kubernetes, Docker Compose, Terraform, FastAPI or Flask code and moneypath.yaml", tone: "border-ink" },
   { name: "Readers", text: "Turn each file into facts, and remember the file and line", tone: "border-ink" },
   { name: "Guard check", text: "Confirms in the code that a check can really refuse", tone: "border-ink" },
   { name: "Map", text: "Internet, services, keys, endpoints and payouts, joined by who can reach what", tone: "border-ink" },

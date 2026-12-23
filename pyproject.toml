@@ -13,7 +13,7 @@ dependencies = ["PyYAML>=6.0"]
 [project.optional-dependencies]
 permit = ["cryptography>=42"]
 api = ["moneypath[permit]", "fastapi>=0.110", "uvicorn>=0.27", "httpx>=0.27"]
-dev = ["moneypath[api]", "pytest>=8"]
+dev = ["moneypath[api]", "pytest>=8", "flask>=3"]
 
 [project.scripts]
 moneypath = "moneypath.cli:entry"

@@ -130,7 +130,7 @@ function Choices({ check, busy, onScan }: { check: CodeCheck; busy: string; onSc
   const list = [...check.found.payouts.filter((c, i, a) => a.findIndex((x) => x.function === c.function) === i),
     ...payouts.filter((p) => !known.has(p)).map((p): Candidate => ({ function: p, file: "", line: 0, reasons: ["Added by you."], chosen: true, kind: "payout" }))];
   const whole = /^[1-9]\d{0,14}$/.test(limit);
-  const add = (e: FormEvent) => { e.preventDefault(); const n = name.trim().replace(/\(\)$/, ""); if (/^[^\W\d]\w*$/u.test(n) && !payouts.includes(n)) setPayouts([...payouts, n]); setName(""); };
+  const add = (e: FormEvent) => { e.preventDefault(); const n = name.trim().replace(/\(\)$/, ""); if (/^[^\W\d]\w*(\.[^\W\d]\w*)?$/u.test(n) && !payouts.includes(n)) setPayouts([...payouts, n]); setName(""); };
   return (
     <details className="mt-14 border-y border-ink" open={check.found.problem === "no_payout"}>
       <summary className="heading flex min-h-14 items-center text-xl">What MoneyPath looked for: {payouts.length} money {payouts.length === 1 ? "function" : "functions"}, {Object.keys(guards).length} {Object.keys(guards).length === 1 ? "check" : "checks"}. Change this</summary>
@@ -264,7 +264,7 @@ function NoAnswer({ check, children }: { check: CodeCheck; children?: ReactNode 
     <div className="mt-8 border-l-8 border-gold bg-sheet p-5 md:p-7">
       <h2 className="heading text-2xl">{problem === "no_payout" ? "No function that moves money was found" : "MoneyPath cannot judge this project yet"}</h2>
       <p className="mt-2 max-w-[65ch]">{problem === "no_payout" ? "That does not mean it is safe. If you know which function pays, add its name below and scan."
-        : "It reads Python projects built with FastAPI. This is not a SAFE result: nothing was checked."}</p>
+        : "It reads Python projects built with FastAPI or Flask. This is not a SAFE result: nothing was checked."}</p>
       {seen && <p className="mt-2 text-quiet">Found: {seen}.</p>}
       {children}
     </div>
@@ -312,7 +312,7 @@ export function CheckCode() {
           onZip={(file) => work("Reading the ZIP…", () => sendFile(`/check/zip?name=${encodeURIComponent(file.name)}`, file), true)}
           onGithub={(link) => work("Downloading and reading…", () => call("/check/github", { link }), true)} />}
         {!check && <p role="status" className="heading mt-8 min-h-8 text-xl">{busy}</p>}
-        {!check && <p className="max-w-[70ch] border-t border-line pt-4 text-quiet">It reads Python projects built with FastAPI, with Docker Compose, Kubernetes or simple Terraform files. It never copies .env files. For other languages it says that it cannot judge.</p>}
+        {!check && <p className="max-w-[70ch] border-t border-line pt-4 text-quiet">It reads Python projects built with FastAPI or Flask, with Docker Compose, Kubernetes or simple Terraform files. It never copies .env files. For other languages it says that it cannot judge.</p>}
         {check && (
           <>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -320,7 +320,7 @@ export function CheckCode() {
               <Button look="line" disabled={!!busy} onClick={() => { setCheck(null); setError(""); }}>Check another project</Button>
             </div>
             {check.found.notes.map((n) => <p key={n} className="mt-3 border-l-4 border-gold pl-4">{n}</p>)}
-            {check.found.problem === "no_fastapi" && !report && <NoAnswer check={check} />}
+            {check.found.problem === "no_app" && !report && <NoAnswer check={check} />}
             {check.found.problem === "no_payout" && !report && <NoAnswer check={check} />}
             {report && <div className="mt-8" aria-live="polite"><Verdict status={report.result} note={`Scanned in ${check.scan_ms} ms`} /></div>}
             {report && <Doors key={`d${round}`} check={check} report={report} />}
@@ -328,7 +328,7 @@ export function CheckCode() {
               <details className="mt-10 border-y border-line"><summary className="flex min-h-12 items-center font-semibold">Parts MoneyPath could not read ({report.issues.length})</summary>
                 <ul className="pb-4">{report.issues.map((i) => <li key={i.message + i.file + i.line} className="border-t border-line py-2">{i.message} <span className="code text-quiet">{i.file}:{i.line}</span></li>)}</ul></details>)}
             {report && <Proof check={check} />}
-            {check.found.problem !== "no_fastapi" && <Choices key={`c${round}`} check={check} busy={busy} onScan={(c) => work("Scanning…", () => call(at("scan"), c), true)} />}
+            {check.found.problem !== "no_app" && <Choices key={`c${round}`} check={check} busy={busy} onScan={(c) => work("Scanning…", () => call(at("scan"), c), true)} />}
             {report && <Fixes key={`f${round}`} check={check} busy={busy} onFix={(doors, checks) => work("Writing and scanning again…", () => call(at("fix"), { doors, checks }))}
               onAct={(a) => work(a === "apply" ? "Writing…" : "Undoing…", () => call(at(a), {}))} />}
           </>

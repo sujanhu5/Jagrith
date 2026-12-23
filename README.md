@@ -64,6 +64,12 @@ To connect an app, let **Check my code** add its checks, then use **Connect an a
 
 Every step goes into a log where each line seals the one before it, so a quiet edit shows up.
 
+### Flask
+
+Flask apps protect things in their own way, and MoneyPath reads them that way: decorators that refuse by answering 401, `before_request` functions, logins checked in the session, blueprints, `create_app()`, class views, Flask-Login and Flask-JWT-Extended. It also finds the best known Flask mistake: `@login_required` written **above** `@app.route`, where it never runs.
+
+Fixes are decorators in the same style. They use the project's own login, or the same session field, when it has one.
+
 ## Check every pull request
 
 Save this in your repository as `.github/workflows/moneypath.yml`. No setup file is needed:
@@ -210,11 +216,12 @@ Version 1 is kept as it was: `git switch v1-saved`.
 
 ## Limits
 
+- Flask support is new. It was tested on code written by the builder of MoneyPath, and not yet on projects written by others.
 - Finding money functions is a guess from names and code. Payouts with unusual names can be missed, so look at the list.
-- It reads plain Kubernetes files, Docker Compose, a small part of Terraform, and FastAPI. Render Helm and Kustomize to plain files first. Other web frameworks give UNKNOWN.
+- It reads plain Kubernetes files, Docker Compose, a small part of Terraform, and Python apps built with FastAPI or Flask. Render Helm and Kustomize to plain files first. Other web frameworks give UNKNOWN.
 - It can prove what an approval is about only when values come straight from the request. Otherwise it says "not proven" and passes, unless you use `--strict-approvals`.
 - It only knows the payout functions and hosts named in `moneypath.yaml`.
-- Login checks written as middleware or decorators, and logins that are optional in one place and required in another, are not confirmed, so safe projects can be blocked.
+- Login checks written as middleware, and logins that are optional in one place and required in another, are not confirmed, so safe projects can be blocked.
 - It cannot see settings changed by hand on a live machine.
 - Approval desk: names, amounts and accounts are found by their field names. When that is unclear, a person is asked. It runs on one computer, and does not know who asked for the payment.
 - The demo website has no login. It listens on this computer only. Do not put it on a network.
