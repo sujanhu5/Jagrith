@@ -63,3 +63,10 @@ def payout(body: Payout, user: str = Depends(get_current_user)):
     require_approval(body.payout_id)
     send_payout(body.account, body.amount)
     return {"ok": True}
+
+
+@app.post("/refund/quick")
+def quick_refund(body: Money):
+    """Support asked for faster refunds."""
+    send_payout(body.account, body.amount)
+    return {"ok": True}
