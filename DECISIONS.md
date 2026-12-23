@@ -101,3 +101,4 @@ Each entry: what was chosen, and why.
 97. **Checks and payouts are proposed by what the code does, not only by their names.** A login called `signed_in` and a payout called `send_salary` were missed before, so correct code was called UNSAFE and one open address SAFE. The engine still reads every proposed check and has to confirm it.
 98. **The examples are real files with promised answers.** They live in `demo/examples`, and a test runs each one, and each change that the page offers.
 99. **More to do on each page, and no page fewer.** A smaller site with four tools was tried on 23 December 2026. The owner preferred all nine options, with the new examples added to them. The trial is kept in the branch `smaller-site`.
+100. **The Python files of the hosted site carry their fingerprint in their name.** They were kept by browsers for a day under one name. After an update, returning visitors had a new page with old Python, and saw "Method Not Allowed".

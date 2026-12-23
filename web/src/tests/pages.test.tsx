@@ -240,6 +240,11 @@ describe("the editor", () => {
     fireEvent.change(screen.getByLabelText("Code of main.py"), { target: { value: "x = 1" } });
     await waitFor(() => expect(files(fetch).at(-1)!["main.py"]).toBe("x = 1"));
   });
+  it("says what to do when the program behind the page is older than the page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Method Not Allowed" }), { status: 405 })));
+    open("/check");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Stop moneypath-api and start it again");
+  });
   it("keeps the answer when the same example is chosen again", async () => {
     api({ "/api/check/text": reply });
     open("/check");

@@ -26,6 +26,8 @@ async function ask<T>(path: string, init: RequestInit): Promise<T> {
   } catch {
     throw new Error(DOWN);
   }
+  // Nothing here asks in a wrong way. The page is newer than the program that answers.
+  if (reply.status === 405) throw new Error(HOSTED ? "Jagrith was updated just now. Reload this page to get the new version." : "This page is newer than the program behind it. Stop moneypath-api and start it again.");
   if (!reply.ok) {
     const detail = (data as { detail?: unknown }).detail;
     throw new Error(typeof detail === "string" ? detail : "The API refused this request. Check the values and try again.");

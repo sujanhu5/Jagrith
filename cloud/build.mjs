@@ -16,14 +16,6 @@ if (!existsSync(join(web, "node_modules/vite"))) execSync("npm ci --no-audit --n
 const from = (name) => import(pathToFileURL(join(web, "node_modules", name)).href);
 const { build } = await from("vite/dist/node/index.js");
 
-rmSync(site, { recursive: true, force: true });
-process.env.VITE_HOSTED = "1";
-await build({ root: web, configFile: join(web, "vite.config.ts"), logLevel: "warn", build: { outDir: site, emptyOutDir: true }, worker: { format: "es" } });
-
-mkdirSync(py, { recursive: true });
-const core = join(web, "node_modules/pyodide");
-for (const f of ["pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) copyFileSync(join(core, f), join(py, f));
-
 const app = {};
 const add = (folder) => {
   for (const f of readdirSync(join(root, folder), { recursive: true, withFileTypes: true })) {
@@ -32,7 +24,19 @@ const add = (folder) => {
   }
 };
 ["engine/moneypath", "check/moneypath_check", "api/moneypath_api", "permit/moneypath_permit", "demo", "benchmark/results"].forEach(add);
-writeFileSync(join(py, "app.json"), JSON.stringify(app));
+// Its name changes with its content. Under one fixed name browsers kept the old Python for a day, and a new page got answers from an old program.
+const appFile = `app-${createHash("sha256").update(JSON.stringify(app)).digest("hex").slice(0, 12)}.json`;
+
+rmSync(site, { recursive: true, force: true });
+process.env.VITE_HOSTED = "1";
+process.env.VITE_APP_FILE = appFile;
+await build({ root: web, configFile: join(web, "vite.config.ts"), logLevel: "warn", build: { outDir: site, emptyOutDir: true }, worker: { format: "es" } });
+
+mkdirSync(py, { recursive: true });
+const core = join(web, "node_modules/pyodide");
+for (const f of ["pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) copyFileSync(join(core, f), join(py, f));
+
+writeFileSync(join(py, appFile), JSON.stringify(app));
 
 // The background thread and this build use the same code, so build that file once for Node as well.
 const work = join(here, ".build");
